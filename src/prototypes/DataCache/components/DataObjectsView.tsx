@@ -118,7 +118,7 @@ export const DataObjectsView: React.FC<{
       label: 'Name',
       render: (_v, row) => (
         <Horizontal gap={spacing.C} align="center">
-          <Icon name="table" size="l" color={c['content-secondary']} />
+          {/* No object-type icon: the product's data objects table has none (Vivek, 11 Nov). */}
           <Typography variant="content-label-subhead" color="accent" as="span" noMargin>
             {row.name}
           </Typography>
@@ -214,7 +214,7 @@ export const DataObjectsView: React.FC<{
           data={models as unknown as Record<string, unknown>[]}
           rowKey="id"
           hoverable
-          bordered
+          /* No outer border (Vivek, 11 Nov), as the Radiant Object Table and the DataCache page table. */
           selectable
           selectedKeys={selectedKeys}
           onSelectionChange={setSelectedKeys}

@@ -765,6 +765,16 @@ const globalModels: DataModel[] = [
 ];
 
 // ── Orgs ───────────────────────────────────────────────────────────────────
+// "Models cached" org (Vivek, 11 Nov: "just 2–3 models cached, rest not cached"): three cached —
+// In progress, Cached, Error, Model changed (Supply Chain Inventory) — and the rest not cached:
+// HR Headcount, CSAT, plus six models from the Retail set (own ids so they don't clash).
+const cachedOrgModels: DataModel[] = [
+  // Supply Chain Inventory keeps its Model changed cache again (Vivek, 12 Nov: "we need the model
+  // changed scenario in our caching tab").
+  ...pulseModels,
+  ...retailModels.slice(0, 6).map((m) => ({ ...m, id: `pulse-${m.id}` })),
+];
+
 export const orgs: Record<string, Org> = {
   retail: {
     id: 'retail',
@@ -826,6 +836,6 @@ export const orgs: Record<string, Org> = {
     volumeShare: 92,
     savingPerYear: 72_000,
     aboveThreshold: true,
-    models: pulseModels,
+    models: cachedOrgModels,
   },
 };

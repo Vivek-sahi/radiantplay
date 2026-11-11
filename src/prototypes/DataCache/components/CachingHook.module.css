@@ -128,20 +128,24 @@
   justify-content: flex-start;
 }
 .colLeft {
-  flex: 0 0 auto;
+  /* C6 (11 Nov): both columns may shrink; below ~1,000px of content the box wraps under. */
+  flex: 1 1 360px;
+  max-width: 520px;
   min-width: 0;
   padding-top: var(--spacing-2);
 }
 /* The title stays on one line; the description is capped so it wraps to a few lines. */
 .colTitle {
-  white-space: nowrap;
 }
 .colText {
   max-width: 520px; /* 4 lines for the description (Vivek, 4 Nov) */
 }
 .colRight {
-  flex: 0 0 640px;
-  margin-left: var(--spacing-10);
+  /* C6 (11 Nov): was a fixed 640px plus a 40px margin on top of the 40px gap (80px in all),
+     which ran past the window at 1440. Now it shrinks to 440px and wraps below that. */
+  flex: 1 1 440px;
+  max-width: 640px;
+  min-width: 0;
 }
 .colHero {
   padding: var(--spacing-5) 0 0;

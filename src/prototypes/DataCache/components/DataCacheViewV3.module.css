@@ -1,7 +1,9 @@
 /* The Data Cache page, proposed designs. */
 .page {
-  max-width: 1200px;
-  padding: var(--spacing-8);
+  /* P1 (11 Nov): 24px sides and bottom, full width, as in the Figma object table.
+     Top 12px (Vivek, 11 Nov): the title's text starts level with the left-nav icons
+     (icon top y78, title cap top y80 — the nearest token; 8px would sit 2px above). */
+  padding: var(--spacing-3) var(--spacing-6) var(--spacing-6);
 }
 
 /* Banner 1: the saving as a hero figure on a tinted panel, the copy beside it. */
@@ -52,19 +54,39 @@
   right: var(--spacing-2);
 }
 
-/* Metrics: four tiles, one row at the page width. */
-.tileRow {
+/* Metrics (BP1, 11 Nov): Radiant breakpoint tokens (tokens/breakpoints.ts). Media queries can't
+   read CSS variables, so the values are written out: sm = 640px, xl = 1280px.
+   Below sm: 1 column. sm to xl: 2 × 2. xl and up: 4 across. */
+.tileGrid {
   width: 100%;
+  grid-template-columns: 1fr;
+  /* The gap is set here, not through Grid's gap prop: the library Grid also writes empty
+     rowGap/columnGap inline, which clears the gap (library bug, reported 11 Nov).
+     24px: the new grid's gutter between cards (Home page grid, FkXNEay6tvdJ3XgEPcMZJU 2928:242641). */
+  gap: var(--spacing-6);
+}
+@media (min-width: 640px) {
+  .tileGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1280px) {
+  .tileGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 .tile {
-  flex: 1;
-  min-width: 200px;
+  min-width: 0;
 }
+/* Usage-page KPI card (11 Nov): 20px padding; title → description with no gap; 8px to the
+   value; 12px to the meter. */
 .tileBody {
   padding: var(--spacing-5);
 }
-.tileLabel {
-  min-height: var(--spacing-6);
+.tileDesc {
+  min-height: var(--line-height-md); /* the description line is reserved even when empty */
+}
+.tileValue {
+  margin-top: var(--spacing-2);
+}
+.tileMeter {
+  margin-top: var(--spacing-3);
 }
 
 /* The action column: status and buttons share one width, right-aligned (Vivek, 4 Nov). */
@@ -83,4 +105,171 @@
   max-width: none; /* the DS section alert caps at 454px */
   align-self: stretch;
   box-sizing: border-box;
+}
+
+/* BN-promo iterations (11 Nov, round 2): Radiant promo hero surface; two equal columns. */
+.promoStack {
+  width: 100%;
+}
+.promo {
+  width: 100%;
+  box-sizing: border-box;
+  padding: var(--spacing-6);
+  border-radius: var(--radius-lg);
+  background-color: var(--rd-sys-color-background-on-base);
+  box-shadow: var(--rd-sys-color-shadow-surface);
+}
+.promoGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--spacing-6);
+}
+@media (min-width: 1024px) { /* lg breakpoint token */
+  .promoGrid { grid-template-columns: 1fr 1fr; }
+}
+.promoCol {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+.promoText {
+  max-width: 528px; /* the hero's text column */
+}
+.promoTextD {
+}
+.promoDescD {
+  margin-top: var(--spacing-3);
+}
+.promoAction {
+  margin-top: var(--spacing-6);
+}
+.promoRightCol {
+  position: relative;
+  justify-content: center;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.promoFigure {
+  position: relative;
+  text-align: center;
+  padding: var(--spacing-4);
+}
+.promoCaption {
+  max-width: 320px;
+}
+/* Patterns behind the figure (11 Nov round 3, no colour tints). Each pattern fades out around
+   the figure through a radial mask, so the number stays readable without a chip. */
+.rightDots::before,
+.rightGrid::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  /* clear behind the figure, visible around it, fading out at the column's edges */
+  -webkit-mask-image: radial-gradient(ellipse 58% 62% at 50% 50%, transparent 38%, black 62%, black 78%, transparent 100%);
+  mask-image: radial-gradient(ellipse 58% 62% at 50% 50%, transparent 38%, black 62%, black 78%, transparent 100%);
+}
+/* I: dots. */
+.rightDots::before {
+  background-image: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--rd-sys-color-content-primary) 22%, transparent) 1.2px, transparent 1.6px);
+  background-size: var(--spacing-4) var(--spacing-4);
+}
+/* K: grid lines. */
+.rightGrid::before {
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--rd-sys-color-content-primary) 10%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--rd-sys-color-content-primary) 10%, transparent) 1px, transparent 1px);
+  background-size: var(--spacing-6) var(--spacing-6);
+}
+/* J: icon wall. */
+.rightIcons {
+}
+.iconWall {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--spacing-10), 1fr));
+  grid-auto-rows: var(--spacing-10);
+  align-content: center;
+  pointer-events: none;
+  /* Fades out neatly (Vivek, 11 Nov): a wide, soft clearing around the number and caption,
+     intersected with soft fades at the top, bottom and sides, so no icon is cut hard. */
+  -webkit-mask-image:
+    radial-gradient(ellipse 34% 46% at 50% 50%, transparent 55%, black 100%),
+    linear-gradient(to bottom, transparent 0%, black 28%, black 72%, transparent 100%),
+    linear-gradient(to right, transparent 0%, black 14%, black 86%, transparent 100%);
+  -webkit-mask-composite: source-in, source-in;
+  mask-image:
+    radial-gradient(ellipse 34% 46% at 50% 50%, transparent 55%, black 100%),
+    linear-gradient(to bottom, transparent 0%, black 28%, black 72%, transparent 100%),
+    linear-gradient(to right, transparent 0%, black 14%, black 86%, transparent 100%);
+  mask-composite: intersect;
+}
+.wallCell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+/* F: hero-style lines, fading out at both ends; the figure sits on a white chip. */
+.rightLines {
+}
+.linesArt {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--spacing-3);
+  padding: var(--spacing-4) 0;
+  /* No box (Vivek, 11 Nov): the lines clear softly around the figure, as the icon wall does,
+     and fade at the sides. */
+  -webkit-mask-image:
+    radial-gradient(ellipse 34% 46% at 50% 50%, transparent 55%, black 100%),
+    linear-gradient(90deg, transparent 0%, black 18%, black 82%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    radial-gradient(ellipse 34% 46% at 50% 50%, transparent 55%, black 100%),
+    linear-gradient(90deg, transparent 0%, black 18%, black 82%, transparent 100%);
+  mask-composite: intersect;
+}
+.linesRow {
+  display: flex;
+  gap: var(--spacing-2);
+}
+.line {
+  height: var(--spacing-2);
+  border-radius: var(--radius-full);
+  flex-shrink: 0;
+}
+.toneBrand { background-color: color-mix(in srgb, var(--rd-sys-color-content-brand) 45%, transparent); }
+.toneSuccess { background-color: color-mix(in srgb, var(--rd-sys-color-content-success) 45%, transparent); }
+.toneInfo { background-color: color-mix(in srgb, var(--rd-sys-color-content-information) 35%, transparent); }
+.toneWarning { background-color: color-mix(in srgb, var(--rd-sys-color-content-warning) 55%, transparent); }
+.figureChip {
+  position: relative;
+  border-radius: var(--radius-lg);
+  background-color: var(--rd-sys-color-background-base);
+  box-shadow: var(--rd-sys-color-shadow-surface);
+}
+/* A small box that hugs the value and caption (Vivek, 11 Nov), so the lines flow around it. */
+.figureChip .promoFigure {
+  padding: var(--spacing-2) var(--spacing-3);
+}
+.figureChip .promoCaption {
+  max-width: 310px;
+}
+/* H: one text column; wide enough for "Save up to $26k/yr of your warehouse" on line one. */
+.promoTextH {
+  max-width: 720px;
+}
+
+/* Not cached / Cached control (11 Nov): Figma "Segment control – Text" (421:1254) is 32px with 28px
+   segments; the library radiant-3 look renders 26 / 22. Segments set to 28 here — Faris list. */
+.modelsToggle button {
+  height: var(--spacing-7);
+}
+
+/* Models toolbar search (11 Nov): 200px, as the Liveboards list (Object Table Revamp). */
+.modelsSearch {
+  width: 200px;
 }

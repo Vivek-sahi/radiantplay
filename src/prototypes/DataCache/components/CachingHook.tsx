@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert, Button, Card, Divider, Legend, Typography, Horizontal, Vertical } from '@/components';
+import { Alert, Button, Card, Divider, Legend, Link, Typography, Horizontal, Vertical } from '@/components';
 import { StatusPill } from './primitives';
 import { ReceiptBox, CalculatorBox, type HookBoxStyle } from './HookBoxes';
 import { CacheFlowAnimation } from './CacheFlowAnimation';
@@ -21,10 +21,12 @@ export const BACKGROUND_OPTIONS: { id: HookBackground; label: string }[] = [
   { id: 'none', label: 'None' },
 ];
 /** Stacked: hero, title, CTA and the box in one centred column. Columns: the pitch left, the box right. */
-export type HookLayout = 'stacked' | 'columns';
+export type HookLayout = 'stacked' | 'columns' | 'columns-settings' | 'columns-original';
 export const LAYOUT_OPTIONS: { id: HookLayout; label: string }[] = [
   { id: 'stacked', label: 'Stacked · one column' },
   { id: 'columns', label: 'Two columns · pitch left, box right' },
+  { id: 'columns-settings', label: 'Radiant new · settings rows (Figma User Profile template)' },
+  { id: 'columns-original', label: 'Two columns · original (before the 11 Nov Radiant pass)' },
 ];
 export const HERO_OPTIONS: { id: HeroStyle; label: string }[] = [
   { id: 'icon', label: 'Icon' },
@@ -222,11 +224,14 @@ export const CachingHook: React.FC<{
 
   const box = boxStyle === 'receipt' ? <ReceiptBox inputs={inputs} plan={plan} /> : <CalculatorBox inputs={inputs} plan={plan} onChange={onEstimate} />;
 
-  // Two columns (Francois, 4 Nov): the pitch on the left, the box on the right, filling the width.
   const bgClass = background === 'dots' ? styles.bgDots : background === 'lines' ? styles.bgLines : '';
-  if (layout === 'columns') {
+
+  // The original two-column design, kept as it was before the 11 Nov Radiant pass (Vivek:
+  // "I don't want to lose it"): dot grid, page-title + body-large, large stretched CTA,
+  // tertiary Learn more, the 4 Nov calculator card. DO NOT EDIT — it is the reference.
+  if (layout === 'columns-original') {
     return (
-      <Horizontal gap={spacing.I} align={heroEl ? 'start' : 'center'} className={`${styles.columns} ${bgClass}`}>
+      <Horizontal gap={spacing.I} wrap align={heroEl ? 'start' : 'center'} className={`${styles.columns} ${styles.bgDots}`}>
         <Vertical gap={spacing.C} className={`${styles.colLeft} ${heroEl ? '' : styles.colLeftLifted}`}>
           <Typography variant="page-title" color="base" as="h2" noMargin className={styles.colTitle}>Cache to reduce query cost</Typography>
           <Typography variant="body-large" color="gray-light" noMargin className={styles.colText}>
@@ -240,6 +245,29 @@ export const CachingHook: React.FC<{
           {!enabled && <Alert status="info" variant="section" dismissible={false} message={NOT_ENABLED} />}
         </Vertical>
         <div className={styles.colRight}>{box}</div>
+      </Horizontal>
+    );
+  }
+
+  // Two columns (Francois, 4 Nov; approved by Vivek 11 Nov): the pitch left, the box right.
+  // Radiant pass 11 Nov: no background, section title 18/24, Body Normal 14/20, default-size
+  // CTA (no local overrides), Learn more as Link, Radiant calculator card.
+  if (layout === 'columns' || layout === 'columns-settings') {
+    return (
+      <Horizontal gap={spacing.I} wrap align={heroEl ? 'start' : 'center'} className={styles.columns}>
+        <Vertical gap={spacing.C} className={`${styles.colLeft} ${heroEl ? '' : styles.colLeftLifted}`}>
+          <Typography variant="section-label" color="base" as="h2" noMargin>Cache to reduce query cost</Typography>
+          <Typography variant="body-normal" color="gray-light" noMargin className={styles.colText}>
+            Your data doesn't change every second. Cache your data in ThoughtSpot and refresh it on your schedule. Your plan includes {formatRowsFull(plan.freeHours)} compute hours and {plan.freeGB} GB storage.
+          </Typography>
+          {heroEl && <div className={styles.colHero}>{heroEl}</div>}
+          <Horizontal gap={spacing.C} align="center" className={styles.cta}>
+            <Button variant="primary" onClick={onCache} disabled={!enabled || blocked}>Cache Model</Button>
+            <Link href="#" onClick={(e) => { e.preventDefault(); onLearnMore(); }}>Learn more</Link>
+          </Horizontal>
+          {!enabled && <Alert status="info" variant="section" dismissible={false} message={NOT_ENABLED} />}
+        </Vertical>
+        <div className={styles.colRight}>{boxStyle === 'receipt' ? box : <CalculatorBox inputs={inputs} plan={plan} onChange={onEstimate} radiant settings={layout === 'columns-settings'} />}</div>
       </Horizontal>
     );
   }

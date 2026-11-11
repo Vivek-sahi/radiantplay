@@ -95,3 +95,37 @@
   line-height: var(--line-height-sm);
   letter-spacing: var(--letter-spacing-loose);
 }
+
+/* KpiCard (11 Nov): same spacing as the DataCache page tiles (Usage KPI card). */
+.kpiCard {
+  min-width: 0;
+}
+.kpiBody {
+  padding: var(--spacing-5);
+}
+.kpiDesc {
+  min-height: var(--line-height-md);
+}
+.kpiValue {
+  margin-top: var(--spacing-2);
+}
+
+/* In-progress spinner (11 Nov): sits in the same 16px slot as the status icons. The library
+   spinner ignores prefers-reduced-motion — stop it here (Faris list). */
+.statusSpinner {
+  display: inline-flex;
+  width: var(--spacing-4);
+  height: var(--spacing-4);
+}
+@media (prefers-reduced-motion: reduce) {
+  .statusSpinner svg {
+    animation: none;
+  }
+}
+
+/* Radiant new (11 Nov): 16px between rows, as the Figma Indexing settings (X3ujZgEUp9NvxeF2aldeDt
+   325:21216: rows every 34px with 18px text). Was 8px (4 + 4). */
+.keyValueRowSpaced {
+  padding-top: var(--spacing-2);
+  padding-bottom: var(--spacing-2);
+}

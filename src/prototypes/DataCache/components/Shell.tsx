@@ -1,5 +1,5 @@
 import React from 'react';
-import { AppShell } from '@/components';
+import { AppShell, Token } from '@/components';
 import type { AppSidebarProps, SidebarTab, SidebarCategory } from '@/components/AppSidebar';
 import type { GlobalHeaderProps } from '@/components/GlobalHeader';
 import { c } from '../styles';
@@ -16,7 +16,7 @@ const SIDEBAR_TABS: SidebarTab[] = [
 
 // "Included" on the Data Cache entry: leadership's ask (2 Nov). The plan includes
 // caching; the nav says so before anyone opens the page.
-export type NavBadge = 'included' | 'new';
+export type NavBadge = 'included' | 'new' | 'token';
 const categories = (badge: NavBadge): Record<string, SidebarCategory[]> => ({
   insights: [],
   data: [
@@ -43,7 +43,8 @@ const categories = (badge: NavBadge): Record<string, SidebarCategory[]> => ({
         { id: 'usage', label: 'Usage' },
         { id: 'dbt', label: 'dbt' },
         { id: 'liveboard-verification', label: 'Liveboard verification' },
-        { id: 'datacache', label: 'DataCache', badge: <span className={`${styles.navTag} ${badge === 'new' ? styles.navTagNew : styles.navTagIncluded}`}>{badge === 'new' ? 'New' : 'Included'}</span> },
+        // 'token' (11 Nov): the library's read-only Token (attribute fill) reading "New".
+        { id: 'datacache', label: 'DataCache', badge: badge === 'token' ? <Token type="attribute" label="New" showIcon={false} /> : <span className={`${styles.navTag} ${badge === 'new' ? styles.navTagNew : styles.navTagIncluded}`}>{badge === 'new' ? 'New' : 'Included'}</span> },
       ],
     },
   ],
@@ -59,13 +60,16 @@ export const Shell: React.FC<{
   onNavigate: (id: string) => void;
   navBadge: NavBadge;
   children: React.ReactNode;
-}> = ({ active, onNavigate, navBadge, children }) => {
+  /** Model page (Caching tab): Background/Sunken as in the product (Vivek, 11 Nov — product
+   *  model page measures #F7FAFE; follow the product for now). Other pages stay Base. */
+  sunken?: boolean;
+}> = ({ active, onNavigate, navBadge, sunken = false, children }) => {
   const headerProps: GlobalHeaderProps = {
     searchPlaceholder: 'Search your library',
     searchMode: 'trigger',
     userName: 'Vivek Sahi',
     notificationCount: 3,
-    theme: 'dark',
+    // S2 (11 Nov): no forced theme — the header follows the app theme, as in Figma.
   };
 
   const sidebarProps: AppSidebarProps = {
@@ -80,7 +84,7 @@ export const Shell: React.FC<{
   };
 
   return (
-    <AppShell className={styles.shell} headerProps={headerProps} sidebarProps={sidebarProps} contentBackground={c['background-sunken']}>
+    <AppShell className={styles.shell} headerProps={headerProps} sidebarProps={sidebarProps} contentBackground={sunken ? c['background-sunken'] : c['background-base']} /* S1 (11 Nov): Base, as in Figma; model page Sunken as in the product */>
       <div className={styles.content}>{children}</div>
     </AppShell>
   );

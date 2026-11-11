@@ -14,9 +14,15 @@ import {
   Vertical,
 } from '@/components';
 import type { TableColumn } from '@/components';
-import { KeyValue, SectionHeader, StatCard, FloatingToast, StatusPill, runStatusPillKind, ConfirmModal } from './primitives';
+import { KeyValue, SectionHeader, StatCard, KpiCard, StatusText, FloatingToast, StatusPill, runStatusPillKind, ConfirmModal } from './primitives';
 import { CachingSettingsModal, type CacheConfigDraft } from './CachingSettingsModal';
+import { CachingSettingsModalOriginal } from './CachingSettingsModalOriginal';
 import { RunHistoryModal } from './RunHistoryModal';
+
+export type ReadingOrder = 'before';
+export const READING_ORDERS: { id: ReadingOrder; label: string }[] = [
+  { id: 'before', label: 'A · Original order' },
+];
 import { CachingHook } from './CachingHook';
 import type { HookBoxStyle } from './HookBoxes';
 import type { HeroStyle, HookLayout, HookBackground, AnimationStyle, IconStyle } from './CachingHook';
@@ -74,7 +80,18 @@ export const CachingTab: React.FC<{
   icon: IconStyle;
   layout: HookLayout;
   background: HookBackground;
-}> = ({ model, onChange, plan, enabled, limit, onLearnMore, autoOpenSettings, boxStyle, hero, animation, icon, layout, background }) => {
+  /** Gear (11 Nov): the Caching settings modal — Radiant new, or the pre-pass Original. */
+  settingsLook?: 'new' | 'original';
+  /** Gear (11 Nov): the cached (filled) state — Radiant new, or the pre-pass Original. */
+  filledLook?: 'new' | 'original';
+  /** Gear (11 Nov): Cache settings reading order — before (config first), status (Last run leads),
+   *  summary (one status line, then settings), columns (health left, config right). */
+  readingOrder?: ReadingOrder;
+  /** Gear (11 Nov): Cache settings buttons — small (24, as references) or basic (32, the next size). */
+  sectionButtons?: 'small' | 'basic';
+}> = ({ model, onChange, plan, enabled, limit, onLearnMore, autoOpenSettings, boxStyle, hero, animation, icon, layout, background, settingsLook = 'new', filledLook = 'new', readingOrder = 'before', sectionButtons = 'basic' }) => {
+  const rn = filledLook === 'new';
+  const SettingsModal = settingsLook === 'original' ? CachingSettingsModalOriginal : CachingSettingsModal;
   const [modalOpen, setModalOpen] = useState(!!autoOpenSettings && !model.cache);
   const [modalIsEdit, setModalIsEdit] = useState(false);
   const [confirm, setConfirm] = useState<null | 'purge' | 'disable'>(null);
@@ -262,7 +279,7 @@ export const CachingTab: React.FC<{
           background={background}
         />
         {modalOpen && (
-          <CachingSettingsModal model={model} isEdit={false} onClose={() => setModalOpen(false)} onSave={(d) => handleSaveConfig(d, false)} />
+          <SettingsModal model={model} isEdit={false} onClose={() => setModalOpen(false)} onSave={(d) => handleSaveConfig(d, false)} />
         )}
         {toast && <FloatingToast message={toast.message} type={toast.type} onDismiss={() => setToast(null)} />}
       </>
@@ -271,6 +288,17 @@ export const CachingTab: React.FC<{
 
   // ── 5b: cached ──
   const purged = cache.status === 'purged';
+  // Hours used up (Vivek, 12 Nov): "the next run cannot happen". Next scheduled run reads Paused,
+  // with when it resumes under it; Refresh cache is off too (a manual run is a run). Words are placeholders.
+  const hoursOut = limit === 'hours';
+  const nextRunCell = hoursOut ? (
+    <Vertical gap={0}>
+      <StatusText kind="warning" label="Paused" />
+      <div className={styles.secondLine}>
+        <Typography variant="footnote" color="gray-light" noMargin>Resumes 1 Dec</Typography>
+      </div>
+    </Vertical>
+  ) : cache.nextRunAt;
   const paused = cache.status === 'paused';
   const pendingFirstRun = cache.status === 'cached' && cache.runs.length === 0;
   const editDraft: CacheConfigDraft = {
@@ -314,49 +342,110 @@ export const CachingTab: React.FC<{
           <SectionHeader
             title="Cache settings"
             size="small"
+            actionsGap={rn ? spacing.B : undefined}
             actions={
               <>
-                <Button variant="secondary" size="small" icon="clock" onClick={() => setShowHistory(true)}>
+                <Button variant="secondary" size={sectionButtons} icon="clock" className={rn ? styles.historyButton : undefined} onClick={() => setShowHistory(true)}>
                   View run history
                 </Button>
+                <div className={rn ? styles.cacheMenu : styles.menuWrap}>
                 <ActionMenu
                   placement="bottom-end"
-                  trigger={<Button variant="secondary" size="small" icon="more" iconOnly aria-label="More cache actions">More</Button>}
+                  trigger={<Button variant={sectionButtons === 'basic' ? 'tertiary' : 'secondary'} size={sectionButtons} icon="more" iconOnly aria-label="More cache actions">More</Button>}
                 >
-                  <ActionMenuItem label="Edit cache settings" icon={<Icon name="pencil" size="s" />} onClick={() => { setModalIsEdit(true); setModalOpen(true); }} />
-                  <ActionMenuItem label="Refresh cache" icon={<Icon name="refresh" size="s" />} onClick={doRefresh} />
-                  <ActionMenuItem label="Purge current cache" icon={<Icon name="eye-undo" size="s" />} onClick={() => setConfirm('purge')} disabled={purged} />
-                  <ActionMenuItem label="Disable cache" icon={<Icon name="trash-can" size="s" />} destructive onClick={() => setConfirm('disable')} />
+                  {/* MN2/MN4 (11 Nov): Radiant menus are text only, no red item (Figma Menu 25110:47828,
+                      Buttons 25131:85873). Original keeps the icons and the red Disable. */}
+                  <ActionMenuItem label="Edit cache settings" icon={rn ? undefined : <Icon name="pencil" size="s" />} onClick={() => { setModalIsEdit(true); setModalOpen(true); }} />
+                  <ActionMenuItem label="Refresh cache" icon={rn ? undefined : <Icon name="refresh" size="s" />} onClick={doRefresh} disabled={hoursOut} />
+                  <ActionMenuItem label="Purge current cache" icon={rn ? undefined : <Icon name="eye-undo" size="s" />} onClick={() => setConfirm('purge')} disabled={purged} />
+                  <ActionMenuItem label="Disable cache" icon={rn ? undefined : <Icon name="trash-can" size="s" />} destructive={!rn} onClick={() => setConfirm('disable')} />
                 </ActionMenu>
+                </div>
               </>
             }
           />
           <div>
-            <KeyValue label="Cache scope">{cache.window === 'full' ? 'Full model' : 'Custom'}</KeyValue>
-            <KeyValue label="Refresh frequency">
-              <Vertical gap={spacing.A}>
+            {rn && readingOrder === 'before' ? (
+              // A (Vivek, 11 Nov): the original order — only Last run changes to two lines
+              // (status + View details, then the time in grey).
+              <>
+            <KeyValue dark={rn} label="Cache scope">{cache.window === 'full' ? 'Full model' : 'Custom'}</KeyValue>
+            <KeyValue dark={rn} label="Refresh frequency">
+              <Vertical gap={rn ? 0 : spacing.A}>
                 <span>{scheduleLabel(cache.schedule)}</span>
                 {scheduleDetail(cache.schedule) && (
-                  <Typography variant="footnote" color="gray-light" noMargin>{scheduleDetail(cache.schedule)}</Typography>
+                  <div className={rn ? styles.secondLine : undefined}>
+                    <Typography variant="footnote" color="gray-light" noMargin>{scheduleDetail(cache.schedule)}</Typography>
+                  </div>
                 )}
               </Vertical>
             </KeyValue>
-            <KeyValue label="Cache size">
+            <KeyValue dark={rn} label="Cache size">
               {purged ? (
                 <Horizontal gap={spacing.B} align="center">
                   <span>—</span>
-                  <StatusPill kind="neutral" label="Purged" />
+                  {rn ? <StatusText kind="neutral" label="Purged" /> : <StatusPill kind="neutral" label="Purged" />}
+                </Horizontal>
+              ) : pendingFirstRun ? '—' : formatSizeMB(cache.cacheSizeMB)}
+            </KeyValue>
+            {(() => {
+              // Status first (Vivek, 11 Nov): what happened leads; when it happened sits under it in grey,
+              // like "Refresh frequency / Excluding weekends".
+              const lastRun = cache.runs.find((r) => r.runType === 'Scheduled' || r.runType === 'Ad-hoc');
+              return lastRun ? (
+                <KeyValue dark label="Last run">
+                  <Vertical gap={0}>
+                    <Horizontal gap={spacing.B} align="center">
+                      <StatusText kind={runStatusPillKind(lastRun.status)} label={lastRun.status} />
+                      {lastRun.status === 'Error' && (
+                        <Link href="#" onClick={(e) => { e.preventDefault(); setShowHistory(true); }}>
+                          View details
+                        </Link>
+                      )}
+                    </Horizontal>
+                    <div className={styles.secondLine}>
+                      <Typography variant="footnote" color="gray-light" noMargin>{lastRun.startTime}</Typography>
+                    </div>
+                  </Vertical>
+                </KeyValue>
+              ) : pendingFirstRun ? (
+                // Pending first run (12 Nov): it's a run state, so it sits in Last run; Cache size shows —.
+                <KeyValue dark label="Last run">Pending first run</KeyValue>
+              ) : null;
+            })()}
+            <KeyValue dark={rn} label="Next scheduled run">{nextRunCell}</KeyValue>
+              </>
+            ) : (
+              <>
+            <KeyValue dark={rn} label="Cache scope">{cache.window === 'full' ? 'Full model' : 'Custom'}</KeyValue>
+            <KeyValue dark={rn} label="Refresh frequency">
+              <Vertical gap={rn ? 0 : spacing.A}>
+                <span>{scheduleLabel(cache.schedule)}</span>
+                {scheduleDetail(cache.schedule) && (
+                  <div className={rn ? styles.secondLine : undefined}>
+                    <Typography variant="footnote" color="gray-light" noMargin>{scheduleDetail(cache.schedule)}</Typography>
+                  </div>
+                )}
+              </Vertical>
+            </KeyValue>
+            <KeyValue dark={rn} label="Cache size">
+              {purged ? (
+                <Horizontal gap={spacing.B} align="center">
+                  <span>—</span>
+                  {rn ? <StatusText kind="neutral" label="Purged" /> : <StatusPill kind="neutral" label="Purged" />}
                 </Horizontal>
               ) : pendingFirstRun ? 'Pending first run' : formatSizeMB(cache.cacheSizeMB)}
             </KeyValue>
             {(() => {
               const lastRun = cache.runs.find((r) => r.runType === 'Scheduled' || r.runType === 'Ad-hoc');
               return lastRun ? (
-                <KeyValue label="Last run">
+                <KeyValue dark={rn} label="Last run">
                   <Horizontal gap={spacing.B} align="center">
                     <span>{lastRun.startTime}</span>
-                    <StatusPill kind={runStatusPillKind(lastRun.status)} label={lastRun.status} />
-                    {lastRun.status === 'In progress' && (
+                    {rn ? <StatusText kind={runStatusPillKind(lastRun.status)} label={lastRun.status} /> : <StatusPill kind={runStatusPillKind(lastRun.status)} label={lastRun.status} />}
+                    {/* One animated in-progress icon (Vivek, 11 Nov): the spinner is the status, so the
+                        separate refresh-status button only shows in Original. */}
+                    {!rn && lastRun.status === 'In progress' && (
                       <Button
                         variant="tertiary"
                         size="small"
@@ -377,7 +466,9 @@ export const CachingTab: React.FC<{
                 </KeyValue>
               ) : null;
             })()}
-            <KeyValue label="Next scheduled run">{cache.nextRunAt}</KeyValue>
+            <KeyValue dark={rn} label="Next scheduled run">{nextRunCell}</KeyValue>
+              </>
+            )}
           </div>
 
           {cache.window === 'custom' && cache.tableSettings && (
@@ -385,14 +476,15 @@ export const CachingTab: React.FC<{
               <Typography variant="content-label" color="base" noMargin>
                 Per-table settings
               </Typography>
-              <Table columns={settingsSummary as unknown as TableColumn[]} data={cache.tableSettings as unknown as Record<string, unknown>[]} rowKey="tableId" bordered compact />
+              <Table columns={settingsSummary as unknown as TableColumn[]} data={cache.tableSettings as unknown as Record<string, unknown>[]} rowKey="tableId" bordered={!rn} compact /* Vivek, 11 Nov: 72px rows too tall for single values; compact ≈ product data table rows */ />
             </Vertical>
           )}
         </Vertical>
 
         {/* Analytics — cache hit / miss. Always shown for a live cache; empty
             (zeroed) until queries have run against it. */}
-        {!purged && !pendingFirstRun && (
+        {/* Analytics hidden in Radiant new for now (Vivek, 11 Nov); Original still shows it. */}
+        {!rn && !purged && !pendingFirstRun && (
           <Vertical gap={spacing.C}>
             <SectionHeader title="Analytics" size="small" />
             <Typography variant="footnote" color="gray-light" noMargin>
@@ -400,7 +492,23 @@ export const CachingTab: React.FC<{
                 ? `Based on the last cache run · ${cache.analytics.basedOn}`
                 : 'No queries have run against this cache yet — stats appear once they do.'}
             </Typography>
-            <Horizontal gap={spacing.D} align="stretch" wrap>
+            {rn ? (
+              // CF5 (11 Nov): the DataCache page tile (Usage KPI card); copy unchanged.
+              <div className={styles.kpiGrid}>
+                <KpiCard label="Total queries fired" value={cache.analytics ? formatRowsFull(cache.analytics.totalQueries) : '0'} />
+                <KpiCard
+                  label="Queries on cached data"
+                  value={cache.analytics ? `${pct(cache.analytics.cachedQueries, cache.analytics.totalQueries)}%` : '—'}
+                  sub={`${cache.analytics ? formatRowsFull(cache.analytics.cachedQueries) : 0} queries`}
+                />
+                <KpiCard
+                  label="Queries on live data"
+                  value={cache.analytics ? `${pct(cache.analytics.liveQueries, cache.analytics.totalQueries)}%` : '—'}
+                  sub={`${cache.analytics ? formatRowsFull(cache.analytics.liveQueries) : 0} queries`}
+                />
+              </div>
+            ) : (
+              <Horizontal gap={spacing.D} align="stretch" wrap>
               <StatCard label="Total queries fired" value={cache.analytics ? formatRowsFull(cache.analytics.totalQueries) : '0'} />
               <StatCard
                 label="Queries on cached data"
@@ -413,13 +521,14 @@ export const CachingTab: React.FC<{
                 sub={`${cache.analytics ? formatRowsFull(cache.analytics.liveQueries) : 0} queries`}
               />
             </Horizontal>
+            )}
           </Vertical>
         )}
 
       </Vertical>
 
       {modalOpen && (
-        <CachingSettingsModal
+        <SettingsModal
           model={model}
           isEdit={modalIsEdit}
           initial={modalIsEdit ? editDraft : undefined}
@@ -428,10 +537,11 @@ export const CachingTab: React.FC<{
         />
       )}
 
-      {showHistory && <RunHistoryModal model={model} onClose={() => setShowHistory(false)} />}
+      {showHistory && <RunHistoryModal model={model} onClose={() => setShowHistory(false)} radiant={rn} />}
 
       {confirm === 'purge' && (
         <ConfirmModal
+          radiant={rn}
           title="Purge current cache?"
           message="This will delete the current copy of your cached data from ThoughtSpot. Your cache settings will remain and the cache will run as per schedule."
           confirmText="Purge current cache"
@@ -441,6 +551,7 @@ export const CachingTab: React.FC<{
       )}
       {confirm === 'disable' && (
         <ConfirmModal
+          radiant={rn}
           title="Disable caching?"
           message="This deletes the cache data and its configuration. All queries will run live, directly from source."
           confirmText="Disable caching"

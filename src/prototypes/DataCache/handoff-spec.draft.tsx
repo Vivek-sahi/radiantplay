@@ -38,6 +38,7 @@ const page = (org: Org, opts: { enabled?: boolean; limit?: Limit } = {}) => () =
     titleTag="none"
     planLine="plain"
     limit={opts.limit ?? 'none'}
+    promo="I"
     savingForAll={false}
     estimate={defaultOrgEstimate(org)}
     onEstimate={noop}

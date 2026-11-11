@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Modal, ModalFooter, Table, Button, Link, Icon, Tooltip, Typography, Horizontal, Vertical } from '@/components';
 import type { TableColumn } from '@/components';
-import { StatusPill, runStatusPillKind } from './primitives';
+import { StatusPill, StatusText, runStatusPillKind } from './primitives';
 import { c, spacing } from '../styles';
 import styles from './RunHistoryModal.module.css';
 import { formatRowsFull, formatSizeMB } from '../utils';
@@ -28,9 +28,9 @@ const RUN_TYPE_ICON: Record<RunType, React.ComponentProps<typeof Icon>['name']> 
   Purge: 'eye-undo',
 };
 
-const RunTypeCell: React.FC<{ runType: RunType }> = ({ runType }) => (
+const RunTypeCell: React.FC<{ runType: RunType; icon?: boolean }> = ({ runType, icon = true }) => (
   <Horizontal gap={spacing.B} align="center">
-    <Icon name={RUN_TYPE_ICON[runType]} size="s" color={c['content-secondary']} />
+    {icon && <Icon name={RUN_TYPE_ICON[runType]} size="s" color={c['content-secondary']} />}
     <span>{runType}</span>
   </Horizontal>
 );
@@ -39,7 +39,10 @@ const RunTypeCell: React.FC<{ runType: RunType }> = ({ runType }) => (
 // model-update events are tracked elsewhere and excluded here.
 const CACHE_RUN_TYPES: RunType[] = ['Scheduled', 'Ad-hoc'];
 
-export const RunHistoryModal: React.FC<{ model: DataModel; onClose: () => void }> = ({ model, onClose }) => {
+/** `radiant` (11 Nov, review 1h RH2–RH4, RD2–RD3): no outer table border, no event-type icons,
+ *  status as icon + text (Object Table). Copy unchanged. Off = the pre-pass look (gear Original). */
+export const RunHistoryModal: React.FC<{ model: DataModel; onClose: () => void; radiant?: boolean }> = ({ model, onClose, radiant = false }) => {
+  const Status = radiant ? StatusText : StatusPill;
   const runs = (model.cache?.runs ?? []).filter((r) => CACHE_RUN_TYPES.includes(r.runType));
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
   const selectedRun = selectedRunId ? runs.find((r) => r.id === selectedRunId) ?? null : null;
@@ -47,11 +50,11 @@ export const RunHistoryModal: React.FC<{ model: DataModel; onClose: () => void }
   const tableName = (id: string) => model.tables.find((t) => t.id === id)?.name ?? id;
 
   const runColumns: TableColumn<CacheRun>[] = [
-    { key: 'runType', label: 'Event type', render: (_v, row) => <RunTypeCell runType={row.runType} /> },
+    { key: 'runType', label: 'Event type', render: (_v, row) => <RunTypeCell runType={row.runType} icon={!radiant} /> },
     { key: 'start', label: 'Start time', render: (_v, row) => row.startTime },
     { key: 'end', label: 'End time', render: (_v, row) => row.endTime ?? '—' },
     { key: 'rows', label: 'No. of rows', align: 'right', render: (_v, row) => (row.rows != null ? formatRowsFull(row.rows) : '—') },
-    { key: 'status', label: 'Status', render: (_v, row) => <StatusPill kind={runStatusPillKind(row.status)} label={row.status} /> },
+    { key: 'status', label: 'Status', render: (_v, row) => <Status kind={runStatusPillKind(row.status)} label={row.status} /> },
     {
       key: 'logs',
       label: '',
@@ -67,7 +70,7 @@ export const RunHistoryModal: React.FC<{ model: DataModel; onClose: () => void }
 
   const resultColumns: TableColumn<TableRunResult>[] = [
     { key: 'table', label: 'Table', render: (_v, row) => tableName(row.tableId) },
-    { key: 'status', label: 'Status', render: (_v, row) => <StatusPill kind={runStatusPillKind(row.status)} label={row.status} /> },
+    { key: 'status', label: 'Status', render: (_v, row) => <Status kind={runStatusPillKind(row.status)} label={row.status} /> },
     { key: 'rows', label: 'Rows', render: (_v, row) => formatRowsFull(row.rows) },
     { key: 'size', label: 'Size', render: (_v, row) => formatSizeMB(row.sizeMB) },
     { key: 'duration', label: 'Duration', render: (_v, row) => `${row.durationSec}s` },
@@ -89,31 +92,38 @@ export const RunHistoryModal: React.FC<{ model: DataModel; onClose: () => void }
             ← Back to run history
           </Link>
           <Horizontal gap={spacing.C} align="center">
+            {/* Title = the run's timestamp (Vivek, 11 Nov); Original keeps "{type} run · {time}". */}
             <Typography variant="content-label" color="base" noMargin>
-              {selectedRun.runType} run · {selectedRun.startTime}
+              {radiant ? selectedRun.startTime : `${selectedRun.runType} run · ${selectedRun.startTime}`}
             </Typography>
-            <StatusPill kind={runStatusPillKind(selectedRun.status)} label={selectedRun.status} />
+            <Status kind={runStatusPillKind(selectedRun.status)} label={selectedRun.status} />
           </Horizontal>
-          <Typography variant="body-normal" color="gray-light" noMargin>
-            Per-table results for this run — useful for debugging failures and seeing where cache space is going.
-          </Typography>
+          {/* Description removed in Radiant new (Vivek, 11 Nov). */}
+          {!radiant && (
+            <Typography variant="body-normal" color="gray-light" noMargin>
+              Per-table results for this run — useful for debugging failures and seeing where cache space is going.
+            </Typography>
+          )}
           <Table
             columns={resultColumns as unknown as TableColumn[]}
             data={selectedRun.tableResults as unknown as Record<string, unknown>[]}
             rowKey="tableId"
-            bordered
+            bordered={!radiant}
           />
         </Vertical>
       ) : (
         <Vertical gap={spacing.C}>
-          <Typography variant="body-normal" color="gray-light" noMargin>
-            Every scheduled and manual cache run, newest first. Open a run for its per-table breakdown.
-          </Typography>
+          {/* Description removed in Radiant new (Vivek, 11 Nov). */}
+          {!radiant && (
+            <Typography variant="body-normal" color="gray-light" noMargin>
+              Every scheduled and manual cache run, newest first. Open a run for its per-table breakdown.
+            </Typography>
+          )}
           <Table
             columns={runColumns as unknown as TableColumn[]}
             data={runs as unknown as Record<string, unknown>[]}
             rowKey="id"
-            bordered
+            bordered={!radiant}
             hoverable
           />
         </Vertical>

@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { Alert, Button, Card, Icon, Link, Modal, ModalFooter, ProgressBar, Table, Typography, Horizontal, Vertical } from '@/components';
+import { Alert, Button, Card, Grid, Icon, Modal, ModalFooter, Pagination, SearchInput, SegmentedControl, Table, TableCellRenderers, Typography, Horizontal, Vertical } from '@/components';
 import type { IconName, TableColumn } from '@/components';
-import { StatusPill, SectionHeader, FloatingToast, type PillKind } from './primitives';
+import { StatusPill, StatusText, SectionHeader, FloatingToast, type PillKind } from './primitives';
 import { AddHoursModal } from './AddHoursModal';
 import { LimitBanner, type Limit } from './LimitBanner';
 import { EstimateModal } from './EstimateModal';
-import { CalculatorInputs, ReceiptLines } from './HookBoxes';
+import { ReceiptLines } from './HookBoxes';
 import { c, spacing } from '../styles';
 import styles from './DataCacheViewV3.module.css';
 import {
@@ -13,22 +13,23 @@ import {
   computeEstimate,
   fitsFreeHours,
   planCoverage,
-  formatCompact,
   formatRowsFull,
   gbUsed,
   hoursUsed,
   isCacheable,
   usd,
   usdRangeYr,
-  estimateBasis,
   warehouseHours,
   RATE_PER_QUERY,
   RATE_PER_HOUR,
   HIT_CEILING,
   queryTimeAvoidedHours,
   savingPerYearHours,
+  formatSizeMB,
 } from '../utils';
 import type { DataModel, EstimateInputs, Org, Plan } from '../types';
+
+export type ModelsView = 'segmented' | 'both' | 'cachedOnly' | 'single';
 
 /** The proposed designs (4 Nov): banner 1 with the calculator folded in, four ways. */
 export type BannerStyle = 'inline' | 'modal' | 'receipt' | 'expand';
@@ -36,6 +37,9 @@ export type BannerStyle = 'inline' | 'modal' | 'receipt' | 'expand';
 export type TitleTag = 'none' | 'neutral' | 'pill';
 
 /** Ways to make the plan line under the title stand out (Vivek, 4 Nov). */
+/** The page's banner, picked in the gear (11 Nov): the four Radiant-surface banners Vivek kept. */
+export type PromoVariant = 'I' | 'F' | 'J2' | 'K';
+
 export type PlanLine = 'plain' | 'bold' | 'pills' | 'strip';
 export const PLAN_LINE_OPTIONS: { id: PlanLine; label: string }[] = [
   { id: 'plain', label: 'Plain' },
@@ -76,23 +80,25 @@ const cacheStatus = (m: DataModel): { kind: PillKind; label: string } => {
   if (cache.status === 'purged') return { kind: 'neutral', label: 'Purged' };
   if (cache.runs.some((r) => r.status === 'In progress')) return { kind: 'neutral', label: 'In progress' };
   if (cache.lastRunStatus === 'Error') return { kind: 'failure', label: 'Error' };
-  return { kind: 'success', label: 'Cached' };
+  return { kind: 'success', label: 'Success' }; // one word with the Caching tab and run history (Vivek, 12 Nov)
 };
 const queries = (m: DataModel) => m.usage?.warehouseQueries30d ?? 0;
 
-const Tile: React.FC<{ icon: IconName; label: string; value: string; of?: string; meter?: number; sub: string }> = ({ icon, label, value, of, meter, sub }) => (
+// T-series (11 Nov): the Usage page's KPI card. Title (16/24, no icon), the description right
+// under it (14/20 grey; the line is kept even when empty so values line up across the row),
+// then the value, then the visual (our meter). `icon` stays in the props but isn't drawn.
+const Tile: React.FC<{ icon: IconName; label: string; value: string; of?: string; meter?: number; warn?: boolean; sub: string }> = ({ label, value, of, sub }) => (
   <Card className={styles.tile}>
-    <Vertical gap={spacing.C} className={styles.tileBody}>
-      <Horizontal gap={spacing.B} align="center" className={styles.tileLabel}>
-        <Icon name={icon} size="m" color={c['content-secondary']} />
-        <Typography variant="content-label" color="base" noMargin>{label}</Typography>
-      </Horizontal>
-      <Horizontal gap={spacing.B} align="baseline">
+    <Vertical gap={0} className={styles.tileBody}>
+      <Typography variant="content-label" color="base" noMargin>{label}</Typography>
+      <Typography variant="body-normal" color="gray-light" noMargin ellipsis={{ rows: 1 }} className={styles.tileDesc}>{sub}</Typography>
+      <Horizontal gap={spacing.B} align="baseline" className={styles.tileValue}>
         <Typography variant="page-title" color="base" as="span" noMargin>{value}</Typography>
-        {of && <Typography variant="footnote" color="gray-light" as="span" noMargin>{of}</Typography>}
+        {of && <Typography variant="body-normal" color="gray-light" as="span" noMargin>{of}</Typography>}
       </Horizontal>
-      {meter !== undefined && <ProgressBar value={meter} color="blue" />}
-      {sub && <Typography variant="footnote" color="gray-light" noMargin>{sub}</Typography>}
+      {/* T4 (11 Nov): library options — at 0 the track shows empty (hideOnZero only drops the 4px
+          minimum fill, the dot); yellow when the limit is reached. */}
+      {/* Progress bars removed (Vivek, 11 Nov) — tiles are title, description, value only. */}
     </Vertical>
   </Card>
 );
@@ -113,28 +119,35 @@ export const DataCacheViewV3: React.FC<{
   planLine: PlanLine;
   /** A plan limit reached: query hours used up, or storage full. */
   limit: Limit;
+  promo: PromoVariant;
   /** Below the threshold the saving column is hidden; on, it shows for every org (open question). */
   savingForAll: boolean;
   estimate: EstimateInputs;
   onEstimate: (next: EstimateInputs) => void;
   onOpenModel: (modelId: string) => void;
   onCacheModel: (modelId: string) => void;
-}> = ({ org, models, plan, enabled, banner, titleTag, planLine, limit, savingForAll, estimate, onEstimate, onOpenModel, onCacheModel }) => {
+  /** 11 Nov (Vivek): the product's original page — metric tiles + a "Cached models" table only, no banner. */
+  original?: boolean;
+  /** 11 Nov (Vivek): Radiant new models table — 'segmented' (Not cached / Cached control next to the
+   *  title, landing on Not cached), 'both' (two tables), 'cachedOnly' (the cached table only, as the
+   *  original page but in the new UI), 'single' (one mixed list). */
+  modelsView?: ModelsView;
+  /** Banner title size (12 Nov): 'large' = Headline Large 32/40; 'page' = one size below, Page title 24/32. */
+  promoTitle?: 'large' | 'page';
+}> = ({ org, models, plan, enabled, titleTag, planLine, limit, promo, savingForAll, estimate, onEstimate, onOpenModel, onCacheModel, original = false, modelsView = 'segmented', promoTitle = 'large' }) => {
+  const [tableView, setTableView] = useState<'notCached' | 'cached'>('notCached');
+  const [query, setQuery] = useState('');
+  const [notCachedPage, setNotCachedPage] = useState(1);
   const [addFor, setAddFor] = useState<DataModel | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [open, setOpen] = useState<null | 'calc' | 'receipt'>(null);
-  const [expanded, setExpanded] = useState(false);
 
   // ── the numbers ──
   const cached = models.filter((m) => m.cache && m.cache.status !== 'purged');
-  const n = cached.length;
   const used = hoursUsed(models);
   const hoursLeft = Math.max(0, plan.freeHours - used);
   const gb = gbUsed(models);
-  const rows = cached.reduce((t, m) => t + m.cache!.rowCount, 0);
   const fromCache = cached.reduce((t, m) => t + (m.cache!.analytics?.cachedQueries ?? 0), 0);
-  const onCached = cached.reduce((t, m) => t + (m.cache!.analytics?.totalQueries ?? 0), 0);
-  const hitPct = onCached > 0 ? Math.round((fromCache / onCached) * 100) : 0;
   const saved = queryTimeAvoidedHours(cached) * RATE_PER_HOUR; // compute hours served from cache × $ per hour
   const est = computeEstimate(estimate, plan);
 
@@ -143,23 +156,37 @@ export const DataCacheViewV3: React.FC<{
   const ordered = [...models.filter(isCacheable).sort(byQueries), ...models.filter((m) => !isCacheable(m)).sort(byQueries)];
   const list = ordered.slice(0, TOP); // top 10, no Show all (Vivek, 4 Nov)
   const fits = (m: DataModel) => fitsFreeHours(m, used, plan);
+  // TB2 (11 Nov): status as the Object Table's Text cell with a status icon (no pills).
+  const statusCell = (kind: PillKind, label: string) => {
+    const icon: IconName = kind === 'success' ? 'checkmark-circle' : kind === 'failure' ? 'cross-circle' : kind === 'warning' ? 'exclamation-point-circle' : 'clock';
+    const color = kind === 'success' ? c['content-success'] : kind === 'failure' ? c['content-failure'] : kind === 'warning' ? c['content-warning'] : c['content-secondary'];
+    return (
+      <Horizontal gap={spacing.B} align="center">
+        <Icon name={icon} size="m" color={color} />
+        <Typography variant="body-normal" color="base" as="span" noMargin>{label}</Typography>
+      </Horizontal>
+    );
+  };
+  // TB3/TB5 (11 Nov): the Object Table's Button cell — a tertiary text button; disabled is grey text.
+  const textButton = (label: string, onClick?: () => void, disabled = false) => (
+    <Button variant="tertiary" disabled={disabled} onClick={(e) => { e.stopPropagation(); onClick?.(); }}>{label}</Button> /* default size: 14px, Body Normal, as the Figma Button cell */
+  );
   const action = (row: DataModel) => {
     if (row.cache) {
       const s = cacheStatus(row);
-      return limit === 'hours' ? <StatusPill kind="warning" label="Paused" asButton /> : <StatusPill kind={s.kind} label={s.label} asButton />;
+      return limit === 'hours' ? statusCell('warning', 'Paused') : statusCell(s.kind, s.label);
     }
     // Not cacheable: a disabled Cache Model button in place of the reason text (Vivek, 4 Nov).
-    if (!isCacheable(row)) return <Button variant="secondary" size="small" disabled>Cache Model</Button>;
+    if (!isCacheable(row)) return textButton('Cache Model', undefined, true);
     // Storage full: nothing new can be cached. Hours used up: every row asks for hours (the PM's frame).
-    if (limit === 'storage') return <Button variant="secondary" size="small" disabled>Cache Model</Button>;
-    return fits(row) && limit !== 'hours' ? (
-      <Button variant="secondary" size="small" disabled={!enabled} onClick={() => onCacheModel(row.id)}>Cache Model</Button>
-    ) : (
-      <Button variant="secondary" size="small" disabled={!enabled} onClick={() => setAddFor(row)}>Add hours</Button>
-    );
+    if (limit === 'storage') return textButton('Cache Model', undefined, true);
+    return fits(row) && limit !== 'hours'
+      ? textButton('Cache Model', () => onCacheModel(row.id), !enabled)
+      : textButton('Add hours', () => setAddFor(row), !enabled);
   };
   const columns: TableColumn<DataModel>[] = [
-    { key: 'name', label: 'Model', render: (_v, row) => <Link href="#" onClick={(e) => { e.preventDefault(); onOpenModel(row.id); }}>{row.name}</Link> },
+    // TB1 (11 Nov): the Object Table's Title cell (brand title, no icon); the whole row opens the model.
+    { key: 'name', label: 'Model', render: TableCellRenderers.title() /* no icon (Vivek, 11 Nov) */ as unknown as TableColumn<DataModel>['render'] },
     // Compute hours drive the saving (5 Nov); queries stay as the secondary column.
     { key: 'hours', label: 'Compute hours, 30 d', render: (_v, row) => `${formatRowsFull(warehouseHours(row))} h` },
     { key: 'queries', label: 'Warehouse queries, 30 d', render: (_v, row) => formatRowsFull(queries(row)) },
@@ -170,51 +197,145 @@ export const DataCacheViewV3: React.FC<{
           render: (_v: unknown, row: DataModel) => {
             if (!isCacheable(row)) return '—';
             // Same estimate before, during and after caching (Vivek, 4 Nov).
-            return <Typography variant="content-label" color="success" as="span" noMargin>{usdRangeYr(savingPerYearHours(warehouseHours(row)))}</Typography>;
+            return usdRangeYr(savingPerYearHours(warehouseHours(row))); // TB4 (11 Nov): plain Body Normal, no green
           },
         }]
       : []),
-    { key: 'action', label: '', width: '220px', align: 'right', render: (_v, row) => <div className={styles.actionSlot}>{action(row)}</div> },
+    { key: 'action', label: '', width: '180px', render: (_v, row) => action(row) },
   ];
 
-  // ── the banner ──
-  const hero = (
-    <Vertical gap={spacing.A} className={styles.hero}>
-      <Typography variant="headline-large" color="success" as="span" noMargin>{usdRangeYr(est.savingPerYear)}</Typography>
-      <Typography variant="footnote" color="gray-light" noMargin className={styles.basis}>{estimateBasis(estimate)}</Typography>
-      {banner === 'expand' && (
-        <div className={styles.adjust}>
-          <Button variant="tertiary" size="small" onClick={() => setExpanded((v) => !v)}>{expanded ? 'Done' : 'Adjust'}</Button>
-        </div>
-      )}
-    </Vertical>
+  // ── Not cached / Cached views (11 Nov) ──
+  const lastRunOf = (m: DataModel) => m.cache?.runs.find((r) => r.runType === 'Scheduled' || r.runType === 'Ad-hoc');
+  const notCachedList = ordered.filter((m) => !m.cache).slice(0, TOP);
+  const notCachedCount = models.filter((m) => !m.cache).length;
+  const cachedList = [...models.filter((m) => m.cache)].sort(byQueries);
+  // Not cached: the growth list — usage, the saving, Cache Model.
+  const notCachedColumns = columns;
+  // Cached: the operating list — the dev build's columns (Model, Rows, Size, Status, Refreshed), in
+  // Object Table cells: status as icon + text.
+  const cachedColumns: TableColumn<DataModel>[] = [
+    { key: 'name', label: 'Model', render: TableCellRenderers.title() as unknown as TableColumn<DataModel>['render'] },
+    { key: 'status', label: 'Status', render: (_v, row) => {
+      const s = cacheStatus(row);
+      return limit === 'hours' ? <StatusText kind="warning" label="Paused" /> : <StatusText kind={s.kind} label={s.label} />;
+    } },
+    { key: 'refreshed', label: 'Refreshed', render: (_v, row) => lastRunOf(row)?.startTime ?? '—' },
+    { key: 'size', label: 'Size', render: (_v, row) => (row.cache?.status === 'purged' ? '—' : formatSizeMB(row.cache!.cacheSizeMB)) },
+    { key: 'rows', label: 'Rows', render: (_v, row) => (row.cache?.status === 'purged' ? '—' : formatRowsFull(row.cache!.rowCount)) },
+  ];
+  // Original (the product before the marketing pass): cached models only, pills, bordered table.
+  const originalColumns: TableColumn<DataModel>[] = [
+    { key: 'name', label: 'Model', render: TableCellRenderers.title() as unknown as TableColumn<DataModel>['render'] },
+    { key: 'rows', label: 'Rows', render: (_v, row) => formatRowsFull(row.cache!.rowCount) },
+    { key: 'size', label: 'Size', render: (_v, row) => formatSizeMB(row.cache!.cacheSizeMB) },
+    { key: 'status', label: 'Status', render: (_v, row) => { const s = cacheStatus(row); return <StatusPill kind={s.kind} label={s.label} />; } },
+    { key: 'refreshed', label: 'Refreshed', render: (_v, row) => lastRunOf(row)?.startTime ?? '—' },
+  ];
+  const openRow = (row: Record<string, unknown>) => onOpenModel(String(row.id));
+  // Search (11 Nov): filters the view on show by model name.
+  // Pagination replaces "Show all" (Vivek, 12 Nov): the library Table's pager, Range form
+  // ("Showing 1-10 of N results"). N = the org's not-cached models (active − cached), not the
+  // org total. The prototype holds 10 rows per org, so pages move the range but rows stay.
+  const notCachedTotal = Math.max(org.activeModels - cachedList.length, notCachedCount);
+  const notCachedPages = Math.max(1, Math.ceil(notCachedTotal / TOP));
+  const notCachedPager = (
+    <Pagination.Range
+      currentPage={notCachedPage}
+      totalPages={notCachedPages}
+      itemsPerPage={TOP}
+      totalItems={notCachedTotal}
+      onPageChange={setNotCachedPage}
+    />
   );
+  const matches = (m: DataModel) => !query.trim() || m.name.toLowerCase().includes(query.trim().toLowerCase());
+
+  // ── the banner ──
   // Coverage copy: Vivek's line (4 Nov), the % from the PM's coverage maths.
   const cov = planCoverage(org, plan);
   const em = (text: string) => <Typography variant="content-label-subhead" color="base" as="span" noMargin>{text}</Typography>;
-  const copy = (
-    <Vertical gap={spacing.A}>
-      <Typography variant="section-label" color="base" as="h2" noMargin>Estimated cost savings</Typography>
-      <Typography variant="body-normal" color="gray-light" noMargin>
-        With DataCache, 80-90% of your warehouse compute on cacheable models can be executed extremely fast and at no cost. Your plan includes {formatRowsFull(plan.freeHours)} compute hours, enough to cache {em(`${cov.pct}%`)} of your models.
+  // BN-promo iterations (11 Nov, trial; Vivek: "title on the left, description below it, the
+  // savings value on the right, with icons or an illustration about savings"). All three use the
+  // Radiant promo hero surface (On Base, radius 8, surface shadow, no gradient). Icons only from
+  // the Radiant set; the illustration is the library's. Copy is the existing copy, nothing new.
+  // Vivek's title and description (11 Nov), shared by every iteration.
+  const hitPct = estimate.hitPct;
+  const rate = Number.isInteger(estimate.ratePerHour) ? estimate.ratePerHour : estimate.ratePerHour.toFixed(2);
+  const promoLeft = (
+    <Vertical gap={0} className={`${styles.promoText} ${styles.promoTextD}`}>
+      <Typography variant={promoTitle === 'page' ? 'page-title' : 'headline-large'} color="base" as="h2" noMargin>
+        {/* At 24px the break moves after "compute" (Vivek, 12 Nov). */}
+        {promoTitle === 'page'
+          ? <>Save up to {hitPct}% of warehouse compute<br />costs with DataCache</>
+          : <>Save up to {hitPct}% of warehouse<br />compute costs with DataCache</>}
+      </Typography>
+      <div className={styles.promoDescD}><Typography variant="body-normal" color="gray-light" noMargin>
+        Your plan includes {formatRowsFull(plan.freeHours)} compute hours, enough to cache {em(`${cov.pct}%`)} of your models.
+      </Typography></div>
+      <div className={styles.promoAction}><Button variant="secondary" onClick={() => setOpen('calc')}>Estimate your savings</Button></div>
+    </Vertical>
+  );
+  // Right column (11 Nov round 2): the figure + Vivek's caption, centred; four backgrounds built
+  // from system colour tokens (Radiant has no background patterns). B (icons) and C (checkmark) gone.
+  const promoFigure = (
+    <Vertical gap={spacing.A} align="center" className={styles.promoFigure}>
+      <Typography variant="headline-large" color="base" as="span" noMargin>{usdRangeYr(est.savingPerYear)}</Typography>
+      <Typography variant="footnote" color="gray-light" noMargin className={styles.promoCaption}>
+        Estimated saving cost at ${rate} per warehouse compute hour with {hitPct}% of queries served from DataCache
       </Typography>
     </Vertical>
   );
-  const inputs = <CalculatorInputs inputs={estimate} onChange={onEstimate} queriesHelp={ORG_SCOPE} layout="row" />;
-  const bannerEl = (
-    <Card className={styles.banner}>
-      <Horizontal gap={spacing.F} align="stretch" className={styles.bannerRow}>
-        {hero}
-        <Vertical gap={spacing.D} className={styles.bannerBody}>
-          {copy}
-          {banner === 'inline' && <div className={styles.inputs}>{inputs}</div>}
-          {banner === 'modal' && <div><Button variant="secondary" onClick={() => setOpen('calc')}>Estimate your savings</Button></div>}
-          {banner === 'receipt' && <div><Button variant="secondary" onClick={() => setOpen('receipt')}>How we got this number</Button></div>}
-          {banner === 'expand' && expanded && <div className={styles.inputs}>{inputs}</div>}
-        </Vertical>
-      </Horizontal>
-    </Card>
+  // Emphasis (11 Nov): the number in brand blue; no box (Vivek) — the icon wall clears around it.
+  const promoFigureStrong = (
+    <Vertical gap={spacing.A} align="center" className={styles.promoFigure}>
+      <Typography variant="headline-large" color="accent" as="span" noMargin>{usdRangeYr(est.savingPerYear)}</Typography>
+      <Typography variant="footnote" color="gray-light" noMargin className={styles.promoCaption}>
+        Estimated saving cost at ${rate} per warehouse compute hour with {hitPct}% of queries served from DataCache
+      </Typography>
+    </Vertical>
   );
+  // F: the Develop-hero idea — rows of rounded strokes in soft token colours, fading at the edges.
+  const LINE_ROWS: number[][] = [
+    [18, 9, 26, 12, 22], [10, 30, 8, 16, 14], [24, 12, 20, 9, 18], [8, 16, 28, 14, 10],
+    [20, 10, 14, 26, 12], [14, 24, 9, 18, 20], [26, 8, 16, 12, 22],
+  ];
+  const TONES = [styles.toneBrand, styles.toneSuccess, styles.toneInfo, styles.toneWarning];
+  const linesArt = (
+    <div className={styles.linesArt} aria-hidden>
+      {LINE_ROWS.map((row, r) => (
+        <div key={r} className={styles.linesRow} style={{ marginLeft: `${(r % 3) * 6}%` }}>
+          {row.map((w, k) => <span key={k} className={`${styles.line} ${TONES[(r + k) % TONES.length]}`} style={{ width: `${w}%` }} />)}
+        </div>
+      ))}
+    </div>
+  );
+  // Icon wall: the right column filled with Radiant icons (data, speed, schedule, savings), grey,
+  // clearing around the figure through a radial mask.
+  // Curated (11 Nov, Vivek: icons that mean queries, warehouse, costs, speed). Radiant has no money icon.
+  const WALL_ICONS: IconName[] = ['database', 'magnifying-glass', 'rocket', 'arrow-down-circle', 'schema', 'answer', 'clock', 'tag', 'table', 'formula', 'sync', 'model', 'data-column'];
+  const iconWall = (
+    <div className={styles.iconWall} aria-hidden>
+      {Array.from({ length: 84 }, (_, k) => (
+        <span key={k} className={styles.wallCell}><Icon name={WALL_ICONS[(k * 7) % WALL_ICONS.length]} size="m" color={c['content-tertiary']} /></span>
+      ))}
+    </div>
+  );
+  // The four banners Vivek kept (11 Nov), one shown at a time, picked in the gear.
+  const promoIterations: { id: PromoVariant; rightClass: string; right: React.ReactNode }[] = [
+    { id: 'I', rightClass: styles.rightDots, right: promoFigureStrong }, // blue value (Vivek, 11 Nov)
+    { id: 'F', rightClass: styles.rightLines, right: <>{linesArt}{promoFigure}</> },
+    { id: 'J2', rightClass: styles.rightIcons, right: <>{iconWall}{promoFigureStrong}</> },
+    { id: 'K', rightClass: styles.rightGrid, right: promoFigureStrong }, // blue value (Vivek, 11 Nov)
+  ];
+  const chosen = promoIterations.find((it) => it.id === promo) ?? promoIterations[0];
+  const promoEl = (
+    <div className={styles.promo}>
+      <div className={styles.promoGrid}>
+        <div className={styles.promoCol}>{promoLeft}</div>
+        <div className={`${styles.promoCol} ${styles.promoRightCol} ${chosen.rightClass}`}>{chosen.right}</div>
+      </div>
+    </div>
+  );
+  // The gradient banner (bannerEl) is retired here; it lives on in DataCacheViewLive4Nov.
 
   return (
     <Vertical gap={spacing.F} className={styles.page}>
@@ -260,23 +381,79 @@ export const DataCacheViewV3: React.FC<{
       {!enabled && <Alert status="info" variant="section" dismissible={false} message={NOT_ENABLED} className={styles.fullWidth} />}
       <LimitBanner limit={limit} plan={plan} />
 
-      {bannerEl}
+      {!original && modelsView !== 'cachedOnly' && promoEl /* no banner in Original or in Cached models only (Vivek, 11 Nov) */}
 
-      <Horizontal gap={spacing.D} align="stretch" wrap className={styles.tileRow}>
-        <Tile icon="clock" label="Compute hours" value={formatRowsFull(limit === 'hours' ? plan.freeHours : used)} of={`of ${formatRowsFull(plan.freeHours)}`} meter={limit === 'hours' ? 100 : allowancePct(used, plan.freeHours)} sub={limit === 'hours' ? 'Used up on 22 Nov. Resets 1 Dec' : n ? `Used by your ${n} cached ${n === 1 ? 'model' : 'models'} this month` : ''} />
-        <Tile icon="database" label="Storage" value={limit === 'storage' ? `${plan.freeGB} GB` : gb >= 1 ? `${gb.toFixed(gb < 10 ? 1 : 0)} GB` : gb > 0 ? `${Math.round(gb * 1024)} MB` : '0 GB'} of={`of ${plan.freeGB} GB`} meter={limit === 'storage' ? 100 : allowancePct(gb, plan.freeGB)} sub={limit === 'storage' ? 'Full' : n ? `${formatCompact(rows)} rows across ${n} ${n === 1 ? 'model' : 'models'}` : ''} />
-        <Tile icon="chart" label="Queries served from cache" value={formatRowsFull(fromCache)} sub={fromCache ? `${hitPct}% of queries on cached models` : ''} />
+      {/* BP1 (11 Nov): Radiant Grid with the breakpoint tokens: 4 across from xl, 2 × 2 from sm, 1 below. */}
+      <Grid className={styles.tileGrid}>
+        <Tile icon="clock" label="Compute hours" value={formatRowsFull(limit === 'hours' ? plan.freeHours : used)} of={`of ${formatRowsFull(plan.freeHours)} hrs`} meter={limit === 'hours' ? 100 : allowancePct(used, plan.freeHours)} warn={limit === 'hours'} sub="" /* Vivek 11 Nov: only the cost tile has a description */ />
+        <Tile icon="database" label="Storage" value={limit === 'storage' ? `${plan.freeGB} GB` : gb >= 1 ? `${gb.toFixed(gb < 10 ? 1 : 0)} GB` : gb > 0 ? `${Math.round(gb * 1024)} MB` : '0 GB'} of={`of ${plan.freeGB} GB`} meter={limit === 'storage' ? 100 : allowancePct(gb, plan.freeGB)} warn={limit === 'storage'} sub="" />
+        <Tile icon="chart" label="Queries served from cache" value={formatRowsFull(fromCache)} sub="" />
         <Tile icon="chart" label="Warehouse cost avoided" value={fromCache ? `~${usd(saved)}` : '$0'} sub={fromCache ? `About ${usd(saved * 12)} a year at this rate` : `At $${RATE_PER_HOUR} per warehouse compute hour`} />
-      </Horizontal>
+      </Grid>
 
-      <Vertical gap={spacing.D}>
+      {original ? (
+        <Vertical gap={spacing.D}>
+          <SectionHeader title="Cached models" />
+          <Table columns={originalColumns as unknown as TableColumn[]} data={cachedList as unknown as Record<string, unknown>[]} rowKey="id" bordered hoverable onRowClick={openRow} />
+        </Vertical>
+      ) : modelsView === 'cachedOnly' ? (
+        <Vertical gap={spacing.D}>
+          <SectionHeader title="Cached models" />
+          <Table columns={cachedColumns as unknown as TableColumn[]} data={cachedList as unknown as Record<string, unknown>[]} rowKey="id" hoverable onRowClick={openRow} />
+        </Vertical>
+      ) : modelsView === 'both' ? (
+        <Vertical gap={spacing.H}>
+          {/* Not cached first (Vivek, 12 Nov). */}
+          <Vertical gap={spacing.D}>
+            <SectionHeader title="Not cached models" />
+            <Table columns={notCachedColumns as unknown as TableColumn[]} data={notCachedList as unknown as Record<string, unknown>[]} rowKey="id" hoverable onRowClick={openRow} />
+            {notCachedPager}
+          </Vertical>
+          <Vertical gap={spacing.D}>
+            <SectionHeader title="Cached models" />
+            <Table columns={cachedColumns as unknown as TableColumn[]} data={cachedList as unknown as Record<string, unknown>[]} rowKey="id" hoverable onRowClick={openRow} />
+          </Vertical>
+        </Vertical>
+      ) : modelsView === 'segmented' ? (
+        <Vertical gap={spacing.D}>
+          {/* Title on its own line; below it the Liveboards list toolbar (Object Table Revamp 455:25943):
+              Search (200px) then the Not cached / Cached control (Vivek, 11 Nov). */}
+          <Typography variant="section-label" color="base" as="h2" noMargin>Models</Typography>
+          <Horizontal gap={spacing.C} align="center" wrap>
+            <div className={styles.modelsSearch}>
+              <SearchInput placeholder="Search" value={query} onChange={(e) => setQuery(e.target.value)} onClear={() => setQuery('')} />
+            </div>
+            <SegmentedControl
+              options={[
+                { id: 'notCached', label: `Not cached (${formatRowsFull(notCachedTotal)})` },
+                { id: 'cached', label: `Cached (${formatRowsFull(cachedList.length)})` },
+              ]}
+              value={tableView}
+              onChange={(v) => setTableView(v as 'notCached' | 'cached')}
+              aria-label="Models to show"
+              className={styles.modelsToggle}
+            />
+          </Horizontal>
+          {tableView === 'cached' ? (
+            // Always clickable; empty = the Table's empty state (Vivek, 12 Nov).
+            <Table columns={cachedColumns as unknown as TableColumn[]} data={cachedList.filter(matches) as unknown as Record<string, unknown>[]} rowKey="id" hoverable onRowClick={openRow} emptyMessage="No models cached" />
+          ) : (
+            <>
+              <Table columns={notCachedColumns as unknown as TableColumn[]} data={notCachedList.filter(matches) as unknown as Record<string, unknown>[]} rowKey="id" hoverable onRowClick={openRow} />
+              {notCachedPager}
+            </>
+          )}
+        </Vertical>
+      ) : (
+        <Vertical gap={spacing.D}>
         <SectionHeader title="Models" />
-        <Table columns={columns as unknown as TableColumn[]} data={list as unknown as Record<string, unknown>[]} rowKey="id" hoverable bordered />
+        <Table columns={columns as unknown as TableColumn[]} data={list as unknown as Record<string, unknown>[]} rowKey="id" hoverable onRowClick={(row) => onOpenModel(String((row as Record<string, unknown>).id))} />
         {/* Shown, not wired: the interaction isn't part of this prototype (Vivek, 4 Nov). */}
         <div>
           <Button variant="tertiary" size="small">Show all {formatRowsFull(org.activeModels)} models</Button>
         </div>
       </Vertical>
+      )}
 
       {open === 'calc' && (
         <EstimateModal
@@ -284,6 +461,7 @@ export const DataCacheViewV3: React.FC<{
           plan={plan}
           queriesLabel="Warehouse compute hours on cacheable models"
           queriesHelp="Last 30 days"
+          radiant
           onSave={(next) => { onEstimate(next); setOpen(null); }}
           onClose={() => setOpen(null)}
         />

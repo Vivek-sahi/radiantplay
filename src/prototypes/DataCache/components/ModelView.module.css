@@ -1,12 +1,16 @@
-/* Model page tabs sit directly on the page background — paint the bar with the
-   page's own background token (no white bar), keeping only the bottom divider. */
+/* S1 (11 Nov): the page is Base now, the same as the DS tab bar, so the old sunken
+   repaint (C2) is gone. Class kept as a hook. */
 .transparentTabs {
-  background-color: var(--rd-sys-color-background-sunken) !important;
+}
+/* Sunken model page (11 Nov): the library Tabs paint Background/Base; on the product's
+   sunken model page the tab row sits on the page colour. Scoped selector, no !important. */
+.page .transparentTabs {
+  background-color: transparent;
 }
 
 /* Faithful 1:1 port of the inline styles previously in ModelView.tsx. */
 .page {
-  padding: var(--spacing-8, 32px);
+  padding: var(--spacing-6); /* P1 (11 Nov): 24px, as in Figma */
 }
 .headerRow {
   width: 100%;
@@ -18,5 +22,7 @@
   flex-shrink: 0;
 }
 .tabContent {
-  padding-top: var(--spacing-3, 12px);
+  /* 4px + the page's 20px gap = 24px from the tab line to the content, as on the product's
+     model page (measured ~23px at 1x) (Vivek, 11 Nov). Was 12px (33px in all). */
+  padding-top: var(--spacing-1);
 }

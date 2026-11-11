@@ -22,3 +22,47 @@
 .limitBanner {
   margin-bottom: var(--spacing-6);
 }
+
+/* CF5 (11 Nov): Analytics tiles in a row of three, as the DataCache page tiles; one column
+   below the sm breakpoint (640). */
+.kpiGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--spacing-4);
+}
+@media (min-width: 640px) {
+  .kpiGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* MN6 (11 Nov): the cache actions menu as the Radiant 3.0 Menu (Figma 19370:24170 / 25110:47828):
+   no stroke (Elevation/Menu shadow only), 8px top/bottom, 36px rows (product), Body Normal 14/20.
+   The library ActionMenu draws a Border/Bold stroke, 4px padding and 36px rows — Faris list. */
+.menuWrap,
+.cacheMenu {
+  display: contents;
+}
+.cacheMenu [role='menu'] {
+  border: 0;
+  padding: var(--spacing-2) 0;
+  /* 4px (Vivek, 11 Nov; product menu ~2–3px at 1x). Library ActionMenu uses 8px. */
+  border-radius: var(--radius-sm);
+}
+.cacheMenu [role='menuitem'] {
+  /* 36px rows (Vivek, 11 Nov): both product menus measure 36; Figma draws 32. The library
+     height is already 36 — only the 20px line height is set here. */
+  line-height: var(--line-height-md);
+}
+
+/* Second line under a value (Vivek, 11 Nov): 2px, half the old 4px — as the Figma Indexing
+   settings ("Weekly, 9:00 AM" / "Monday"). No 2px spacing token, so half of spacing-1. */
+.secondLine {
+  padding-top: calc(var(--spacing-1) / 2);
+}
+
+/* Icon-to-label gap 4 → 8px on "View run history" (Vivek, 11 Nov: too tight). Figma Secondary
+   Small with a leading icon draws 4px (9:1152); 8px is the Basic size's gap (9:1124). */
+button.historyButton {
+  gap: var(--spacing-2);
+}

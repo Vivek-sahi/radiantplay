@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { NoData } from '@/components';
 import { Shell, NAV_LABELS, type NavBadge } from './components/Shell';
-import { ProtoMenu, type PageVersion } from './components/ProtoMenu';
+import { ProtoMenu, CACHE_STATE_MODEL, type CacheStateId, type PageVersion } from './components/ProtoMenu';
+import type { ReadingOrder } from './components/CachingTab';
+import type { ModelsView } from './components/DataCacheViewV3';
 import type { HookBoxStyle } from './components/HookBoxes';
 import type { HeroStyle, HookLayout, HookBackground, AnimationStyle, IconStyle } from './components/CachingHook';
 import { DataCacheView } from './components/DataCacheView';
@@ -9,6 +11,7 @@ import { DataCacheViewV2 } from './components/DataCacheViewV2';
 import { DataCacheViewV3, defaultOrgEstimate, type TitleTag, type PlanLine } from './components/DataCacheViewV3';
 import { DataObjectsView } from './components/DataObjectsView';
 import { ModelView } from './components/ModelView';
+import { DataCacheViewLive4Nov } from './components/DataCacheViewLive4Nov';
 import type { Limit } from './components/LimitBanner';
 import { orgs, plan } from './data';
 import { JUMPS, SCENARIOS, type ScenarioId } from './scenarios';
@@ -47,14 +50,24 @@ export const DataCache: React.FC = () => {
   const [hero, setHero] = useState<HeroStyle>('none');
   const [animation, setAnimation] = useState<AnimationStyle>('planes');
   const [icon, setIcon] = useState<IconStyle>('figma');
-  const [layout, setLayout] = useState<HookLayout>('columns');
-  const [background, setBackground] = useState<HookBackground>('dots');
-  const [navBadge, setNavBadge] = useState<NavBadge>('new');
+  const [layout, setLayout] = useState<HookLayout>('columns-settings');
+  const [background, setBackground] = useState<HookBackground>('none');
+  const [navBadge, setNavBadge] = useState<NavBadge>('token');
   const [titleTag, setTitleTag] = useState<TitleTag>('none');
   const [planLine, setPlanLine] = useState<PlanLine>('plain');
   const [enabled, setEnabled] = useState(params.get('enabled') !== '0');
   const [limit, setLimit] = useState<Limit>(initialLimit);
+  // Compare (11 Nov): 'live' shows the page as deployed on 4 Nov (20f4e6f), frozen.
+  const DESIGNS = ['original', 'live', 'I', 'F', 'J2', 'K'] as const;
+  type Design = (typeof DESIGNS)[number];
+  const [design, setDesign] = useState<Design>((DESIGNS as readonly string[]).includes(params.get('design') ?? '') ? (params.get('design') as Design) : 'I');
   const [savingForAll, setSavingForAll] = useState(false);
+  const [promoTitle, setPromoTitle] = useState<'large' | 'page'>('page');
+  const [modelsView, setModelsView] = useState<ModelsView>('segmented');
+  const [settingsLook, setSettingsLook] = useState<'new' | 'original'>('new');
+  const [filledLook, setFilledLook] = useState<'new' | 'original'>('new');
+  const [readingOrder, setReadingOrder] = useState<ReadingOrder>('before');
+  const [sectionButtons, setSectionButtons] = useState<'small' | 'basic'>('basic');
   const [modelsByOrg, setModelsByOrg] = useState<Record<string, DataModel[]>>(() =>
     Object.fromEntries(Object.values(orgs).map((o) => [o.id, o.models])),
   );
@@ -85,10 +98,22 @@ export const DataCache: React.FC = () => {
     setScenarioId(id);
     setView({ kind: 'datacache' });
   };
+  // Views built around cached models (Original, Cached models only, Both tables): when picked while
+  // the scenario has nothing cached, move to "Models cached" so the cached table has rows (Vivek,
+  // 11 Nov). Only on picking the view — choosing Retail afterwards is left alone.
+  const noneCached = !models.some((m) => m.cache);
+  const pickDesign = (d: typeof design) => {
+    setDesign(d);
+    if (d === 'original' && noneCached) setScenarioId('cached');
+  };
+  const pickModelsView = (v: ModelsView) => {
+    setModelsView(v);
+    if ((v === 'cachedOnly' || v === 'both') && noneCached) setScenarioId('cached');
+  };
   // The handoff design: what the gear returns to when Design explorations is switched off.
   const lockDesign = () => {
     setVersion('modal'); setBoxStyle('calculator'); setHero('none'); setAnimation('planes'); setIcon('figma');
-    setLayout('columns'); setBackground('dots'); setNavBadge('new'); setTitleTag('none'); setPlanLine('plain');
+    setLayout('columns-settings'); setBackground('none'); setNavBadge('token'); setTitleTag('none'); setPlanLine('plain');
     setSavingForAll(false);
     if (SCENARIOS.find((x) => x.id === scenarioId)?.exploration) setScenarioId('claims');
   };
@@ -97,6 +122,38 @@ export const DataCache: React.FC = () => {
     setOrgEstimates((prev) => { const next = { ...prev }; delete next[org.id]; return next; });
     setView({ kind: 'datacache' });
   };
+  // Caching tab state (12 Nov): switch to "Models cached" and open the model in that state.
+  // State picker (Vivek, 12 Nov): the same model, Dunder Mifflin Sales, in each state. Every pick
+  // starts from the scenario's own models and rewrites only that model's cache.
+  const [pickedState, setPickedState] = useState<CacheStateId | ''>('');
+  const openCacheState = (id: CacheStateId) => {
+    const base = orgs.cached.models;
+    const dunder = base.find((m) => m.id === CACHE_STATE_MODEL)!;
+    const blocked = base.find((m) => m.id === 'csat-survey-uploads')!.cacheability;
+    const c0 = dunder.cache!;
+    const done = c0.runs.filter((r) => r.status !== 'In progress'); // runs that finished
+    // Error run on Dunder's own tables: the first table fails (note borrowed from Financial Ledger's error).
+    const ok = done.find((r) => r.runType === 'Scheduled')!;
+    const errorRun = {
+      ...ok, id: 'dm-err', startTime: '1 hr ago', endTime: '45 min ago', rows: undefined, status: 'Error' as const,
+      tableResults: ok.tableResults.map((r, i) => (i === 0 ? { ...r, status: 'Error' as const, rows: 0, sizeMB: 0, durationSec: 12, note: 'Source query timed out after 600s on partition scan' } : r)),
+    };
+    const next: DataModel =
+      id === 'notCached' ? { ...dunder, cache: undefined }
+      : id === 'notCacheable' ? { ...dunder, cache: undefined, cacheability: blocked }
+      : id === 'pending' ? { ...dunder, cache: { ...c0, status: 'cached', runs: [], cacheSizeMB: 0, rowCount: 0 } }
+      : id === 'inProgress' ? dunder
+      : id === 'cached' ? { ...dunder, cache: { ...c0, runs: done, lastRunStatus: 'Success' } }
+      : id === 'error' ? { ...dunder, cache: { ...c0, runs: [errorRun, ...done], lastRunStatus: 'Error' } }
+      : id === 'modelChanged' ? { ...dunder, cache: { ...c0, status: 'paused', runs: done, lastRunStatus: 'Success' } }
+      : { ...dunder, cache: { ...c0, status: 'purged', runs: done, cacheSizeMB: 0, rowCount: 0, lastRunStatus: 'Success' } };
+    setModelsByOrg((prev) => ({ ...prev, cached: base.map((m) => (m.id === CACHE_STATE_MODEL ? next : m)) }));
+    setScenarioId('cached');
+    setPickedState(id);
+    setView({ kind: 'model', modelId: CACHE_STATE_MODEL, origin: 'datacache' });
+  };
+  const cacheState: CacheStateId | '' =
+    scenarioId === 'cached' && view.kind === 'model' && view.modelId === CACHE_STATE_MODEL ? pickedState : '';
   const jump = (id: 'heavy' | 'low') => {
     const j = JUMPS.find((x) => x.id === id)!;
     setScenarioId(j.scenario);
@@ -106,6 +163,25 @@ export const DataCache: React.FC = () => {
   const activeNav = view.kind === 'model' ? view.origin : view.kind === 'other' ? view.id : view.kind;
 
   const renderContent = () => {
+    if (view.kind === 'datacache' && design === 'live') {
+      return (
+        <DataCacheViewLive4Nov
+          org={org}
+          models={models}
+          plan={plan}
+          enabled={enabled}
+          banner="modal"
+          titleTag="none"
+          planLine="plain"
+          limit={limit}
+          savingForAll={savingForAll}
+          estimate={orgEstimates[org.id] ?? defaultOrgEstimate(org)}
+          onEstimate={(next) => setOrgEstimates((prev) => ({ ...prev, [org.id]: next }))}
+          onOpenModel={(id) => openModel(id, 'datacache')}
+          onCacheModel={(id) => openModel(id, 'datacache', true)}
+        />
+      );
+    }
     if (view.kind === 'datacache' && version !== 'v1' && version !== 'v2') {
       return (
         <DataCacheViewV3
@@ -117,6 +193,10 @@ export const DataCache: React.FC = () => {
           titleTag={titleTag}
           planLine={planLine}
           limit={limit}
+          promo={design === 'live' || design === 'original' ? 'I' : design}
+          original={design === 'original'}
+          modelsView={modelsView}
+          promoTitle={promoTitle}
           savingForAll={savingForAll}
           estimate={orgEstimates[org.id] ?? defaultOrgEstimate(org)}
           onEstimate={(next) => setOrgEstimates((prev) => ({ ...prev, [org.id]: next }))}
@@ -178,16 +258,20 @@ export const DataCache: React.FC = () => {
         icon={icon}
         layout={layout}
         background={background}
+        settingsLook={settingsLook}
+        filledLook={filledLook}
+        readingOrder={readingOrder}
+        sectionButtons={sectionButtons}
       />
     );
   };
 
   return (
     <>
-      <Shell active={activeNav} onNavigate={navigate} navBadge={navBadge}>
+      <Shell active={activeNav} onNavigate={navigate} navBadge={navBadge} sunken={view.kind === 'model'}>
         {renderContent()}
       </Shell>
-      <ProtoMenu version={version} onVersion={setVersion} boxStyle={boxStyle} onBoxStyle={setBoxStyle} hero={hero} onHero={setHero} animation={animation} onAnimation={setAnimation} icon={icon} onIcon={setIcon} layout={layout} onLayout={setLayout} background={background} onBackground={setBackground} navBadge={navBadge} onNavBadge={setNavBadge} titleTag={titleTag} onTitleTag={setTitleTag} planLine={planLine} onPlanLine={setPlanLine} scenario={scenarioId} onScenario={pickScenario} enabled={enabled} onEnabled={setEnabled} limit={limit} onLimit={setLimit} savingForAll={savingForAll} onSavingForAll={setSavingForAll} onJump={jump} onReset={resetScenario} onLockDesign={lockDesign} />
+      <ProtoMenu version={version} onVersion={setVersion} boxStyle={boxStyle} onBoxStyle={setBoxStyle} hero={hero} onHero={setHero} animation={animation} onAnimation={setAnimation} icon={icon} onIcon={setIcon} layout={layout} onLayout={setLayout} background={background} onBackground={setBackground} navBadge={navBadge} onNavBadge={setNavBadge} titleTag={titleTag} onTitleTag={setTitleTag} planLine={planLine} onPlanLine={setPlanLine} scenario={scenarioId} onScenario={pickScenario} enabled={enabled} onEnabled={setEnabled} limit={limit} onLimit={setLimit} design={design} onDesign={pickDesign} modelsView={modelsView} onModelsView={pickModelsView} promoTitle={promoTitle} onPromoTitle={setPromoTitle} settingsLook={settingsLook} onSettingsLook={setSettingsLook} filledLook={filledLook} onFilledLook={setFilledLook} readingOrder={readingOrder} onReadingOrder={setReadingOrder} cacheState={cacheState} onCacheState={openCacheState} sectionButtons={sectionButtons} onSectionButtons={setSectionButtons} savingForAll={savingForAll} onSavingForAll={setSavingForAll} onJump={jump} onReset={resetScenario} onLockDesign={lockDesign} />
     </>
   );
 };

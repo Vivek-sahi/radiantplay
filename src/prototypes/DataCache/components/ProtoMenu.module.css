@@ -33,3 +33,9 @@
 .reset {
   padding-top: var(--spacing-1);
 }
+
+/* Gear dropdowns (11 Nov): the library Select's menu is only as wide as its trigger and the
+   options wrap ("Live (4 Nov) · gradient banner" broke over four lines). One fixed width for all. */
+.gearSelect {
+  width: 280px;
+}

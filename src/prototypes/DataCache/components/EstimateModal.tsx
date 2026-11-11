@@ -31,16 +31,30 @@ export const EstimateModal: React.FC<{
   fit?: boolean;
   /** The first input's label (the page's modal is org-wide, Vivek's wording 4 Nov). */
   queriesLabel?: string;
-}> = ({ initial, plan, onSave, onClose, title = 'Estimate your savings', queriesHelp = 'Last 30 days', fit = false, queriesLabel }) => {
+  /** Radiant new (11 Nov, review 1g): M2, the answer on the promo-banner surface in blue, inputs as
+   *  settings rows (label + description left, control right, dividers) — Vivek's pick over the M1,
+   *  split and narrow-column trials, which were removed. Off keeps the 4 Nov modal for the frozen
+   *  Live (4 Nov) compare view. */
+  radiant?: boolean;
+}> = ({ initial, plan, onSave, onClose, title = 'Estimate your savings', queriesHelp = 'Last 30 days', fit = false, queriesLabel, radiant = false }) => {
   const [draft, setDraft] = useState<EstimateInputs>(initial);
   const r = computeEstimate(draft, plan);
   const f = fitLine(draft, plan);
+  const answer = (
+    <Vertical gap={spacing.A} className={radiant ? styles.promoResult : styles.result}>
+      <Typography variant="page-title" color={radiant ? 'accent' : 'success'} as="span" noMargin>{usdRangeYr(r.savingPerYear)}</Typography>
+      <Typography variant="footnote" color="gray-light" noMargin>{estimateBasis(draft)}</Typography>
+      {fit && (
+        <Typography variant="footnote" color={f.ok ? 'gray-light' : 'warning'} noMargin>{f.text}</Typography>
+      )}
+    </Vertical>
+  );
   return (
     <Modal
       isOpen
       onClose={onClose}
       title={title}
-      size="large"
+      size={radiant ? 'M2' : 'large'}
       footer={
         <ModalFooter
           secondaryAction={<Button variant="secondary" onClick={onClose}>Cancel</Button>}
@@ -49,14 +63,8 @@ export const EstimateModal: React.FC<{
       }
     >
       <Vertical gap={spacing.D}>
-        <Vertical gap={spacing.A} className={styles.result}>
-          <Typography variant="page-title" color="success" as="span" noMargin>{usdRangeYr(r.savingPerYear)}</Typography>
-          <Typography variant="footnote" color="gray-light" noMargin>{estimateBasis(draft)}</Typography>
-          {fit && (
-            <Typography variant="footnote" color={f.ok ? 'gray-light' : 'warning'} noMargin>{f.text}</Typography>
-          )}
-        </Vertical>
-        <CalculatorInputs inputs={draft} onChange={setDraft} queriesHelp={queriesHelp} queriesLabel={queriesLabel} />
+        {answer}
+        <CalculatorInputs inputs={draft} onChange={setDraft} queriesHelp={queriesHelp} queriesLabel={queriesLabel} layout={radiant ? 'settings' : 'rows'} />
       </Vertical>
     </Modal>
   );

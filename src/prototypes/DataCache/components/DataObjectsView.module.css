@@ -4,10 +4,9 @@
 /* ── Recently-opened carousel ───────────────────────────────────────────── */
 .carouselBand {
   background-color: var(--rd-sys-color-background-subtle);
-  padding: var(--spacing-5, 20px) var(--spacing-8, 32px);
+  padding: var(--spacing-5) var(--spacing-6);
 }
 .carouselInner {
-  max-width: 1200px;
 }
 .scroller {
   display: flex;
@@ -43,8 +42,7 @@
 
 /* ── Content + misc ─────────────────────────────────────────────────────── */
 .content {
-  padding: var(--spacing-8, 32px);
-  max-width: 1200px;
+  padding: var(--spacing-6); /* P1 (11 Nov): 24px, full width, as in Figma */
 }
 .searchBox {
   width: 240px;

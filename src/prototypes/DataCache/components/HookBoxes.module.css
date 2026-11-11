@@ -60,3 +60,73 @@
 .knobSlider {
   min-height: var(--spacing-8);
 }
+
+/* The estimate modal's form: one column at the Figma Form field width (Text input sheet, 320). */
+.formColumn {
+  width: 100%;
+  max-width: 320px;
+}
+
+/* Radiant pass (11 Nov): card padding 24 (Figma surfaces), the answer on the promo surface. */
+.cardBodyRadiant {
+  padding: var(--spacing-6);
+}
+.promoResult {
+  padding: var(--spacing-4);
+  border-radius: var(--radius-lg);
+  background-color: var(--rd-sys-color-background-on-base);
+  box-shadow: var(--rd-sys-color-shadow-surface);
+}
+
+/* Settings-rows option (11 Nov): Figma User Profile template + product settings section. */
+.settingsSection {
+  width: 100%;
+  max-width: 800px;
+  border: 1px solid var(--rd-sys-color-border-subtle);
+  border-radius: var(--radius-lg);
+  /* All white on the sunken model page (11 Nov): an On Base header blended into the page. */
+  background-color: var(--rd-sys-color-background-base);
+  overflow: hidden;
+}
+.settingsHeader {
+  padding: var(--spacing-4);
+  border-bottom: 1px solid var(--rd-sys-color-border-subtle);
+}
+.settingsBody {
+  padding: 0 var(--spacing-4) var(--spacing-4);
+  background-color: var(--rd-sys-color-background-base);
+}
+/* Rows split by Border/Subtle dividers, no box per row (Vivek, 11 Nov: "too boxy"). */
+.settingRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-4) var(--spacing-6);
+  min-height: 72px;
+  box-sizing: border-box;
+  padding: var(--spacing-4) 0;
+  border-top: 1px solid var(--rd-sys-color-border-subtle);
+}
+.settingsBody > .settingRow:first-child,
+.settingRows > .settingRow:first-child {
+  border-top: 0;
+}
+/* The figure sits in its own box above the rows, so the first row needs no divider. */
+.figureBox {
+  margin: var(--spacing-4) 0 var(--spacing-2);
+}
+.settingText {
+  /* 60 | 40 split (Vivek, 11 Nov): label + description 60%, control 40%. */
+  flex: 0 0 calc(60% - var(--spacing-3));
+  min-width: 0;
+}
+.settingControl {
+  flex: 0 0 calc(40% - var(--spacing-3));
+  min-width: 0;
+}
+
+.settingsFoot {
+  padding-top: var(--spacing-3);
+  border-top: 1px solid var(--rd-sys-color-border-subtle);
+}

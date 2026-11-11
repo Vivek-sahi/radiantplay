@@ -34,7 +34,11 @@ export const ModelView: React.FC<{
   icon: IconStyle;
   layout: HookLayout;
   background: HookBackground;
-}> = ({ model, onChange, plan, enabled, limit, onLearnMore, autoOpenSettings, boxStyle, hero, animation, icon, layout, background }) => {
+  settingsLook?: 'new' | 'original';
+  filledLook?: 'new' | 'original';
+  readingOrder?: import('./CachingTab').ReadingOrder;
+  sectionButtons?: 'small' | 'basic';
+}> = ({ model, onChange, plan, enabled, limit, onLearnMore, autoOpenSettings, boxStyle, hero, animation, icon, layout, background, settingsLook, filledLook, readingOrder, sectionButtons }) => {
   const [activeTab, setActiveTab] = useState('caching');
 
   return (
@@ -60,7 +64,7 @@ export const ModelView: React.FC<{
       {/* Tab content */}
       <div className={styles.tabContent}>
         {activeTab === 'caching' ? (
-          <CachingTab model={model} onChange={onChange} plan={plan} enabled={enabled} limit={limit} onLearnMore={onLearnMore} autoOpenSettings={autoOpenSettings} boxStyle={boxStyle} hero={hero} animation={animation} icon={icon} layout={layout} background={background} />
+          <CachingTab model={model} onChange={onChange} plan={plan} enabled={enabled} limit={limit} onLearnMore={onLearnMore} autoOpenSettings={autoOpenSettings} boxStyle={boxStyle} hero={hero} animation={animation} icon={icon} layout={layout} background={background} settingsLook={settingsLook} filledLook={filledLook} readingOrder={readingOrder} sectionButtons={sectionButtons} />
         ) : (
           <NoData
             title="Not part of this prototype"

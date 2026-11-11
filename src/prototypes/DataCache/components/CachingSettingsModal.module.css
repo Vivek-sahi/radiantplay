@@ -54,3 +54,62 @@
   background-color: var(--rd-sys-color-background-information);
   color: var(--rd-sys-color-content-brand);
 }
+
+/* Radiant pass (11 Nov): settings rows. */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-4) var(--spacing-6);
+}
+/* No divider between settings (Vivek, 11 Nov); 16px gaps (12 Nov), as the product. */
+.rowCenter {
+  align-items: center;
+}
+/* 40 | 60 here: the schedule control (frequency 140 + at + 09 : 00 + hours) needs ~374px;
+   at 50 | 50 "hours" wrapped (Vivek, 11 Nov). */
+.rowText {
+  flex: 0 0 calc(40% - var(--spacing-3));
+  min-width: 0;
+}
+.rowControl {
+  flex: 0 0 calc(60% - var(--spacing-3));
+  min-width: 0;
+}
+.block {
+}
+.tableGrid {
+  display: grid;
+  /* Same 40 | 60 split as the rows above, so the controls line up with them. */
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: center;
+  gap: var(--spacing-6);
+}
+.tableHead {
+  padding-bottom: var(--spacing-2);
+  border-bottom: 1px solid var(--rd-sys-color-border-subtle);
+}
+.tableHead > :last-child,
+.tableRow > :last-child {
+  justify-self: start;
+}
+.tableRow {
+  min-height: 56px;
+  padding: var(--spacing-3) 0;
+  border-bottom: 1px solid var(--rd-sys-color-border-subtle);
+}
+.tableRow:last-child {
+  border-bottom: 0;
+}
+
+/* Figma Input group draws Select at 140px. The library menu is only as wide as its trigger
+   (left/right 0) and options wrap, so a trigger sized to its text squeezes the menu
+   ("Full model ✓" broke onto two lines). Library bug — Faris list. */
+.selectField {
+  width: 140px;
+}
+/* "Last 13 months" + the selected checkmark needs 160px to stay on one line. */
+.selectFieldWide {
+  width: 160px;
+}

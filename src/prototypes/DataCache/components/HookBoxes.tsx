@@ -70,9 +70,12 @@ export const CalculatorInputs: React.FC<{
   queriesHelp?: string;
   /** The first input's label: per model on the Caching tab, org-wide on the Data Cache page. */
   queriesLabel?: string;
-  /** `rows` (the box): label left, field right, one under another. `row` (the banner): the three side by side, label above field. */
-  layout?: 'rows' | 'row';
-}> = ({ inputs, onChange, queriesHelp = 'Last 30 days', queriesLabel = 'Warehouse compute hours a month', layout = 'rows' }) => {
+  /** `rows` (the box): label left, field right, one under another. `row` (the banner): the three side by side, label above field.
+   *  `form` (the page's estimate modal, 11 Nov): Radiant Form — label line "Label (helper)" above each full-width field (Figma 25110:47073). */
+  layout?: 'rows' | 'row' | 'form' | 'settings';
+  /** `form` only: fields fill the width instead of the 320 column. */
+  fullWidth?: boolean;
+}> = ({ inputs, onChange, queriesHelp = 'Last 30 days', queriesLabel = 'Warehouse compute hours a month', layout = 'rows', fullWidth = false }) => {
   const [draft, setDraft] = useState({ q: formatRowsFull(inputs.hoursPerMonth), rate: String(inputs.ratePerHour) });
   const commit = (k: 'q' | 'rate', raw: string) => {
     setDraft((d) => ({ ...d, [k]: raw }));
@@ -80,6 +83,80 @@ export const CalculatorInputs: React.FC<{
     if (!Number.isFinite(n) || raw.trim() === '') return;
     onChange(k === 'q' ? { ...inputs, hoursPerMonth: Math.max(0, Math.round(n)) } : { ...inputs, ratePerHour: Math.max(0, n) });
   };
+  if (layout === 'settings') {
+    // Settings rows (11 Nov): Radiant 3.0 Figma "User Profile" template (25110:99343) + the
+    // product's Downloads & Schedules setting — one row per setting split by dividers (not boxed), label (Content Label
+    // 16/24) with its description (Body Normal 14/20 grey) on the left, the control 320px on the right.
+    const row = (label: string, help: string | undefined, control: React.ReactNode) => (
+      <div className={styles.settingRow}>
+        <Vertical gap={spacing.A} className={styles.settingText}>
+          <Typography variant="content-label" color="base" noMargin>{label}</Typography>
+          {help && <Typography variant="body-normal" color="gray-light" noMargin>{help}</Typography>}
+        </Vertical>
+        <div className={styles.settingControl}>{control}</div>
+      </div>
+    );
+    return (
+      <Vertical gap={0} className={styles.settingRows}>
+        {row(queriesLabel, queriesHelp, (
+          <TextInput
+            value={draft.q}
+            onChange={(e) => commit('q', e.target.value)}
+            onBlur={() => setDraft((d) => ({ ...d, q: formatRowsFull(inputs.hoursPerMonth) }))}
+            inputMode="numeric"
+            aria-label={queriesLabel}
+          />
+        ))}
+        {row('Warehouse cost per compute hour ($)', undefined, (
+          <TextInput value={draft.rate} onChange={(e) => commit('rate', e.target.value)} inputMode="decimal" aria-label="Warehouse cost per compute hour ($)" />
+        ))}
+        {row('Queries served from cache', 'Most models reach 80 to 90%', (
+          <Horizontal gap={spacing.C} align="center">
+            <div className={styles.slider}>
+              <Slider value={inputs.hitPct} min={0} max={100} step={5} onChange={(v) => onChange({ ...inputs, hitPct: v })} aria-label="Queries served from cache" />
+            </div>
+            <Typography variant="body-normal" color="base" as="span" noMargin className={styles.pct}>{inputs.hitPct}%</Typography>
+          </Horizontal>
+        ))}
+      </Vertical>
+    );
+  }
+  if (layout === 'form') {
+    // M2 modal, fields in one narrow column (Vivek, 11 Nov). Label and helper stack (his call,
+    // a step away from Figma Form's one-line "Label (helper)"). Label = Body Normal 14/20 —
+    // Figma Form uses Footnote 12/18, he found it too small; product Share uses ~14. Helper 12/18 grey.
+    const labelBlock = (label: string, help?: string) => (
+      <Vertical gap={0}>
+        <Typography variant="body-normal" color="base" noMargin>{label}</Typography>
+        {help && <Typography variant="footnote" color="gray-light" noMargin>{help}</Typography>}
+      </Vertical>
+    );
+    return (
+      <Vertical gap={spacing.D} className={fullWidth ? undefined : styles.formColumn}>
+        <Vertical gap={spacing.A}>
+          {labelBlock(queriesLabel, queriesHelp)}
+          <TextInput
+            value={draft.q}
+            onChange={(e) => commit('q', e.target.value)}
+            onBlur={() => setDraft((d) => ({ ...d, q: formatRowsFull(inputs.hoursPerMonth) }))}
+            inputMode="numeric"
+            aria-label={queriesLabel}
+          />
+        </Vertical>
+        <Vertical gap={spacing.A}>
+          {labelBlock('Warehouse cost per compute hour ($)')}
+          <TextInput value={draft.rate} onChange={(e) => commit('rate', e.target.value)} inputMode="decimal" aria-label="Warehouse cost per compute hour ($)" />
+        </Vertical>
+        <Vertical gap={spacing.A}>
+          <Horizontal justify="space-between" align="start" gap={spacing.C}>
+            {labelBlock('Queries served from cache', 'Most models reach 80 to 90%')}
+            <Typography variant="body-normal" color="base" as="span" noMargin>{inputs.hitPct}%</Typography>
+          </Horizontal>
+          <Slider value={inputs.hitPct} min={0} max={100} step={5} onChange={(v) => onChange({ ...inputs, hitPct: v })} aria-label="Queries served from cache" />
+        </Vertical>
+      </Vertical>
+    );
+  }
   if (layout === 'row') {
     return (
       <Horizontal gap={spacing.F} align="end" wrap className={styles.knobRow}>
@@ -148,17 +225,41 @@ export const CalculatorInputs: React.FC<{
   );
 };
 
-export const CalculatorBox: React.FC<{ inputs: EstimateInputs; plan: Plan; onChange: (next: EstimateInputs) => void }> = ({ inputs, plan, onChange }) => {
+export const CalculatorBox: React.FC<{ inputs: EstimateInputs; plan: Plan; onChange: (next: EstimateInputs) => void; radiant?: boolean; settings?: boolean }> = ({ inputs, plan, onChange, radiant = false, settings = false }) => {
   const r = computeEstimate(inputs, plan);
+  if (settings) {
+    // Settings-rows option (11 Nov): the card is a settings section — On Base, header + divider,
+    // white rows inside (Figma User Profile template "Collapsable card"; product Downloads & Schedules).
+    return (
+      <div className={styles.settingsSection}>
+        <div className={styles.settingsHeader}>
+          <Typography variant="section-label" color="base" as="h3" noMargin>{BOX_TITLE}</Typography>
+        </div>
+        <Vertical gap={0} className={styles.settingsBody}>
+          {/* The answer on the promo surface (Vivek, 11 Nov: "highlight it slightly"), as in the estimate modal. */}
+          <div className={`${styles.promoResult} ${styles.figureBox}`}>
+            <Vertical gap={spacing.A}>
+              <Typography variant="page-title" color="accent" as="span" noMargin>{usdRangeYr(r.savingPerYear)}</Typography>
+              <Typography variant="body-normal" color="gray-light" noMargin>{estimateBasis(inputs)}</Typography>
+            </Vertical>
+          </div>
+          <CalculatorInputs inputs={inputs} onChange={onChange} queriesLabel="Warehouse compute hours on this model" layout="settings" />
+          <Typography variant="body-normal" color="gray-light" noMargin className={styles.settingsFoot}>Caching this model uses ~{formatRowsFull(r.cacheHours)} of your {formatRowsFull(plan.freeHours)} compute hours</Typography>
+        </Vertical>
+      </div>
+    );
+  }
   return (
     <Card className={styles.card}>
-      <Vertical gap={spacing.C} className={styles.cardBody}>
-        <Typography variant="section-label" color="base" as="h3" noMargin>{BOX_TITLE}</Typography>
-        <Vertical gap={spacing.A} className={styles.result}>
-          <Typography variant="page-title" color="success" as="span" noMargin>{usdRangeYr(r.savingPerYear)}</Typography>
+      <Vertical gap={radiant ? spacing.D : spacing.C} className={radiant ? styles.cardBodyRadiant : styles.cardBody}>
+        {/* Radiant pass (11 Nov): card title Content Label 16/24; the answer on the promo surface in
+            blue (as the estimate modal); Form fields with labels above (14/20, helper 12/18 under), in the modal's 320px column. */}
+        <Typography variant={radiant ? 'content-label' : 'section-label'} color="base" as="h3" noMargin>{BOX_TITLE}</Typography>
+        <Vertical gap={spacing.A} className={radiant ? styles.promoResult : styles.result}>
+          <Typography variant="page-title" color={radiant ? 'accent' : 'success'} as="span" noMargin>{usdRangeYr(r.savingPerYear)}</Typography>
           <Typography variant="footnote" color="gray-light" noMargin>{estimateBasis(inputs)}</Typography>
         </Vertical>
-        <CalculatorInputs inputs={inputs} onChange={onChange} queriesLabel="Warehouse compute hours on this model" />
+        <CalculatorInputs inputs={inputs} onChange={onChange} queriesLabel="Warehouse compute hours on this model" layout={radiant ? 'form' : 'rows'} />
         {/* The bridge (5 Nov): the model's compute hours against the plan's, live from input 1 (1:1). */}
         <Typography variant="footnote" color="gray-light" noMargin>Caching this model uses ~{formatRowsFull(r.cacheHours)} of your {formatRowsFull(plan.freeHours)} compute hours</Typography>
       </Vertical>
