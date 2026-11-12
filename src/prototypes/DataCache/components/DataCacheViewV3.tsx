@@ -189,8 +189,8 @@ export const DataCacheViewV3: React.FC<{
     // TB1 (11 Nov): the Object Table's Title cell (brand title, no icon); the whole row opens the model.
     { key: 'name', label: 'Model', render: TableCellRenderers.title() /* no icon (Vivek, 11 Nov) */ as unknown as TableColumn<DataModel>['render'] },
     // Compute hours drive the saving (5 Nov); queries stay as the secondary column.
-    { key: 'hours', label: 'Compute hours, 30 d', render: (_v, row) => `${formatRowsFull(warehouseHours(row))} h` },
-    { key: 'queries', label: 'Warehouse queries, 30 d', render: (_v, row) => formatRowsFull(queries(row)) },
+    { key: 'hours', label: 'Compute hours, 30 d', render: (_v, row) => (isCacheable(row) ? `${formatRowsFull(warehouseHours(row))} h` : '—') /* not cacheable: — (Vivek, 12 Nov) */ },
+    { key: 'queries', label: 'Warehouse queries, 30 d', render: (_v, row) => (isCacheable(row) ? formatRowsFull(queries(row)) : '—') },
     ...(org.aboveThreshold || savingForAll
       ? [{
           key: 'saving',
@@ -212,8 +212,7 @@ export const DataCacheViewV3: React.FC<{
   const notCachedCount = models.filter((m) => !m.cache).length;
   const cachedList = [...models.filter((m) => m.cache)].sort(byQueries);
   // Not cached: the growth list — usage, the saving, Cache Model.
-  // Not cached rows: no compute hours or queries columns (Vivek, 12 Nov) — Model, saving, Cache model.
-  const notCachedColumns = columns.filter((col) => col.key !== 'hours' && col.key !== 'queries');
+  const notCachedColumns = columns;
   // Cached: the operating list — the dev build's columns (Model, Rows, Size, Status, Refreshed), in
   // Object Table cells: status as icon + text.
   const cachedColumns: TableColumn<DataModel>[] = [
