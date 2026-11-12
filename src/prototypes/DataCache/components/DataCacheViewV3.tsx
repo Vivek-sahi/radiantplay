@@ -24,7 +24,6 @@ import {
   RATE_PER_HOUR,
   HIT_CEILING,
   queryTimeAvoidedHours,
-  savingPerYearHours,
   formatSizeMB,
 } from '../utils';
 import type { DataModel, EstimateInputs, Org, Plan } from '../types';
@@ -199,7 +198,8 @@ export const DataCacheViewV3: React.FC<{
           render: (_v: unknown, row: DataModel) => {
             if (!isCacheable(row)) return '—';
             // Same estimate before, during and after caching (Vivek, 4 Nov).
-            return usdRangeYr(savingPerYearHours(warehouseHours(row)) * (ratePerHour / RATE_PER_HOUR)); // at the user's rate (12 Nov)
+            // Same formula as the Estimate modal (Vivek, 12 Nov): hours × $ per hour × 12 × share served from cache.
+            return usdRangeYr(warehouseHours(row) * ratePerHour * 12 * (estimate.hitPct / 100));
           },
         }]
       : []),
@@ -268,8 +268,8 @@ export const DataCacheViewV3: React.FC<{
       <Typography variant={promoTitle === 'page' ? 'page-title' : 'headline-large'} color="base" as="h2" noMargin>
         {/* At 24px the break moves after "compute" (Vivek, 12 Nov). */}
         {promoTitle === 'page'
-          ? <>Save up to {hitPct}% of warehouse compute<br />costs with DataCache</>
-          : <>Save up to {hitPct}% of warehouse<br />compute costs with DataCache</>}
+          ? <>Save up to {Math.round(HIT_CEILING * 100)}% of warehouse compute<br />costs with DataCache</>
+          : <>Save up to {Math.round(HIT_CEILING * 100)}% of warehouse<br />compute costs with DataCache</>}
       </Typography>
       <div className={styles.promoDescD}><Typography variant="body-normal" color="gray-light" noMargin>
         Your plan includes {formatRowsFull(plan.freeHours)} compute hours, enough to cache {em(`${cov.pct}%`)} of your models.
