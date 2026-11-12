@@ -101,6 +101,7 @@ export const CalculatorInputs: React.FC<{
         {row(queriesLabel, queriesHelp, (
           <TextInput
             value={draft.q}
+            readOnly /* Vivek, 12 Nov: compute hours come from usage; not editable */
             onChange={(e) => commit('q', e.target.value)}
             onBlur={() => setDraft((d) => ({ ...d, q: formatRowsFull(inputs.hoursPerMonth) }))}
             inputMode="numeric"
@@ -137,6 +138,7 @@ export const CalculatorInputs: React.FC<{
           {labelBlock(queriesLabel, queriesHelp)}
           <TextInput
             value={draft.q}
+            readOnly /* Vivek, 12 Nov: compute hours come from usage; not editable */
             onChange={(e) => commit('q', e.target.value)}
             onBlur={() => setDraft((d) => ({ ...d, q: formatRowsFull(inputs.hoursPerMonth) }))}
             inputMode="numeric"
@@ -164,6 +166,7 @@ export const CalculatorInputs: React.FC<{
           <Typography variant="content-label" color="base" noMargin>{queriesLabel}</Typography>
           <TextInput
             value={draft.q}
+            readOnly /* Vivek, 12 Nov: compute hours come from usage; not editable */
             onChange={(e) => commit('q', e.target.value)}
             onBlur={() => setDraft((d) => ({ ...d, q: formatRowsFull(inputs.hoursPerMonth) }))}
             inputMode="numeric"
@@ -196,6 +199,7 @@ export const CalculatorInputs: React.FC<{
         <div className={styles.field}>
           <TextInput
             value={draft.q}
+            readOnly /* Vivek, 12 Nov: compute hours come from usage; not editable */
             onChange={(e) => commit('q', e.target.value)}
             onBlur={() => setDraft((d) => ({ ...d, q: formatRowsFull(inputs.hoursPerMonth) }))}
             inputMode="numeric"

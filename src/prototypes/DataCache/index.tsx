@@ -14,6 +14,7 @@ import { ModelView } from './components/ModelView';
 import { DataCacheViewLive4Nov } from './components/DataCacheViewLive4Nov';
 import type { Limit } from './components/LimitBanner';
 import { orgs, plan } from './data';
+import { defaultEstimate } from './utils';
 import { JUMPS, SCENARIOS, type ScenarioId } from './scenarios';
 import type { DataModel, EstimateInputs } from './types';
 
@@ -240,13 +241,23 @@ export const DataCache: React.FC = () => {
     if (view.kind === 'other') {
       return <NoData title={NAV_LABELS[view.id] ?? view.id} description="Not part of this prototype. Data objects and DataCache are the pages that are built." />;
     }
-    const model = models.find((m) => m.id === view.modelId);
-    if (!model) return null;
+    const found = models.find((m) => m.id === view.modelId);
+    if (!found) return null;
+    // One rate and one "queries served from cache" % across the DataCache page and every model's
+    // calculator (Vivek, 12 Nov). Compute hours stay the model's own (read-only).
+    const orgEst = orgEstimates[org.id] ?? defaultOrgEstimate(org);
+    const model: DataModel = { ...found, estimate: { ...(found.estimate ?? defaultEstimate(found)), ratePerHour: orgEst.ratePerHour, hitPct: orgEst.hitPct } };
+    const changeModel = (next: DataModel) => {
+      if (next.estimate && (next.estimate.ratePerHour !== orgEst.ratePerHour || next.estimate.hitPct !== orgEst.hitPct)) {
+        setOrgEstimates((prev) => ({ ...prev, [org.id]: { ...orgEst, ratePerHour: next.estimate!.ratePerHour, hitPct: next.estimate!.hitPct } }));
+      }
+      updateModel(next);
+    };
     return (
       <ModelView
         key={`${model.id}-${view.openSettings ? 'settings' : 'view'}`}
         model={model}
-        onChange={updateModel}
+        onChange={changeModel}
         plan={plan}
         enabled={enabled}
         limit={limit}

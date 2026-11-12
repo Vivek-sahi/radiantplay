@@ -148,7 +148,9 @@ export const DataCacheViewV3: React.FC<{
   const hoursLeft = Math.max(0, plan.freeHours - used);
   const gb = gbUsed(models);
   const fromCache = cached.reduce((t, m) => t + (m.cache!.analytics?.cachedQueries ?? 0), 0);
-  const saved = queryTimeAvoidedHours(cached) * RATE_PER_HOUR; // compute hours served from cache × $ per hour
+  // The rate the user sets in Estimate your savings drives the tile and the table (Vivek, 12 Nov); default $3.
+  const ratePerHour = estimate.ratePerHour;
+  const saved = queryTimeAvoidedHours(cached) * ratePerHour; // compute hours served from cache × $ per hour
   const est = computeEstimate(estimate, plan);
 
   // ── the one list: the PM's table ──
@@ -197,7 +199,7 @@ export const DataCacheViewV3: React.FC<{
           render: (_v: unknown, row: DataModel) => {
             if (!isCacheable(row)) return '—';
             // Same estimate before, during and after caching (Vivek, 4 Nov).
-            return usdRangeYr(savingPerYearHours(warehouseHours(row))); // TB4 (11 Nov): plain Body Normal, no green
+            return usdRangeYr(savingPerYearHours(warehouseHours(row)) * (ratePerHour / RATE_PER_HOUR)); // at the user's rate (12 Nov)
           },
         }]
       : []),
@@ -210,7 +212,8 @@ export const DataCacheViewV3: React.FC<{
   const notCachedCount = models.filter((m) => !m.cache).length;
   const cachedList = [...models.filter((m) => m.cache)].sort(byQueries);
   // Not cached: the growth list — usage, the saving, Cache Model.
-  const notCachedColumns = columns;
+  // Not cached rows: no compute hours or queries columns (Vivek, 12 Nov) — Model, saving, Cache model.
+  const notCachedColumns = columns.filter((col) => col.key !== 'hours' && col.key !== 'queries');
   // Cached: the operating list — the dev build's columns (Model, Rows, Size, Status, Refreshed), in
   // Object Table cells: status as icon + text.
   const cachedColumns: TableColumn<DataModel>[] = [
@@ -388,7 +391,7 @@ export const DataCacheViewV3: React.FC<{
         <Tile icon="clock" label="Compute hours" value={formatRowsFull(limit === 'hours' ? plan.freeHours : used)} of={`of ${formatRowsFull(plan.freeHours)} hrs`} meter={limit === 'hours' ? 100 : allowancePct(used, plan.freeHours)} warn={limit === 'hours'} sub="" /* Vivek 11 Nov: only the cost tile has a description */ />
         <Tile icon="database" label="Storage" value={limit === 'storage' ? `${plan.freeGB} GB` : gb >= 1 ? `${gb.toFixed(gb < 10 ? 1 : 0)} GB` : gb > 0 ? `${Math.round(gb * 1024)} MB` : '0 GB'} of={`of ${plan.freeGB} GB`} meter={limit === 'storage' ? 100 : allowancePct(gb, plan.freeGB)} warn={limit === 'storage'} sub="" />
         <Tile icon="chart" label="Queries served from cache" value={formatRowsFull(fromCache)} sub="" />
-        <Tile icon="chart" label="Warehouse cost avoided" value={fromCache ? `~${usd(saved)}` : '$0'} sub={fromCache ? `About ${usd(saved * 12)} a year at this rate` : `At $${RATE_PER_HOUR} per warehouse compute hour`} />
+        <Tile icon="chart" label="Warehouse cost avoided" value={fromCache ? `~${usd(saved)}` : '$0'} sub={fromCache ? `About ${usd(saved * 12)} a year at this rate` : `At $${Number.isInteger(ratePerHour) ? ratePerHour : ratePerHour.toFixed(2)} per warehouse compute hour`} />
       </Grid>
 
       {original ? (
