@@ -63,6 +63,7 @@ export const DataCache: React.FC = () => {
   type Design = (typeof DESIGNS)[number];
   const [design, setDesign] = useState<Design>((DESIGNS as readonly string[]).includes(params.get('design') ?? '') ? (params.get('design') as Design) : 'I');
   const [savingForAll, setSavingForAll] = useState(false);
+  const [oneLine, setOneLine] = useState(true); // try one-line values (Abhinav, 13 Nov); Two lines in the gear
   const [promoTitle, setPromoTitle] = useState<'large' | 'page'>('page');
   const [modelsView, setModelsView] = useState<ModelsView>('segmented');
   const [settingsLook, setSettingsLook] = useState<'new' | 'original'>('new');
@@ -186,6 +187,7 @@ export const DataCache: React.FC = () => {
     if (view.kind === 'datacache' && version !== 'v1' && version !== 'v2') {
       return (
         <DataCacheViewV3
+          key={org.id} /* re-pick the landing tab per org (13 Nov) */
           org={org}
           models={models}
           plan={plan}
@@ -272,6 +274,7 @@ export const DataCache: React.FC = () => {
         settingsLook={settingsLook}
         filledLook={filledLook}
         readingOrder={readingOrder}
+        oneLine={oneLine}
         sectionButtons={sectionButtons}
       />
     );
@@ -282,7 +285,7 @@ export const DataCache: React.FC = () => {
       <Shell active={activeNav} onNavigate={navigate} navBadge={navBadge} sunken={view.kind === 'model'}>
         {renderContent()}
       </Shell>
-      <ProtoMenu version={version} onVersion={setVersion} boxStyle={boxStyle} onBoxStyle={setBoxStyle} hero={hero} onHero={setHero} animation={animation} onAnimation={setAnimation} icon={icon} onIcon={setIcon} layout={layout} onLayout={setLayout} background={background} onBackground={setBackground} navBadge={navBadge} onNavBadge={setNavBadge} titleTag={titleTag} onTitleTag={setTitleTag} planLine={planLine} onPlanLine={setPlanLine} scenario={scenarioId} onScenario={pickScenario} enabled={enabled} onEnabled={setEnabled} limit={limit} onLimit={setLimit} design={design} onDesign={pickDesign} modelsView={modelsView} onModelsView={pickModelsView} promoTitle={promoTitle} onPromoTitle={setPromoTitle} settingsLook={settingsLook} onSettingsLook={setSettingsLook} filledLook={filledLook} onFilledLook={setFilledLook} readingOrder={readingOrder} onReadingOrder={setReadingOrder} cacheState={cacheState} onCacheState={openCacheState} sectionButtons={sectionButtons} onSectionButtons={setSectionButtons} savingForAll={savingForAll} onSavingForAll={setSavingForAll} onJump={jump} onReset={resetScenario} onLockDesign={lockDesign} />
+      <ProtoMenu version={version} onVersion={setVersion} boxStyle={boxStyle} onBoxStyle={setBoxStyle} hero={hero} onHero={setHero} animation={animation} onAnimation={setAnimation} icon={icon} onIcon={setIcon} layout={layout} onLayout={setLayout} background={background} onBackground={setBackground} navBadge={navBadge} onNavBadge={setNavBadge} titleTag={titleTag} onTitleTag={setTitleTag} planLine={planLine} onPlanLine={setPlanLine} scenario={scenarioId} onScenario={pickScenario} enabled={enabled} onEnabled={setEnabled} limit={limit} onLimit={setLimit} design={design} onDesign={pickDesign} modelsView={modelsView} onModelsView={pickModelsView} promoTitle={promoTitle} onPromoTitle={setPromoTitle} settingsLook={settingsLook} onSettingsLook={setSettingsLook} filledLook={filledLook} onFilledLook={setFilledLook} readingOrder={readingOrder} onReadingOrder={setReadingOrder} oneLine={oneLine} onOneLine={setOneLine} cacheState={cacheState} onCacheState={openCacheState} sectionButtons={sectionButtons} onSectionButtons={setSectionButtons} savingForAll={savingForAll} onSavingForAll={setSavingForAll} onJump={jump} onReset={resetScenario} onLockDesign={lockDesign} />
     </>
   );
 };

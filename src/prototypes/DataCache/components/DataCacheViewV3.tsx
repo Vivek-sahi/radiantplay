@@ -134,7 +134,8 @@ export const DataCacheViewV3: React.FC<{
   /** Banner title size (12 Nov): 'large' = Headline Large 32/40; 'page' = one size below, Page title 24/32. */
   promoTitle?: 'large' | 'page';
 }> = ({ org, models, plan, enabled, titleTag, planLine, limit, promo, savingForAll, estimate, onEstimate, onOpenModel, onCacheModel, original = false, modelsView = 'segmented', promoTitle = 'large' }) => {
-  const [tableView, setTableView] = useState<'notCached' | 'cached'>('notCached');
+  // Land on Cached once more than 5 models are cached, else on Not cached (Vivek, 13 Nov).
+  const [tableView, setTableView] = useState<'notCached' | 'cached'>(() => (models.filter((m) => m.cache).length > 5 ? 'cached' : 'notCached'));
   const [query, setQuery] = useState('');
   const [notCachedPage, setNotCachedPage] = useState(1);
   const [addFor, setAddFor] = useState<DataModel | null>(null);
@@ -427,8 +428,8 @@ export const DataCacheViewV3: React.FC<{
             </div>
             <SegmentedControl
               options={[
-                { id: 'notCached', label: `Not cached (${formatRowsFull(notCachedTotal)})` },
                 { id: 'cached', label: `Cached (${formatRowsFull(cachedList.length)})` },
+                { id: 'notCached', label: `Not cached (${formatRowsFull(notCachedTotal)})` },
               ]}
               value={tableView}
               onChange={(v) => setTableView(v as 'notCached' | 'cached')}

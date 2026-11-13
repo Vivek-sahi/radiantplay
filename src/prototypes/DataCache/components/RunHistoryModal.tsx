@@ -84,13 +84,21 @@ export const RunHistoryModal: React.FC<{ model: DataModel; onClose: () => void; 
       onClose={onClose}
       title={selectedRun ? 'Run details' : 'Run history'}
       size="M3"
-      footer={<ModalFooter primaryAction={<Button variant="primary" onClick={onClose}>Close</Button>} />}
+      footer={
+        <ModalFooter
+          /* Details view: Back (secondary) + Close (primary) in the footer, no link on top (Vivek + Abhinav, 13 Nov). */
+          secondaryAction={radiant && selectedRun ? <Button variant="secondary" onClick={() => setSelectedRunId(null)}>Back</Button> : undefined}
+          primaryAction={<Button variant="primary" onClick={onClose}>Close</Button>}
+        />
+      }
     >
       {selectedRun ? (
-        <Vertical gap={spacing.D}>
-          <Link href="#" onClick={(e) => { e.preventDefault(); setSelectedRunId(null); }}>
-            ← Back to run history
-          </Link>
+        <Vertical gap={spacing.D} className={radiant ? styles.frame : undefined}>
+          {!radiant && (
+            <Link href="#" onClick={(e) => { e.preventDefault(); setSelectedRunId(null); }}>
+              ← Back to run history
+            </Link>
+          )}
           <Horizontal gap={spacing.C} align="center">
             {/* Title = the run's timestamp (Vivek, 11 Nov); Original keeps "{type} run · {time}". */}
             <Typography variant="content-label" color="base" noMargin>
@@ -104,28 +112,34 @@ export const RunHistoryModal: React.FC<{ model: DataModel; onClose: () => void; 
               Per-table results for this run — useful for debugging failures and seeing where cache space is going.
             </Typography>
           )}
+          <div className={radiant ? styles.scroll : undefined}>
           <Table
             columns={resultColumns as unknown as TableColumn[]}
             data={selectedRun.tableResults as unknown as Record<string, unknown>[]}
             rowKey="tableId"
             bordered={!radiant}
+            stickyHeader={radiant}
           />
+          </div>
         </Vertical>
       ) : (
-        <Vertical gap={spacing.C}>
+        <Vertical gap={spacing.C} className={radiant ? styles.frame : undefined}>
           {/* Description removed in Radiant new (Vivek, 11 Nov). */}
           {!radiant && (
             <Typography variant="body-normal" color="gray-light" noMargin>
               Every scheduled and manual cache run, newest first. Open a run for its per-table breakdown.
             </Typography>
           )}
+          <div className={radiant ? styles.scroll : undefined}>
           <Table
             columns={runColumns as unknown as TableColumn[]}
             data={runs as unknown as Record<string, unknown>[]}
             rowKey="id"
             bordered={!radiant}
             hoverable
+            stickyHeader={radiant}
           />
+          </div>
         </Vertical>
       )}
     </Modal>

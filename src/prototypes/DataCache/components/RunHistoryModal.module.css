@@ -7,3 +7,21 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* One height for the run list and the run details (Abhinav + Vivek, 13 Nov): the modal never
+   resizes when you open a run. Sized for the details view with 6 table rows (standard Radiant
+   72px rows, 32px header, plus the run heading): one row more than the 5-row mock Vivek looked at.
+   About 690px of modal. On short windows it shrinks to leave room around the modal; the table
+   scrolls under a pinned header. */
+.frame {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+  height: min(504px, calc(80vh - 186px)); /* modal never taller than 80% of the window */
+  min-height: 200px;
+}
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}

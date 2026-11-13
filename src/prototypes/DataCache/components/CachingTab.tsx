@@ -87,9 +87,11 @@ export const CachingTab: React.FC<{
   /** Gear (11 Nov): Cache settings reading order — before (config first), status (Last run leads),
    *  summary (one status line, then settings), columns (health left, config right). */
   readingOrder?: ReadingOrder;
+  /** One-line values (Abhinav, 13 Nov): the second line moves into the value in brackets. */
+  oneLine?: boolean;
   /** Gear (11 Nov): Cache settings buttons — small (24, as references) or basic (32, the next size). */
   sectionButtons?: 'small' | 'basic';
-}> = ({ model, onChange, plan, enabled, limit, onLearnMore, autoOpenSettings, boxStyle, hero, animation, icon, layout, background, settingsLook = 'new', filledLook = 'new', readingOrder = 'before', sectionButtons = 'basic' }) => {
+}> = ({ model, onChange, plan, enabled, limit, onLearnMore, autoOpenSettings, boxStyle, hero, animation, icon, layout, background, settingsLook = 'new', filledLook = 'new', readingOrder = 'before', sectionButtons = 'basic', oneLine = false }) => {
   const rn = filledLook === 'new';
   const SettingsModal = settingsLook === 'original' ? CachingSettingsModalOriginal : CachingSettingsModal;
   const [modalOpen, setModalOpen] = useState(!!autoOpenSettings && !model.cache);
@@ -291,7 +293,9 @@ export const CachingTab: React.FC<{
   // Hours used up (Vivek, 12 Nov): "the next run cannot happen". Next scheduled run reads Paused,
   // with when it resumes under it; Refresh cache is off too (a manual run is a run). Words are placeholders.
   const hoursOut = limit === 'hours';
-  const nextRunCell = hoursOut ? (
+  const nextRunCell = hoursOut && oneLine ? (
+    <StatusText kind="warning" label="Paused (resumes 1 Dec)" />
+  ) : hoursOut ? (
     <Vertical gap={0}>
       <StatusText kind="warning" label="Paused" />
       <div className={styles.secondLine}>
@@ -371,6 +375,9 @@ export const CachingTab: React.FC<{
               <>
             <KeyValue dark={rn} label="Cache scope">{cache.window === 'full' ? 'Full model' : 'Custom'}</KeyValue>
             <KeyValue dark={rn} label="Refresh frequency">
+              {oneLine ? (
+                <span>{scheduleLabel(cache.schedule)}{scheduleDetail(cache.schedule) ? ` (${scheduleDetail(cache.schedule)!.charAt(0).toLowerCase()}${scheduleDetail(cache.schedule)!.slice(1)})` : ''}</span>
+              ) : (
               <Vertical gap={rn ? 0 : spacing.A}>
                 <span>{scheduleLabel(cache.schedule)}</span>
                 {scheduleDetail(cache.schedule) && (
@@ -379,6 +386,7 @@ export const CachingTab: React.FC<{
                   </div>
                 )}
               </Vertical>
+              )}
             </KeyValue>
             <KeyValue dark={rn} label="Cache size">
               {purged ? (
@@ -392,7 +400,17 @@ export const CachingTab: React.FC<{
               // Status first (Vivek, 11 Nov): what happened leads; when it happened sits under it in grey,
               // like "Refresh frequency / Excluding weekends".
               const lastRun = cache.runs.find((r) => r.runType === 'Scheduled' || r.runType === 'Ad-hoc');
-              return lastRun ? (
+              return lastRun && oneLine ? (
+                // One line (13 Nov): status (time), then View details last.
+                <KeyValue dark label="Last run">
+                  <Horizontal gap={spacing.B} align="center">
+                    <StatusText kind={runStatusPillKind(lastRun.status)} label={`${lastRun.status} (${lastRun.startTime})`} />
+                    {lastRun.status === 'Error' && (
+                      <Link href="#" onClick={(e) => { e.preventDefault(); setShowHistory(true); }}>View details</Link>
+                    )}
+                  </Horizontal>
+                </KeyValue>
+              ) : lastRun ? (
                 <KeyValue dark label="Last run">
                   <Vertical gap={0}>
                     <Horizontal gap={spacing.B} align="center">

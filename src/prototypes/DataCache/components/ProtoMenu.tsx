@@ -82,6 +82,8 @@ export const ProtoMenu: React.FC<{
   readingOrder: ReadingOrder;
   onReadingOrder: (o: ReadingOrder) => void;
   cacheState: CacheStateId | '';
+  oneLine: boolean;
+  onOneLine: (v: boolean) => void;
   promoTitle: 'large' | 'page';
   onPromoTitle: (s: 'large' | 'page') => void;
   onCacheState: (s: CacheStateId) => void;
@@ -93,7 +95,7 @@ export const ProtoMenu: React.FC<{
   onReset: () => void;
   /** Back to the handoff design when explorations are switched off. */
   onLockDesign: () => void;
-}> = ({ version, onVersion, boxStyle, onBoxStyle, hero, onHero, layout, onLayout, background, onBackground, animation, onAnimation, icon, onIcon, titleTag, onTitleTag, planLine, onPlanLine, scenario, onScenario, enabled, onEnabled, limit, onLimit, design, onDesign, modelsView, onModelsView, onSettingsLook, filledLook, onFilledLook, onReadingOrder, cacheState, onCacheState, promoTitle, onPromoTitle, onSectionButtons, savingForAll, onSavingForAll, onJump, onReset, onLockDesign }) => {
+}> = ({ version, onVersion, boxStyle, onBoxStyle, hero, onHero, layout, onLayout, background, onBackground, animation, onAnimation, icon, onIcon, titleTag, onTitleTag, planLine, onPlanLine, scenario, onScenario, enabled, onEnabled, limit, onLimit, design, onDesign, modelsView, onModelsView, onSettingsLook, filledLook, onFilledLook, onReadingOrder, cacheState, onCacheState, oneLine, onOneLine, promoTitle, onPromoTitle, onSectionButtons, savingForAll, onSavingForAll, onJump, onReset, onLockDesign }) => {
   const [open, setOpen] = useState(false);
   // Close on a click outside the panel or on Escape (Vivek, 11 Nov). The panel's own dropdowns
   // render inside it, so clicks in them count as inside.
@@ -160,6 +162,9 @@ export const ProtoMenu: React.FC<{
                 }}
               />
             </Row>
+            {filledLook !== 'original' && (
+              <Row label="Settings values"><SegmentedControl size="small" options={[{ id: 'one', label: 'One line' }, { id: 'two', label: 'Two lines' }]} value={oneLine ? 'one' : 'two'} onChange={(v) => onOneLine(v === 'one')} /></Row>
+            )}
             <Row label="State"><div className={styles.gearSelect}><Select fullWidth size="small" placeholder="Open a model in…" options={CACHE_STATES.map((s) => ({ id: s.id, label: s.label }))} value={cacheState} onChange={(v) => onCacheState(v as CacheStateId)} aria-label="Caching tab state" /></div></Row>
             <Divider />
             <Typography variant="overline" color="gray-light" noMargin>States &amp; settings</Typography>
