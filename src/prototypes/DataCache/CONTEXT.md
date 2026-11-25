@@ -42,9 +42,34 @@ Data Studio (all versions), and the AgentDB standalone product (AgentDBMVP, Agen
 
 ## Status
 - **Shipped:** the DataCache prototype and its updates (4–13 Nov).
-- **UI audit:** done. Pulse's Radiant audit is in `NearStore/2026-07-14-radiant-audit.md`. DataCache had
-  a Radiant alignment pass on 11 Nov. _Link to the DataCache audit if it lives elsewhere: TBD_
-- **Mixpanel events:** done. _Link: TBD (not in this repo)_
+- **UI audit:** done. `~/DataCache/ui-audit/DataCache-UI-fixes.html` ("Data Cache UI fixes", 12 Nov). Pulse's
+  Radiant audit is in `NearStore/2026-07-14-radiant-audit.md`. DataCache had a Radiant alignment pass
+  on 11 Nov.
+- **Mixpanel events:** live. See **Tracking** below.
+- **Early adoption (19 Nov, from Keshav's board):** about 32 models cached, 29 of them with the default
+  settings, which validates the one-click approach.
+
+## Tracking (Mixpanel)
+- **Event spec:** `2026-08-12-mixpanel-event-tracking.md`, written by Vivek and shared with Keshav Gupta
+  in a Slack DM on 12 Aug (Slack file F0BPPNCV9L2). It isn't on disk any more, so download it from Slack.
+  The goal was an adoption funnel: open Caching tab → open cache modal → complete caching.
+- **Implementation:** Keshav's PR "Mixpanel Events for agent-db caching tab and pulse",
+  galaxy.corp.thoughtspot.com/dev/scaligent/pull/67383 (18 Aug, #growth-ops).
+- **Board:** "Agent DB caching and the DataCache Usage",
+  mixpanel.com/project/1429309/view/113611/app/boards#id=11655339 (shared 18 Nov in #rnd-data-agentdb).
+  It shows Caching tab and DataCache page use per cluster, and cache action success or failure by
+  cluster, release and model.
+
+## Other DataCache files outside the repo — `~/DataCache/`
+Large or reference files live here, not in git, so they stay off the public remote.
+- `reference/Data Cache Hook.html` — the PM's PLG reference (2 Nov) that DataCache was built from
+- `reference/data_cache_hook_prototype.html` (14 Oct) — an earlier hook prototype
+- `ui-audit/DataCache-UI-fixes.html` — the UI audit (12 Nov)
+- `film/` — the launch teaser `datacache-teaser.mp4` (13 Nov) plus its plan, stills, music and assets
+- `pulse-screenshots-jul-2026/` — 45 Pulse-era screenshots (2–14 Jul), named `agentdb-*.png`
+- Background: `~/Downloads/AgentDB - Vision and architecture - Nov 2026.pdf`
+
+New DataCache reference files, exports and screenshots go in `~/DataCache/`, not Downloads or the home folder.
 - **Uncommitted (25 Nov):** `components/primitives.tsx`. In progress also spins when the one-line value
   appends a time, e.g. "In progress (Just now)".
 
@@ -85,20 +110,27 @@ durations are 1 / 3 / 6 / 13 months, "Also cache now" appears on create only, an
 banner on failure.
 
 ## Open items
-- [ ] Add links: Mixpanel events, the DataCache UI audit, Figma, Jira / PRD
+- [ ] Add links: Figma, Jira / PRD
+- [ ] Download the Mixpanel event spec from Slack and keep a copy with the DataCache docs
 - [ ] Decide whether to update and un-park the handoff spec (`handoff-spec.draft.tsx`)
 - [ ] Commit the `primitives.tsx` spinner fix
 - [ ] Pending leadership (from 4 Nov): the units rule and the coverage follow-up
 
 ## How to work here
-- **Branch:** `prototype/data-studio`, remote `github`. It deploys the live link, so stay on it.
-  Commit messages start with `Data Cache:`. Don't push to other remotes unless asked.
+- **Branch:** `prototype/data-studio`. Commit messages start with `Data Cache:`.
+- **Remotes:** push to `origin` (ThoughtSpot's internal galaxy server). `github` (github.com/Vivek-sahi)
+  is a **public** repo, last updated 4 Nov. Never push DataCache work there unless Vivek confirms it's
+  cleared to be public. Don't push to `upstream`, `komal` or `simran`.
 - **Run:** `npx vite`. **Verify:** `npm run build` passes.
 - Radiant components and tokens only. Sentence case. Light and dark mode both work.
 - Never import from `src/prototypes/NearStore/`. It's frozen; copy anything you need instead.
 
 ## Change log
-- **2026-11-25** — CONTEXT.md created; DataCache sidebar section set up as the hub.
+- **2026-11-25** — CONTEXT.md created; DataCache sidebar section set up as the hub. Added links to the
+  Mixpanel spec, PR, board and UI audit. Gathered the loose DataCache files into `~/DataCache/`.
+- **2026-11-19** — Mixpanel shows about 32 models cached, 29 with default settings.
+- **2026-11-18** — Keshav shares the Mixpanel board for DataCache usage.
+- **2026-11-13** — The DataCache teaser film.
 - **2026-11-13** — Cached first, one-line settings values, fixed-height run history.
 - **2026-11-12** — Savings follow the user's rate and the served %; compute hours columns restored.
 - **2026-11-11** — Radiant alignment pass + 12 Nov rulings.
