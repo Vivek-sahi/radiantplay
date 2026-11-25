@@ -101,6 +101,11 @@ Data Studio (all versions), and the AgentDB standalone product (AgentDBMVP, Agen
 - **#rnd-data-agentdb:** engineering and product updates. Harviish posts customer numbers here, e.g.
   "Data Cache, first customer numbers" (20 Nov): iPipeline live with 10 models cached, 109M rows,
   7.5 GB, all on daily refresh, but 31% of actions failed (17 of 55) on 26.11.0.cl-97.
+  The post doesn't name its source. Its detail (saves, disables, refreshes, FAILED and CORRUPTED states,
+  peak concurrent caches) matches the event properties on Keshav's Mixpanel board, which Harviish asked
+  for access to the evening before, so the board is the likely source. In the thread, Ashok listed known
+  bugs (a P1 where a username longer than 36 characters blocks caching, timeouts, rollback race, error
+  codes), and Dmitrii called for stabilization ahead of any new development.
 - **#operations-agentdb:** production rollout. Dmitrii, 24 Nov: 1–2 single-atom rollouts first (nearest
   15 Dec, EMEA), then everywhere in bulk.
 - **#ask-pricing:** pricing (Rob Davis, 18 Nov). SpotCache is being retired from sales. DataCache is
