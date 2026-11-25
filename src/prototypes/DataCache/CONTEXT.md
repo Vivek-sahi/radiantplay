@@ -110,6 +110,20 @@ Data Studio (all versions), and the AgentDB standalone product (AgentDBMVP, Agen
 
 **3. Mixpanel board** (above), once access is granted.
 
+**Weekly update (automated).** The scheduled task `datacache-weekly-update` runs every Monday at about
+9:05 AM while the Claude app is open. It pulls the data above plus Slack, saves
+`~/DataCache/weekly/<date>.md`, and leaves a Slack draft in Vivek's own DM to share with the team. It
+never posts. The baseline is `~/DataCache/weekly/2026-11-25-baseline.md`.
+
+**What the ThoughtSpot data can and can't answer:**
+- ✅ Adoption: accounts, clusters and unique users per event, daily or weekly
+- ✅ Usage funnel: Caching tab → settings → action → failure, by unique users
+- ✅ Reliability: failure rate by ThoughtSpot release
+- ✅ Retention: whether accounts and users come back week over week (needs a few weeks of data)
+- ❌ Which action (cache, refresh, purge or disable), model counts, default vs custom settings, rows and
+  size cached, and DataCache page views. Event properties are empty in this model, and the page has no
+  event. These live in Keshav's Mixpanel board or Harviish's Slack posts.
+
 **Rollout so far:** controlled rollout, enabled per cluster through the waitlist. Live in us-west-2 and,
 from 25 Nov, US East 1. Internal clusters: champagne, sebe, pm-aws-v1, embed-1. Customers: iPipeline is
 live, and AE outreach is under way for Amex GBT, Raymond James, Merck, TreviPay and others.
@@ -184,7 +198,8 @@ Design work is done. What's left is monitoring:
 - **2026-11-25** — CONTEXT.md created; DataCache sidebar section set up as the hub. Added links to the
   Mixpanel spec, PR, board and UI audit. Gathered the loose DataCache files into `~/DataCache/`.
   Moved to the monitoring phase: added where to find signals (ThoughtSpot Mixpanel model, Slack
-  channels) and a first event snapshot. Deleted the parked handoff spec.
+  channels) and a first event snapshot. Deleted the parked handoff spec. Set up the Monday weekly update
+  and wrote the baseline.
 - **2026-11-24** — US East 1 deployed; production rollout plan shared (first atom 15 Dec, EMEA).
 - **2026-11-20** — Harviish posts the first customer numbers: iPipeline live, 31% of actions failing.
 - **2026-11-19** — Mixpanel shows about 32 models cached, 29 with default settings.
