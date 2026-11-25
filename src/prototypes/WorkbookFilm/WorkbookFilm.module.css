@@ -1,0 +1,71 @@
+/* The film's ThoughtSpot screens (Vivek, 4 Nov): clean product shots of a normal day. */
+.page {
+  min-height: 100vh;
+  background: var(--rd-sys-color-background-sunken);
+}
+
+.top {
+  background: var(--rd-sys-color-background-base);
+  border-bottom: 1px solid var(--rd-sys-color-border-subtle);
+}
+
+.canvas {
+  padding: var(--spacing-5) var(--spacing-6) var(--spacing-8);
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: var(--spacing-4);
+}
+
+/* Tile frame, matching the shared AnswerTile (16px radius, divider border, 8px padding). */
+.tile {
+  background: var(--rd-sys-color-background-base);
+  border: 1px solid var(--rd-sys-color-border-divider);
+  border-radius: var(--radius-2xl);
+  padding: var(--spacing-2);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tileHead {
+  padding: var(--spacing-2) var(--spacing-3) 0;
+}
+
+.tileBody {
+  flex: 1;
+  min-height: 0;
+}
+
+.kpi { grid-column: span 3; height: 168px; }
+.wide { grid-column: span 7; height: 360px; }
+.narrow { grid-column: span 5; height: 360px; }
+.half { grid-column: span 6; height: 300px; }
+
+/* The Answer, opened from its tile. */
+.answer {
+  min-height: 100vh;
+  background: var(--rd-sys-color-background-base);
+  display: flex;
+  flex-direction: column;
+}
+
+.answerHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--spacing-4) var(--spacing-6);
+  border-bottom: 1px solid var(--rd-sys-color-border-subtle);
+}
+
+.answerBody {
+  flex: 1;
+  padding: var(--spacing-6) var(--spacing-8);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.answerChart {
+  flex: 1;
+  min-height: 520px;
+}

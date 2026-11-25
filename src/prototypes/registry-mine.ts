@@ -43,6 +43,7 @@ const DataCache = React.lazy(() => import('./DataCache'));
 const AgentDBStore = React.lazy(() => import('./AgentDBStore'));
 const WorkbookInThoughtSpot = React.lazy(() => import('./WorkbookInThoughtSpot'));
 const WorkbookInThoughtSpotHome = React.lazy(() => import('./WorkbookInThoughtSpot/Home'));
+const WorkbookFilm = React.lazy(() => import('./WorkbookFilm'));
 const AgentDBMVP = React.lazy(() => import('./AgentDBMVP'));
 const AgentDBMVPHome = React.lazy(() => import('./AgentDBMVP/Home'));
 const SearchDataOnDataModelexplorations = React.lazy(() => import('./SearchDataOnDataModelexplorations'));
@@ -69,6 +70,16 @@ export const myRegistry: ProjectMeta[] = [
     section: 'mine',
     // Follows light and dark (Vivek, 3 Nov): scan:dark finds nothing outside vendor/agentic-ds, whose
     // findings are connector brand colours in screens this prototype doesn't use.
+    theme: 'global',
+  },
+  {
+    id: 'WorkbookFilm',
+    name: 'Workbook film screens',
+    description: 'Screens for the Workbooks film: the FY26 Regional review Liveboard and one Answer opened from it with Download. ?scene=liveboard or ?scene=answer.',
+    author: 'Vivek Sahi',
+    lastModified: '2026-11-04',
+    component: WorkbookFilm,
+    section: 'mine',
     theme: 'global',
   },
   {
@@ -185,6 +196,7 @@ export const myRegistry: ProjectMeta[] = [
     lastModified: '2026-05-26',
     component: SpotterPrep2,
     section: 'mine',
+    group: 'SpotterPrep',
   },
   {
     id: 'SpotterPrep',
@@ -194,5 +206,6 @@ export const myRegistry: ProjectMeta[] = [
     lastModified: '2026-04-09',
     component: SpotterPrep,
     section: 'mine',
+    group: 'SpotterPrep',
   },
 ];
