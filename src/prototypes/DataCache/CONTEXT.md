@@ -2,9 +2,10 @@
 
 Last updated: 2026-11-25
 
-> **Live product, live prototype.** DataCache has shipped, and this prototype is the one the team
-> refers to. Treat every change as visible: small, deliberate, and only what Vivek asks for.
-> At the end of a session, update **Status**, **Decisions** and **Open items** below.
+> **Phase: monitoring.** DataCache has shipped. Design's part is done, and the work now is watching how
+> customers use it (see **Monitoring**). Engineering built straight from this prototype, so treat any
+> change as visible: small, deliberate, and only what Vivek asks for.
+> At the end of a session, update **Status**, **Monitoring**, **Open items** and the **Change log**.
 
 ## What it is
 ThoughtSpot's data caching offering for the **product-led (PLG) motion**. A customer caches a model
@@ -34,21 +35,23 @@ Data Studio (all versions), and the AgentDB standalone product (AgentDBMVP, Agen
 - **Main components:** `DataCacheViewV3` (the DataCache page, current) · `CachingHook` + `HookBoxes`
   (Caching tab hook) · `EstimateModal` · `LimitBanner` · `CachingSettingsModal` · `RunHistoryModal` ·
   `ProtoMenu` (gear). Older page versions: `DataCacheView`, `DataCacheViewV2`, `DataCacheViewLive4Nov`.
-- **Handoff spec:** `handoff-spec.draft.tsx`. **Parked** since 5 Nov, and not updated for compute hours.
-  Rename it to `spec.tsx` to bring back the Prototype / Spec switch.
+- **No written spec, Figma, Jira or PRD.** Engineering shipped directly from this prototype. The draft
+  handoff spec was deleted on 25 Nov; it's in git history if ever needed.
+- **Keshav's change doc:** "Caching Hook" (Google Doc), linked from his 16 Nov deploy note in
+  #rnd-data-agentdb: docs.google.com/document/d/1vV_SnMPGjOPCWrKK0lLi4rIBfjX_ObExDMOrQWoM_A0
 - **Explorations:** `docs/` (heroes, banners, calculators, icons, savings visuals, empty states,
   design review) + Figma reference PNGs.
 - **Pulse history docs** (in `NearStore/`): Radiant audit (14 Jul), caching UI fixes, feedback
   collations (7 Jul), team action items (4 Aug), decision memo, use cases.
 
 ## Status
-- **Shipped:** the DataCache prototype and its updates (4–13 Nov).
-- **UI audit:** done. `~/DataCache/ui-audit/DataCache-UI-fixes.html` ("Data Cache UI fixes", 12 Nov). Pulse's
-  Radiant audit is in `NearStore/2026-07-14-radiant-audit.md`. DataCache had a Radiant alignment pass
-  on 11 Nov.
-- **Mixpanel events:** live. See **Tracking** below.
-- **Early adoption (19 Nov, from Keshav's board):** about 32 models cached, 29 of them with the default
-  settings, which validates the one-click approach.
+- **Shipped.** Engineering built it straight from this prototype (4–13 Nov). Keshav deployed the
+  redesign on 16 Nov behind the LaunchDarkly flags `planComputeHours` and `costPerComputeHourUsd`.
+- **UI review:** done. Vivek's detailed UI audit, `~/DataCache/ui-audit/DataCache-UI-fixes.html`
+  (12 Nov), was shared with Keshav. Pulse's Radiant audit is in `NearStore/2026-07-14-radiant-audit.md`.
+- **Mixpanel events:** live. See **Tracking** and **Monitoring** below.
+- **Design work is done.** Nothing is pending from design or leadership. Harviish asked on 12 Nov to hold
+  new UI changes so Keshav can finish what's in flight.
 
 ## Tracking (Mixpanel)
 - **Event spec:** `2026-08-12-mixpanel-event-tracking.md`, written by Vivek and shared with Keshav Gupta
@@ -59,7 +62,51 @@ Data Studio (all versions), and the AgentDB standalone product (AgentDBMVP, Agen
 - **Board:** "Agent DB caching and the DataCache Usage",
   mixpanel.com/project/1429309/view/113611/app/boards#id=11655339 (shared 18 Nov in #rnd-data-agentdb).
   It shows Caching tab and DataCache page use per cluster, and cache action success or failure by
-  cluster, release and model.
+  cluster, release and model. Vivek and Harviish don't have access yet (Harviish asked in #ask-it on
+  19 Nov).
+
+## Monitoring — where to look for signals
+**1. ThoughtSpot data (works for Vivek today, through the ThoughtSpot MCP in Claude)**
+- Model: **Mixpanel Daily Events** (guid `be9f7413-cb79-4627-98ce-1844f5a8209e`). Mixpanel events joined
+  to Salesforce clusters and accounts, aggregated daily.
+- DataCache events: `caching-tab-loaded` → `cache-settings-modal-opened` → `cache-action-clicked` /
+  `cache-action-failed`, plus `cache-run-history-viewed`, `cache-run-details-viewed` and
+  `cache-learn-more-clicked`. No event for the DataCache page itself shows up yet.
+- Ignore look-alike names that aren't DataCache: `chart-loaded-from-cache`, `chart-cache-skipped`,
+  `cache-background-refresh-*`, `liveboard-cache-refresh`, `lru-cache-limit-hit`, `csv-upload-cache-cleared`.
+- Ask, for example: "event count by cluster and event name for <the events above> in the last 30 days".
+- **Snapshot, 26 Oct–25 Nov 2026:**
+
+  | Event | ipipeline-west | aws-preview-cell | Total |
+  |---|---|---|---|
+  | caching-tab-loaded | 134 | 45 | 179 |
+  | cache-settings-modal-opened | 48 | 10 | 58 |
+  | cache-action-clicked | 155 | 59 | 214 |
+  | cache-action-failed | 25 | — | 25 |
+  | cache-run-history-viewed | 63 | 10 | 73 |
+  | cache-run-details-viewed | 45 | 1 | 46 |
+  | cache-learn-more-clicked | 2 | — | 2 |
+
+  Only two clusters so far. iPipeline is the first live customer; aws-preview-cell is likely internal.
+
+**2. Slack**
+- **#tech-datacache:** the one channel for everything DataCache: enablement requests, the waitlist,
+  customer questions and field resources (bookmarked at the top).
+- **#rnd-data-agentdb:** engineering and product updates. Harviish posts customer numbers here, e.g.
+  "Data Cache, first customer numbers" (20 Nov): iPipeline live with 10 models cached, 109M rows,
+  7.5 GB, all on daily refresh, but 31% of actions failed (17 of 55) on 26.11.0.cl-97.
+- **#operations-agentdb:** production rollout. Dmitrii, 24 Nov: 1–2 single-atom rollouts first (nearest
+  15 Dec, EMEA), then everywhere in bulk.
+- **#ask-pricing:** pricing (Rob Davis, 18 Nov). SpotCache is being retired from sales. DataCache is
+  priced on compute hours: 1,000 hours a month plus 500 GB free, then $1k a month per extra 1,000 hours
+  (storage goes to 5 TB).
+- Search tip: `datacache after:<date>` or `from:@harviish.rao` in those channels.
+
+**3. Mixpanel board** (above), once access is granted.
+
+**Rollout so far:** controlled rollout, enabled per cluster through the waitlist. Live in us-west-2 and,
+from 25 Nov, US East 1. Internal clusters: champagne, sebe, pm-aws-v1, embed-1. Customers: iPipeline is
+live, and AE outreach is under way for Amex GBT, Raymond James, Merck, TreviPay and others.
 
 ## Other DataCache files outside the repo — `~/DataCache/`
 Large or reference files live here, not in git, so they stay off the public remote.
@@ -72,8 +119,6 @@ Large or reference files live here, not in git, so they stay off the public remo
 - Background: `~/Downloads/AgentDB - Vision and architecture - Nov 2026.pdf`
 
 New DataCache reference files, exports and screenshots go in `~/DataCache/`, not Downloads or the home folder.
-- **Uncommitted (25 Nov):** `components/primitives.tsx`. In progress also spins when the one-line value
-  appends a time, e.g. "In progress (Just now)".
 
 ## Decisions (settled — don't reopen without asking)
 **Naming and copy**
@@ -112,17 +157,19 @@ durations are 1 / 3 / 6 / 13 months, "Also cache now" appears on create only, an
 banner on failure.
 
 ## Open items
-- [ ] Add links: Figma, Jira / PRD
-- [ ] Download the Mixpanel event spec from Slack and keep a copy with the DataCache docs
-- [ ] Decide whether to update and un-park the handoff spec (`handoff-spec.draft.tsx`)
-- [ ] Commit the `primitives.tsx` spinner fix
-- [ ] Pending leadership (from 4 Nov): the units rule and the coverage follow-up
+Design work is done. What's left is monitoring:
+- [ ] Get Mixpanel board access (or ask Keshav for a weekly export)
+- [ ] Watch the failure rate: 25 of 214 cache actions failed on ipipeline-west (26 Oct–25 Nov)
+- [ ] Check whether the DataCache page has its own event (none found yet)
+- [ ] Optional: download the Mixpanel event spec from Slack into `~/DataCache/`
 
 ## How to work here
 - **Branch:** `prototype/data-studio`. Commit messages start with `Data Cache:`.
 - **Remotes:** push to `origin` (ThoughtSpot's internal galaxy server). `github` (github.com/Vivek-sahi)
   is a **public** repo, last updated 4 Nov. Never push DataCache work there unless Vivek confirms it's
   cleared to be public. Don't push to `upstream`, `komal` or `simran`.
+- **Deployed link:** radiantplay-nine.vercel.app/playground/DataCache, the link Keshav shared. It deploys
+  from the public `github` remote, so it shows the 4 Nov state until that's pushed.
 - **Run:** `npx vite`. **Verify:** `npm run build` passes.
 - Radiant components and tokens only. Sentence case. Light and dark mode both work.
 - Never import from `src/prototypes/NearStore/`. It's frozen; copy anything you need instead.
@@ -130,6 +177,10 @@ banner on failure.
 ## Change log
 - **2026-11-25** — CONTEXT.md created; DataCache sidebar section set up as the hub. Added links to the
   Mixpanel spec, PR, board and UI audit. Gathered the loose DataCache files into `~/DataCache/`.
+  Moved to the monitoring phase: added where to find signals (ThoughtSpot Mixpanel model, Slack
+  channels) and a first event snapshot. Deleted the parked handoff spec.
+- **2026-11-24** — US East 1 deployed; production rollout plan shared (first atom 15 Dec, EMEA).
+- **2026-11-20** — Harviish posts the first customer numbers: iPipeline live, 31% of actions failing.
 - **2026-11-19** — Mixpanel shows about 32 models cached, 29 with default settings.
 - **2026-11-18** — Keshav shares the Mixpanel board for DataCache usage.
 - **2026-11-13** — The DataCache teaser film.
