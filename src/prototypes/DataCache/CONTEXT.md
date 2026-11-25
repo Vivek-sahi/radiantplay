@@ -16,6 +16,7 @@ would save, and the Caching tab makes the case before the Cache Model button.
 ## Lineage
 | Stage | Where | State |
 |---|---|---|
+| **SpotCache** (May 2026) — the original v1 | `~/DataCache/reference/spotcache-prototype.html` | Historical. |
 | **AgentDB → Near Store → Pulse** (Jul–Aug 2026) | `src/prototypes/NearStore/` | **Shipped and frozen.** Engineering built from commit `06c51de`. Don't edit without Vivek's say-so. |
 | **DataCache** (Nov 2026, PLG) | `src/prototypes/DataCache/` (this folder) | Started 3 Nov as a copy of the Pulse handoff, plus the PM's PLG reference from 2 Nov. |
 
@@ -64,6 +65,7 @@ Data Studio (all versions), and the AgentDB standalone product (AgentDBMVP, Agen
 Large or reference files live here, not in git, so they stay off the public remote.
 - `reference/Data Cache Hook.html` — the PM's PLG reference (2 Nov) that DataCache was built from
 - `reference/data_cache_hook_prototype.html` (14 Oct) — an earlier hook prototype
+- `reference/spotcache-prototype.html` (14 May) — **SpotCache, the original v1**
 - `ui-audit/DataCache-UI-fixes.html` — the UI audit (12 Nov)
 - `film/` — the launch teaser `datacache-teaser.mp4` (13 Nov) plus its plan, stills, music and assets
 - `pulse-screenshots-jul-2026/` — 45 Pulse-era screenshots (2–14 Jul), named `agentdb-*.png`
