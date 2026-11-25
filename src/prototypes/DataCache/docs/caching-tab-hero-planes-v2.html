@@ -1,0 +1,60 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Two planes, teams</title>
+<style>
+:root{color-scheme:dark;--ink:#e6e8ec;--muted:#a8b0bc;--faint:#7c8696;--bg:#0f1012;--card:#141518}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+main{max-width:1180px;margin:0 auto;padding:40px 24px 80px}
+h1{font-size:26px;margin:0 0 6px}.sub{color:var(--muted);margin:0 0 28px;max-width:800px}
+.opt{background:var(--card);border:1px solid #23252b;border-radius:14px;padding:28px 28px 22px;margin:0 0 22px}
+.stage{display:flex;flex-direction:column;align-items:center;gap:18px}
+.hero{width:720px;max-width:100%;height:230px;border-radius:12px;position:relative;overflow:hidden;background:
+  radial-gradient(ellipse 50% 70% at 50% 50%, rgba(39,112,239,.10), transparent 70%),
+  radial-gradient(circle at 1px 1px, rgba(255,255,255,.06) 1px, transparent 1.5px) 0 0/18px 18px, #0f1012}
+.hero svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.stage h3{font-size:22px;margin:0;font-weight:600;text-align:center;letter-spacing:-.01em}
+.stage p{margin:0;color:var(--muted);text-align:center}
+.why{color:var(--muted);font-size:13px;margin:14px 0 0;max-width:760px}
+.tag{display:inline-block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin:0 0 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.lbl{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px;letter-spacing:.12em;fill:#7c8696}
+.team{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10.5px;fill:#a8b0bc}
+.note{font-size:12.5px;color:var(--faint);margin-top:30px;max-width:800px}
+/* dots ride each team's lane with offset-path. Cache plane sits at ~48% of the lane, warehouse at ~84%. */
+.dot{offset-rotate:0deg;animation-iteration-count:infinite;animation-timing-function:linear}
+@keyframes caught{0%{offset-distance:0%;opacity:0}4%{opacity:1}47%{offset-distance:47%;opacity:1}50%{fill:#5fd38a;r:4.2}58%{offset-distance:50%;opacity:0;fill:#5fd38a;r:2.4}100%{offset-distance:50%;opacity:0}}
+@keyframes pass{0%{offset-distance:0%;opacity:0}4%{opacity:1}47%{offset-distance:47%;opacity:1}52%{opacity:.45}84%{offset-distance:84%;opacity:.45}90%{offset-distance:87%;opacity:0}100%{offset-distance:87%;opacity:0}}
+.caught{animation-name:caught}.pass{animation-name:pass}
+@keyframes breathe{0%,100%{opacity:.65}50%{opacity:1}}
+.cache{animation:breathe 5s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:.5}50%{opacity:1}}
+.src{animation:blink 3.4s ease-in-out infinite}
+.before .cache{opacity:0 !important;animation:none}.before .caught{animation-name:pass}.cache{transition:opacity .8s ease}
+</style></head><body><main>
+<h1>Two planes, queries from many teams</h1>
+<p class="sub">Each lane starts at a team on the left and curves into the corridor. Dots move at about a third of the earlier speed, in uneven bursts rather than a steady drip. Three of five turn green and sink into DataCache; the rest dim and go on to the warehouse.</p>
+<div id="g"></div>
+<p class="note">Lanes are curved paths and the dots ride them with CSS offset-path, so the geometry can change without touching the motion. A team fires a burst of two or three queries, then rests, which is closer to how BI traffic looks than a metronome.</p>
+<script>
+const TEAMS = [
+  { n: 'Sales', y: 30, c: '#8fb3ff' }, { n: 'Finance', y: 62, c: '#c9d7f5' }, { n: 'Marketing', y: 94, c: '#b9c6ff' },
+  { n: 'Support', y: 126, c: '#dbe3f5' }, { n: 'Ops', y: 158, c: '#9fc0ff' }, { n: 'Product', y: 190, c: '#cfd8ee' },
+];
+// every lane bends into the corridor (y 70..150) before the first plane at x≈340, straight after
+const lanePath = (y, i) => { const cy = 84 + (i % 4) * 18; return `M 92 ${y} C 200 ${y}, 240 ${cy}, 300 ${cy} L 700 ${cy}`; };
+const plane = (x, cls, color, glow, h = 160) => `<g class="${cls}"><path d="M${x} ${34 + (190 - h) / 2} L${x + 36} ${22 + (190 - h) / 2} L${x + 36} ${22 + (190 - h) / 2 + h} L${x} ${34 + (190 - h) / 2 + h} Z" fill="${color}" fill-opacity=".16" stroke="${color}" stroke-opacity=".75" stroke-width="1.2" style="filter:drop-shadow(0 0 ${glow}px ${color})"/><path d="M${x + 36} ${22 + (190 - h) / 2} L${x + 36} ${22 + (190 - h) / 2 + h}" stroke="#fff" stroke-opacity=".35" stroke-width="1"/></g>`;
+const DUR = 11; // seconds per crossing
+const dots = () => TEAMS.flatMap((t, li) => { const d = lanePath(t.y, li); const bursts = [[0, 0.5, 1.1], [4.2, 4.8], [7.6, 8.0, 8.5]]; let idx = li * 7;
+  return bursts.flatMap((b, bi) => b.map((off, j) => { const k = (idx++) % 5 < 3 ? 'caught' : 'pass'; const delay = (off + li * 1.3) % DUR; const r = 2.2 + ((li + j) % 3) * 0.5;
+    return `<circle class="dot ${k}" r="${r}" fill="${t.c}" style="offset-path:path('${d}');animation-duration:${DUR}s;animation-delay:-${delay.toFixed(2)}s;filter:drop-shadow(0 0 4px ${t.c})"/>`; })); }).join('');
+const lanes = () => TEAMS.map((t, i) => `<path d="${lanePath(t.y, i)}" stroke="#c9d7f5" stroke-opacity=".10" stroke-width="1" fill="none"/>`).join('');
+const sources = (labels) => TEAMS.map((t, i) => `<circle class="src" cx="92" cy="${t.y}" r="3.5" fill="${t.c}" style="animation-delay:-${(i * .6).toFixed(1)}s"/>${labels ? `<text class="team" x="82" y="${t.y + 3.5}" text-anchor="end">${t.n}</text>` : ''}`).join('');
+const scene = (labels, teamLabels) => `${lanes()}${plane(340, 'cache', '#2770ef', 18)}${plane(590, 'wh', '#9aa3b2', 6, 120)}${sources(teamLabels)}${dots()}
+  ${labels ? `<text class="lbl" x="358" y="218" text-anchor="middle">DATACACHE</text><text class="lbl" x="608" y="218" text-anchor="middle">WAREHOUSE</text>` : ''}`;
+const OPTS = [
+  ['A · Teams labelled, planes labelled', '', scene(true, true), 'Six teams on the left, each a small lit point with its name, each lane curving into the corridor. Both planes named. The most explanatory.'],
+  ['B · Teams as points, planes labelled', '', scene(true, false), 'The team names go; the six points and their lanes stay. Still reads as "many sources", without the roster.'],
+  ['C · No labels at all', '', scene(false, false), 'Pure scene. Points, lanes, two planes, the green flash. For when the title under it does the explaining.'],
+  ['D · With the switch', 'before', scene(true, true), 'Labelled, with your voiceover: the cache plane is absent for the first beat and every query runs through; then it fades in and the absorbing starts. Eight seconds each way.'],
+];
+document.getElementById('g').innerHTML = OPTS.map(([t, cls, svg, why], i) => `<section class="opt"><span class="tag">${t}</span><div class="stage"><div class="hero"><svg id="s${i}" class="${cls}" viewBox="0 0 720 230" fill="none">${svg}</svg></div><h3>Cache your model to reduce query costs</h3><p>Your ThoughtSpot plan includes 1,000 compute hours and 500 GB storage.</p></div><p class="why">${why}</p></section>`).join('');
+const s3 = document.getElementById('s3'); let before = true; setInterval(() => { before = !before; s3.classList.toggle('before', before); }, 8000);
+</script>
+</main></body></html>

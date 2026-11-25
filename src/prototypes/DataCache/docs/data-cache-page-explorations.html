@@ -1,0 +1,91 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Data Cache page explorations</title>
+<style>
+:root{--ink:#1d232f;--muted:#5d6675;--faint:#8b94a3;--line:#e3e7ec;--bg:#fff;--card:#fff;--sunken:#f6f8fa;--brand:#2770ef;--brandsoft:#e6eefc;--good:#1e8e5a;--goodsoft:#e3f5ea;--warn:#b7791f;--pill:#eef1f5}
+@media (prefers-color-scheme:dark){:root{--ink:#e6e8ec;--muted:#a8b0bc;--faint:#7c8696;--line:#2c3441;--bg:#18191b;--card:#1f2024;--sunken:#232529;--brand:#7ea6ff;--brandsoft:#223457;--good:#5fd38a;--goodsoft:#1d3a2c;--warn:#f0b35a;--pill:#2a2f36}}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+main{max-width:1180px;margin:0 auto;padding:40px 24px 80px}
+h1{font-size:26px;margin:0 0 6px}.sub{color:var(--muted);margin:0 0 8px;max-width:800px}
+.logic{background:var(--sunken);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:20px 0 36px;max-width:800px}.logic b{display:block;margin-bottom:4px}
+.opt{margin:0 0 56px;padding-top:28px;border-top:1px solid var(--line)}
+.opt h2{font-size:18px;margin:0 0 4px}.why{color:var(--muted);font-size:14px;max-width:800px;margin:0 0 14px}
+.toggle{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin:0 0 14px}.toggle button{font:inherit;font-size:13px;background:transparent;color:var(--muted);border:0;padding:6px 12px;cursor:pointer}.toggle button.on{background:var(--brand);color:#fff}
+.page{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:24px 28px;max-width:1100px}
+.title{display:flex;align-items:center;gap:10px;margin:0 0 4px}.title h3{font-size:22px;margin:0}
+.inc{font-size:12px;color:var(--good);background:var(--goodsoft);border-radius:4px;padding:2px 7px}
+.plan{color:var(--muted);margin:0 0 18px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:0 0 18px}
+.tile{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--card)}.tile .l{font-size:13px;color:var(--muted);margin-bottom:6px}.tile .v{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}.tile .v small{font-size:12px;font-weight:400;color:var(--muted);margin-left:6px}.tile .s{font-size:12px;color:var(--faint);margin-top:6px}
+.meter{height:6px;border-radius:3px;background:var(--sunken);margin:8px 0 0;overflow:hidden}.meter i{display:block;height:100%;background:var(--brand)}
+.tile.hook{border-color:var(--brand);background:var(--brandsoft)}.tile.hook .v{color:var(--good)}
+.banner{display:flex;justify-content:space-between;align-items:center;gap:16px;border:1px solid var(--line);border-left:4px solid var(--brand);border-radius:10px;padding:12px 16px;margin:0 0 18px;background:var(--sunken)}.banner b{display:block}.banner .m{color:var(--muted);font-size:13px}
+.btn{font:inherit;font-size:13px;border-radius:999px;padding:6px 14px;border:1px solid var(--line);background:var(--card);color:var(--ink);white-space:nowrap}.btn.p{background:var(--brand);color:#fff;border-color:var(--brand)}.btn.sm{padding:4px 10px;font-size:12.5px}
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 8px}.sec h4{font-size:15px;margin:0}.sec .m{color:var(--muted);font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}th{text-align:left;font-weight:500;color:var(--muted);font-size:12.5px;padding:8px 10px;border-bottom:1px solid var(--line)}td{padding:10px 10px;border-bottom:1px solid var(--line);vertical-align:middle}td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+td a{color:var(--brand);text-decoration:none}.st{display:inline-block;font-size:12px;border-radius:4px;padding:1px 7px}.st.ok{background:var(--goodsoft);color:var(--good)}.st.no{color:var(--faint)}.st.sug{background:var(--brandsoft);color:var(--brand)}
+.mut{color:var(--faint)}.g{color:var(--good);font-weight:600}
+.split{display:grid;grid-template-columns:1fr 300px;gap:20px;align-items:start}
+.aside{border:1px solid var(--line);border-radius:10px;padding:16px;background:var(--sunken)}.aside h4{margin:0 0 8px;font-size:14px}.aside .big{font-size:22px;font-weight:600;color:var(--good);margin:0}.aside .m{font-size:12.5px;color:var(--muted)}.aside hr{border:0;border-top:1px solid var(--line);margin:12px 0}.aside .row{display:flex;justify-content:space-between;font-size:13px;padding:3px 0}
+.strip{display:flex;gap:28px;align-items:baseline;border:1px solid var(--line);border-radius:10px;padding:12px 18px;margin:0 0 18px;background:var(--sunken);flex-wrap:wrap}.strip .k{font-size:12px;color:var(--muted);display:block}.strip .v{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+tr.sug td{background:var(--brandsoft)}
+.foot{font-size:12.5px;color:var(--faint);margin:10px 0 0}
+.note{font-size:12.5px;color:var(--faint);margin-top:40px;max-width:800px}
+</style></head><body><main>
+<h1>The Data Cache page: five structures</h1>
+<p class="sub">Each one is a product page first, with the hook folded in somewhere, and each has both states so the moment a model gets cached is visible. Same org, same rows. Copy is placeholder.</p>
+<div class="logic"><b>What a repeat user comes back for</b>
+To see what is cached, how much space and hours it uses, whether the refresh ran, and what else is worth caching. So the table carries the product columns (status, size, refreshed) as well as the usage ones (queries, estimated saving), and the metrics are always there, reading "nothing yet" rather than vanishing. The pitch moves from a header to a place that still makes sense on the hundredth visit.</div>
+<div id="opts"></div>
+<p class="note">The empty-state metrics read as facts about the plan ("0 of 1,000 free hours used") rather than as zeros. Every option keeps the one list, left-aligned, with Cache Model on the row. The illustration is gone from all five; if one needs it, it fits in the banner (option 1) or the aside (option 4).</p>
+<script>
+const PLAN = { h: 1000, gb: 500 };
+const ROWS = [
+  { n:'Omnichannel Sales', src:'Snowflake', q:228790, est:'$84k to $111k', hrs:267, cached:{ size:'975 MB', ref:'Today, 12:00 AM', saved:'~$2.7k so far', used: 267 } },
+  { n:'Store Traffic & Conversion', src:'Databricks', q:93628, est:'$34k to $46k', hrs:81, cached:{ size:'1.2 GB', ref:'Today, 12:00 AM', saved:'~$1.1k so far', used: 81 } },
+  { n:'Inventory Availability', src:'Snowflake', q:54507, est:'$20k to $27k', hrs:103 },
+  { n:'Loyalty Members', src:'Databricks', q:43195, blocked:'OAuth connection' },
+  { n:'Product Catalog Performance', src:'Snowflake', q:42766, est:'$16k to $21k', hrs:61 },
+  { n:'Marketing Campaigns', src:'Snowflake', q:37040, est:'$14k to $18k', hrs:37 },
+];
+const ORG = { q:'844,507', hrs:'890 h', models:264, saving:'$286k to $381k', rest:'$168k to $224k' };
+const fmt = n => n.toLocaleString('en-US');
+const state = s => ({ filled: s === 'filled', rows: ROWS.map(r => ({ ...r, isCached: s === 'filled' && !!r.cached })) });
+const metrics = (st, hookTile) => {
+  const used = st.filled ? 348 : 0, gb = st.filled ? 2.2 : 0, served = st.filled ? 53300 : 0, saved = st.filled ? '~$2.7k' : '$0';
+  const t = (l, v, small, s, meter) => `<div class="tile"><div class="l">${l}</div><div class="v">${v}${small ? `<small>${small}</small>` : ''}</div>${meter !== undefined ? `<div class="meter"><i style="width:${meter}%"></i></div>` : ''}<div class="s">${s}</div></div>`;
+  return `<div class="tiles">
+    ${t('Compute hours this month', fmt(used), `of ${fmt(PLAN.h)} free`, st.filled ? 'Used by 2 cached models' : 'Nothing cached yet', used/PLAN.h*100)}
+    ${t('Storage', gb ? gb + ' GB' : '0 GB', `of ${PLAN.gb} GB free`, st.filled ? '9.8M rows across 2 models' : 'Nothing cached yet', gb/PLAN.gb*100)}
+    ${t('Queries served from cache', fmt(served), '', st.filled ? '77% of queries on cached models' : 'Counting from the first cache run')}
+    ${hookTile ? hookTile(st) : t('Warehouse cost avoided', saved, '', st.filled ? 'About $32k a year at this rate' : 'Estimate at $0.05 per warehouse query')}
+  </div>`;
+};
+const header = (sub) => `<div class="title"><h3>Data Cache</h3><span class="inc">Included in your plan</span></div><p class="plan">${sub || `Your plan includes ${fmt(PLAN.h)} compute hours and ${PLAN.gb} GB of cache storage a month. Your caching bill: $0.`}</p>`;
+const cell = (r) => r.isCached ? `<span class="st ok">Success</span> <span class="mut">Refreshed ${r.cached.ref}</span>` : r.blocked ? `<span class="st no">Not cacheable · ${r.blocked}</span>` : `<button class="btn sm">Cache Model</button>`;
+const table = (st, opts = {}) => `<table><thead><tr><th>Model</th><th>Source</th><th>Cache</th><th class="num">Size</th><th class="num">Compute hours</th><th class="num">Warehouse queries, 30 d</th><th class="num">${opts.savingLabel || 'Est. saving / yr'}</th></tr></thead><tbody>
+  ${st.rows.map((r, i) => `<tr class="${opts.suggest && !st.filled && i === 0 ? 'sug' : ''}"><td><a href="#">${r.n}</a>${opts.suggest && !st.filled && i === 0 ? ' <span class="st sug">Start here</span>' : ''}</td><td class="mut">${r.src}</td><td>${cell(r)}</td><td class="num">${r.isCached ? r.cached.size : '<span class="mut">—</span>'}</td><td class="num">${r.isCached ? r.cached.used + ' h' : r.blocked ? '<span class="mut">—</span>' : '<span class="mut">~' + r.hrs + ' h</span>'}</td><td class="num">${fmt(r.q)}</td><td class="num">${r.isCached ? '<span class="g">' + r.cached.saved + '</span>' : r.blocked ? '<span class="mut">—</span>' : '<b>' + r.est + '</b>'}</td></tr>`).join('')}
+</tbody></table><p class="foot">Showing 6 of 264 models · Cacheable today: models on Snowflake or Databricks without OAuth connections, custom calendars or passthrough SQL.</p>`;
+
+const OPTS = [
+  { id:'o1', title:'1 · Metrics always on, the pitch is a banner', why:'The product page is the constant: title, plan line, four metrics, one table with status, size, hours, queries and saving. The hook is a banner between the metrics and the table. Nothing cached, it says what caching could save; some cached, it says what the rest could still save. Dismissable, and it never changes the layout around it.',
+    render: st => header() + metrics(st) + `<div class="banner"><div><b>${st.filled ? 'Caching the next 4 models could save ' + ORG.rest + ' more a year' : 'Caching your most-queried models could save ' + ORG.saving + ' a year in warehouse cost'}</b><span class="m">Your most-queried cacheable models generate 93% of your warehouse queries. Included in your plan.</span></div><button class="btn">${st.filled ? 'See which' : 'See which'}</button></div>` + `<div class="sec"><h4>Models</h4><span class="m">Sorted by warehouse queries</span></div>` + table(st) },
+  { id:'o2', title:'2 · The pitch is the fourth metric', why:'No banner, no headline. The fourth tile carries the money: "Potential saving" when nothing is cached, "Saved so far" plus "still available" once something is. The metrics row never changes shape, it changes tense. Everything else is the product page.',
+    render: st => header() + metrics(st, s => `<div class="tile hook"><div class="l">${s.filled ? 'Saved so far · still available' : 'Potential saving'}</div><div class="v">${s.filled ? '~$3.8k<small>+ ' + ORG.rest + ' a year</small>' : ORG.saving}</div><div class="s">${s.filled ? 'At this rate, $0.05 per query' : 'A year, caching your most-queried models'}</div></div>`) + `<div class="sec"><h4>Models</h4><span class="m">Sorted by warehouse queries</span></div>` + table(st) },
+  { id:'o3', title:'3 · The table is the pitch', why:'The most product-like. No banner, no hook tile. One sentence above the table does the whole job ("7 models could save $X a year"), and the Est. saving column, sorted, is the pitch. The first uncached row carries a "Start here" mark so a first-time visitor knows where to click.',
+    render: st => header() + metrics(st) + `<div class="sec"><h4>Models</h4><span class="m">${st.filled ? '2 cached · 3 more could save ' + ORG.rest + ' a year' : '5 cacheable models could save ' + ORG.saving + ' a year, included in your plan'}</span></div>` + table(st, { suggest: true }) },
+  { id:'o4', title:'4 · A savings card beside the table', why:'The metrics and the table are the page. A persistent card on the right holds the pitch and the plan: potential saving, then actual saving as it accrues, the plan allowance, Learn more. It is the same card on every visit, like the box on the Caching tab, so the empty and filled states differ only in its numbers.',
+    render: st => header('') .replace('<p class="plan"></p>','') + metrics(st) + `<div class="split"><div><div class="sec"><h4>Models</h4><span class="m">Sorted by warehouse queries</span></div>${table(st)}</div><aside class="aside"><h4>${st.filled ? 'Saving so far' : 'Estimated saving'}</h4><p class="big">${st.filled ? '~$3.8k a year' : ORG.saving}</p><div class="m">${st.filled ? 'From 2 cached models, at $0.05 per query' : 'A year, caching your most-queried models'}</div><hr>${st.filled ? `<div class="row"><span>Still available</span><b>${ORG.rest}</b></div>` : ''}<div class="row"><span>Compute hours in your plan</span><b>${fmt(PLAN.h)} a month</b></div><div class="row"><span>Storage in your plan</span><b>${PLAN.gb} GB</b></div><div class="row"><span>Your caching bill</span><b>$0</b></div><hr><a href="#" style="font-size:13px;color:var(--brand);text-decoration:none">Learn more about DataCache</a></aside></div>` },
+  { id:'o5', title:'5 · One summary strip instead of tiles', why:'Denser and more operational: the four numbers and the potential saving sit in one strip, like a bill summary, with the plan folded in. The table takes the rest of the page. The first uncached row is suggested in place. Reads least like marketing, and gives the repeat user the table at the top of the fold.',
+    render: st => `<div class="title"><h3>Data Cache</h3><span class="inc">Included in your plan</span></div><div class="strip" style="margin-top:12px">
+      <div><span class="k">Compute hours</span><span class="v">${st.filled ? '348' : '0'} <span class="mut" style="font-weight:400;font-size:12px">of ${fmt(PLAN.h)} free</span></span></div>
+      <div><span class="k">Storage</span><span class="v">${st.filled ? '2.2 GB' : '0 GB'} <span class="mut" style="font-weight:400;font-size:12px">of ${PLAN.gb} GB free</span></span></div>
+      <div><span class="k">Served from cache</span><span class="v">${st.filled ? '53,300' : '0'}</span></div>
+      <div><span class="k">Cost avoided</span><span class="v">${st.filled ? '~$2.7k' : '$0'}</span></div>
+      <div><span class="k">${st.filled ? 'Still available' : 'Potential saving'}</span><span class="v g">${st.filled ? ORG.rest : ORG.saving}<span class="mut" style="font-weight:400;font-size:12px"> a year</span></span></div>
+      <div><span class="k">Your caching bill</span><span class="v">$0</span></div>
+    </div>` + `<div class="sec"><h4>Models</h4><span class="m">Sorted by warehouse queries</span></div>` + table(st, { suggest: true }) },
+];
+const root = document.getElementById('opts');
+root.innerHTML = OPTS.map(o => `<section class="opt" id="${o.id}"><h2>${o.title}</h2><p class="why">${o.why}</p><div class="toggle"><button data-s="empty" class="on">Nothing cached</button><button data-s="filled">Some cached</button></div><div class="page"></div></section>`).join('');
+OPTS.forEach(o => { const sec = document.getElementById(o.id); const page = sec.querySelector('.page'); const paint = s => { page.innerHTML = o.render(state(s)); sec.querySelectorAll('.toggle button').forEach(b => b.classList.toggle('on', b.dataset.s === s)); }; sec.querySelectorAll('.toggle button').forEach(b => b.onclick = () => paint(b.dataset.s)); paint('empty'); });
+</script>
+</main></body></html>

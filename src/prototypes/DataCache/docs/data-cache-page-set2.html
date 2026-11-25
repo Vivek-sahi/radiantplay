@@ -1,0 +1,71 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Data Cache page set 2</title>
+<style>
+:root{color-scheme:dark;--ink:#e6e8ec;--muted:#a8b0bc;--faint:#7c8696;--line:#2c3441;--bg:#18191b;--card:#1f2024;--sunken:#232529;--brand:#2770ef;--brandsoft:#223457;--good:#5fd38a;--goodsoft:#1d3a2c;--pill:#2a2f36;--warn:#f0b35a}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+main{max-width:1180px;margin:0 auto;padding:40px 24px 80px}
+h1{font-size:26px;margin:0 0 6px}.sub{color:var(--muted);margin:0 0 8px;max-width:800px}
+.opt{margin:0 0 56px;padding-top:28px;border-top:1px solid var(--line)}
+.opt h2{font-size:18px;margin:0 0 4px}.why{color:var(--muted);font-size:14px;max-width:800px;margin:0 0 14px}
+.toggle{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin:0 0 14px}.toggle button{font:inherit;font-size:13px;background:transparent;color:var(--muted);border:0;padding:6px 12px;cursor:pointer}.toggle button.on{background:var(--brand);color:#fff}
+.page{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:24px 28px;max-width:1100px}
+.title{display:flex;align-items:center;gap:10px;margin:0 0 4px}.title h3{font-size:22px;margin:0}
+.inc{font-size:12px;color:var(--good);background:var(--goodsoft);border-radius:4px;padding:2px 7px}
+.plan{color:var(--muted);margin:0 0 18px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:0 0 22px}
+.tile{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--card)}.tile .l{font-size:13px;color:var(--muted);margin-bottom:6px}.tile .v{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}.tile .v small{font-size:13px;font-weight:400;color:var(--muted);margin-left:6px}.tile .s{font-size:12px;color:var(--faint);margin-top:6px}
+.meter{height:6px;border-radius:3px;background:var(--sunken);margin:8px 0 0;overflow:hidden}.meter i{display:block;height:100%;background:var(--brand)}
+.tile.hook{border-color:var(--brand);background:var(--brandsoft)}.tile.hook .v{color:var(--good)}
+.banner{display:flex;justify-content:space-between;align-items:center;gap:16px;border:1px solid var(--line);border-left:4px solid var(--brand);border-radius:10px;padding:14px 18px;margin:0 0 20px;background:var(--sunken)}.banner b{display:block;font-size:16px;margin-bottom:2px}.banner .m{color:var(--muted);font-size:13px}.banner .big{font-size:20px;font-weight:600;color:var(--good);white-space:nowrap}
+.btn{font:inherit;font-size:13px;border-radius:999px;padding:6px 14px;border:1px solid var(--line);background:var(--card);color:var(--ink);white-space:nowrap;cursor:pointer}.btn.p{background:var(--brand);color:#fff;border-color:var(--brand)}.btn.sm{padding:4px 12px;font-size:12.5px}
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 8px}.sec h4{font-size:15px;margin:0}.sec .m{color:var(--muted);font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}th{text-align:left;font-weight:500;color:var(--muted);font-size:12.5px;padding:8px 10px;border-bottom:1px solid var(--line)}td{padding:10px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+td a{color:#7ea6ff;text-decoration:none}.st{display:inline-block;font-size:12px;border-radius:4px;padding:1px 7px}.st.ok{background:var(--goodsoft);color:var(--good)}.mut{color:var(--faint)}.g{color:var(--good);font-weight:600}
+.more{margin:10px 0 0}.more a{color:#7ea6ff;font-size:13px;text-decoration:none}
+.note{font-size:12.5px;color:var(--faint);margin-top:40px;max-width:800px}
+</style></head><body><main>
+<h1>Data Cache page, set 2</h1>
+<p class="sub">Your structure: title with the Included pill, the plan line, the four metrics with potential saving as the fourth, then the PM's table unchanged. Three variants differ only in whether there is a banner and what it carries. Dark, as the team prefers. Both states on each.</p>
+<div id="opts"></div>
+<p class="note">The table is the PM's: Model · Warehouse queries, 30 d · Query hours, 30 d · Est. saving / yr · Cache this model, sorted by queries, Show all underneath. Once a model is cached its row keeps the same columns and shows the status where the button was. Rows the free hours no longer cover get Add hours, as in the PM's design.</p>
+<script>
+const PLAN = { h: 1000, gb: 500 };
+const ROWS = [
+  { n:'Omnichannel Sales', q:228790, hrs:267, est:'$84k to $111k', cached:{ ref:'Today, 12:00 AM' } },
+  { n:'Store Traffic & Conversion', q:93628, hrs:81, est:'$34k to $46k', cached:{ ref:'Today, 12:00 AM' } },
+  { n:'Inventory Availability', q:54507, hrs:103, est:'$20k to $27k' },
+  { n:'Product Catalog Performance', q:42766, hrs:61, est:'$16k to $21k' },
+  { n:'Marketing Campaigns', q:37040, hrs:37, est:'$14k to $18k' },
+  { n:'Returns & Exchanges', q:28045, hrs:23, est:'$10k to $14k' },
+];
+const ORG = { saving:'$286k to $381k', rest:'$168k to $224k', share:93 };
+const fmt = n => n.toLocaleString('en-US');
+const state = s => ({ filled: s === 'filled', rows: ROWS.map(r => ({ ...r, isCached: s === 'filled' && !!r.cached })) });
+const header = () => `<div class="title"><h3>Data Cache</h3><span class="inc">Included in your plan</span></div><p class="plan">Your plan includes ${fmt(PLAN.h)} compute hours and ${PLAN.gb} GB of cache storage a month.</p>`;
+const tile = (l, v, small, s, meter) => `<div class="tile"><div class="l">${l}</div><div class="v">${v}${small ? `<small>${small}</small>` : ''}</div>${meter !== undefined ? `<div class="meter"><i style="width:${meter}%"></i></div>` : ''}<div class="s">${s}</div></div>`;
+const metrics = (st, withHook) => { const used = st.filled ? 348 : 0, gb = st.filled ? 2.2 : 0, served = st.filled ? 53300 : 0;
+  return `<div class="tiles">
+    ${tile('Compute hours', fmt(used), `of ${fmt(PLAN.h)}`, st.filled ? 'Used by 2 cached models this month' : 'Nothing cached yet', used/PLAN.h*100)}
+    ${tile('Storage', `${gb} GB`, `of ${PLAN.gb} GB`, st.filled ? '9.8M rows across 2 models' : 'Nothing cached yet', gb/PLAN.gb*100)}
+    ${tile('Queries served from cache', fmt(served), '', st.filled ? '77% of queries on cached models' : 'Counting from the first cache run')}
+    ${withHook ? `<div class="tile hook"><div class="l">${st.filled ? 'Potential saving, still available' : 'Potential saving'}</div><div class="v">${st.filled ? ORG.rest : ORG.saving}</div><div class="s">A year in warehouse cost, caching your most-queried models</div></div>` : tile('Warehouse cost avoided', st.filled ? '~$2.7k' : '$0', '', st.filled ? 'About $32k a year at this rate' : 'Estimate at $0.05 per warehouse query')}
+  </div>`; };
+const banner = (st, big) => `<div class="banner"><div><b>${st.filled ? 'Caching your next most-queried models could save ' + (big ? '' : ORG.rest + ' ') + 'a year in warehouse cost' : 'Caching your most-queried models could save ' + (big ? '' : ORG.saving + ' ') + 'a year in warehouse cost'}</b><span class="m">Your most-queried cacheable models generate ${ORG.share}% of your warehouse queries, each saving at least $1,000 a year. Included in your plan.</span></div>${big ? `<span class="big">${st.filled ? ORG.rest : ORG.saving}</span>` : ''}</div>`;
+// The PM's table, unchanged: Model · Warehouse queries, 30 d · Query hours, 30 d · Est. saving / yr · action
+const table = (st) => { let cum = st.filled ? 348 : 0; return `<div class="sec"><h4>Models</h4></div><table><thead><tr><th>Model</th><th>Warehouse queries, 30 d ↓</th><th>Query hours, 30 d</th><th>Est. saving / yr</th><th></th></tr></thead><tbody>
+  ${st.rows.map(r => { let act; if (r.isCached) act = `<span class="st ok">Success</span> <span class="mut">Refreshed ${r.cached.ref}</span>`; else { cum += r.hrs; act = cum > PLAN.h ? '<button class="btn sm">Add hours</button>' : '<button class="btn sm">Cache this model</button>'; }
+    return `<tr><td><a href="#">${r.n}</a></td><td>${fmt(r.q)}</td><td>${r.hrs} h</td><td>${r.isCached ? '<span class="g">~$2.7k so far</span>' : '<b>' + r.est + '</b>'}</td><td style="text-align:right">${act}</td></tr>`; }).join('')}
+</tbody></table><p class="more"><a href="#">Show all 53 models</a></p>`; };
+
+const OPTS = [
+  { id:'o1', title:'1 · Banner, then metrics, then the table', why:'The order you asked for. The banner carries the pitch sentence; the fourth metric carries the number as "Potential saving". When models are cached, the banner says "next most-queried" and the tile shows what is still available. Table is the PM\'s.',
+    render: st => header() + banner(st, false) + metrics(st, true) + table(st) },
+  { id:'o2', title:'2 · Metrics with potential saving, then the table, no banner', why:'Your described structure with nothing added: title, pill, plan line, the four metrics with potential saving highlighted as the fourth, the PM\'s table. The quietest version; the highlighted tile is the only pitch.',
+    render: st => header() + metrics(st, true) + table(st) },
+  { id:'o3', title:'3 · Banner carries the number, metrics stay operational', why:'The banner holds the sentence and the big figure, so the four metrics are the plain product four: hours, storage, served, cost avoided. No number appears twice. Table is the PM\'s.',
+    render: st => header() + banner(st, true) + metrics(st, false) + table(st) },
+];
+const root = document.getElementById('opts');
+root.innerHTML = OPTS.map(o => `<section class="opt" id="${o.id}"><h2>${o.title}</h2><p class="why">${o.why}</p><div class="toggle"><button data-s="empty" class="on">Nothing cached</button><button data-s="filled">Some cached</button></div><div class="page"></div></section>`).join('');
+OPTS.forEach(o => { const sec = document.getElementById(o.id); const page = sec.querySelector('.page'); const paint = s => { page.innerHTML = o.render(state(s)); sec.querySelectorAll('.toggle button').forEach(b => b.classList.toggle('on', b.dataset.s === s)); }; sec.querySelectorAll('.toggle button').forEach(b => b.onclick = () => paint(b.dataset.s)); paint('empty'); });
+</script>
+</main></body></html>

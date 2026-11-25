@@ -1,0 +1,91 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hero concepts, dev-tool register</title>
+<style>
+:root{color-scheme:dark;--ink:#e6e8ec;--muted:#a8b0bc;--faint:#7c8696;--line:#2c3441;--bg:#0f1012;--card:#141518}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+main{max-width:1180px;margin:0 auto;padding:40px 24px 80px}
+h1{font-size:26px;margin:0 0 6px}.sub{color:var(--muted);margin:0 0 28px;max-width:800px}
+.opt{background:var(--card);border:1px solid #23252b;border-radius:14px;padding:28px 28px 22px;margin:0 0 22px}
+.stage{display:flex;flex-direction:column;align-items:center;gap:18px}
+.hero{width:640px;max-width:100%;height:170px;border-radius:12px;position:relative;overflow:hidden;background:
+  radial-gradient(ellipse 60% 80% at 50% 50%, rgba(39,112,239,.10), transparent 70%),
+  radial-gradient(circle at 1px 1px, rgba(255,255,255,.07) 1px, transparent 1.5px) 0 0/18px 18px, #0f1012}
+.hero svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.stage h3{font-size:22px;margin:0;font-weight:600;text-align:center;letter-spacing:-.01em}
+.stage p{margin:0;color:var(--muted);text-align:center}
+.why{color:var(--muted);font-size:13px;margin:14px 0 0;max-width:760px}
+.tag{display:inline-block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin:0 0 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.note{font-size:12.5px;color:var(--faint);margin-top:30px;max-width:800px}
+/* pulses ride paths with offset-path */
+.pulse{offset-rotate:0deg;animation:ride linear infinite}
+@keyframes ride{0%{offset-distance:0%;opacity:0}8%{opacity:1}92%{opacity:1}100%{offset-distance:100%;opacity:0}}
+@keyframes glow{0%,100%{opacity:.55}50%{opacity:1}}
+.node{animation:glow 3.2s ease-in-out infinite}
+/* B · the conduit: a gradient sheen slides along the rail */
+@keyframes sheen{0%{transform:translateX(-200px)}100%{transform:translateX(840px)}}
+.sheen{animation:sheen 3.2s cubic-bezier(.4,0,.2,1) infinite}
+/* D · tiles: the link pulses */
+@keyframes link{0%{stroke-dashoffset:120}100%{stroke-dashoffset:0}}
+.link{stroke-dasharray:6 114;animation:link 2.4s linear infinite}
+/* E · grid lights */
+@keyframes cell{0%,100%{opacity:.08}50%{opacity:.9}}
+.cell{animation:cell 2.6s ease-in-out infinite}
+</style></head><body><main>
+<h1>Hero concepts in the dev-tool register</h1>
+<p class="sub">Dark field, faint dot grid, hairline paths, pulses of light, one node, one accent. The concept stays the same: many requests come in, the cache takes them, little continues. No numbers, no labels, no warehouse drawing. Shown at the width it would take above the Caching tab's title.</p>
+<div id="g"></div>
+<p class="note">The look borrows from Vercel's and Stripe's connection diagrams, Linear's hairline illustrations, Resend's dark bento tiles and Raycast's glow. Pulses use CSS offset-path, which is fine in Chrome and Safari; the prototype version would carry the same SVG with the motion in a CSS module and a reduced-motion freeze.</p>
+<script>
+const pulses = (d, n, dur, color = '#fff', r = 2.2, start = 0) => Array.from({length:n}, (_, i) => `<circle class="pulse" r="${r}" fill="${color}" style="offset-path:path('${d}');animation-duration:${dur}s;animation-delay:-${(start + i * dur / n).toFixed(2)}s;filter:drop-shadow(0 0 6px ${color})"/>`).join('');
+const inPaths = [
+  'M-20 30 C 160 30, 220 85, 300 85', 'M-20 58 C 160 58, 230 85, 300 85', 'M-20 85 L 300 85',
+  'M-20 112 C 160 112, 230 85, 300 85', 'M-20 140 C 160 140, 220 85, 300 85',
+];
+const outPath = 'M340 85 L 660 85';
+const hair = (d, o = .28, w = 1) => `<path d="${d}" stroke="#c9d7f5" stroke-opacity="${o}" stroke-width="${w}" fill="none"/>`;
+const OPTS = [
+  ['A · Beams into a node', `
+    ${inPaths.map(d => hair(d)).join('')}${hair(outPath, .18)}
+    <g class="node"><circle cx="320" cy="85" r="26" fill="#2770ef" opacity=".18"/><circle cx="320" cy="85" r="14" fill="#2770ef" opacity=".55"/><circle cx="320" cy="85" r="6" fill="#fff"/></g>
+    ${inPaths.map((d, i) => pulses(d, 2, 3.4, '#8fb3ff', 2.2, i * .5)).join('')}
+    ${pulses(outPath, 1, 5.2, '#7c8696', 2)}`,
+   'Five hairlines converge on one glowing node; pulses stream along them and stop there. One line leaves to the right, and a pulse rides it only now and then, slower and greyer. The reduction is felt in the rhythm.'],
+  ['B · The conduit', `
+    <rect x="0" y="80" width="640" height="10" rx="5" fill="#c9d7f5" opacity=".08"/>
+    <rect x="0" y="80" width="300" height="10" rx="5" fill="#c9d7f5" opacity=".22"/>
+    <rect x="296" y="72" width="48" height="26" rx="13" fill="#2770ef" opacity=".9" style="filter:drop-shadow(0 0 18px rgba(39,112,239,.8))"/>
+    <rect x="344" y="83" width="296" height="4" rx="2" fill="#7c8696" opacity=".35"/>
+    <g class="sheen"><rect x="0" y="78" width="160" height="14" rx="7" fill="url(#sh)"/></g>
+    <defs><linearGradient id="sh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>`,
+   'One rail. Thick and bright before a glowing blue segment, thin and dim after it. A sheen slides along the rail every few seconds, so the eye travels left to right and watches the rail narrow. The most minimal.'],
+  ['C · Orbit', `
+    <defs><radialGradient id="orb" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#2770ef" stop-opacity=".9"/><stop offset=".6" stop-color="#2770ef" stop-opacity=".25"/><stop offset="1" stop-color="#2770ef" stop-opacity="0"/></radialGradient></defs>
+    <circle class="node" cx="320" cy="85" r="60" fill="url(#orb)"/>
+    ${['M-20 40 C 200 40, 260 60, 300 78', 'M-20 85 L 296 85', 'M-20 130 C 200 130, 260 110, 300 92'].map(d => hair(d, .3)).join('')}
+    ${hair('M344 85 C 460 85, 540 85, 660 85', .14)}
+    <ellipse cx="320" cy="85" rx="44" ry="16" stroke="#8fb3ff" stroke-opacity=".35" stroke-width="1" fill="none"/>
+    <ellipse cx="320" cy="85" rx="44" ry="16" stroke="#8fb3ff" stroke-opacity=".2" stroke-width="1" fill="none" transform="rotate(60 320 85)"/>
+    ${['M-20 40 C 200 40, 260 60, 300 78', 'M-20 85 L 296 85', 'M-20 130 C 200 130, 260 110, 300 92'].map((d, i) => pulses(d, 2, 3.6, '#c9d7f5', 2, i * .6)).join('')}
+    ${pulses('M344 85 C 460 85, 540 85, 660 85', 1, 6, '#7c8696', 1.8)}`,
+   'A soft brand orb with two hairline orbits, like a Raycast or Arc hero. Lines run into it and their pulses are swallowed; one faint line continues with a rare pulse. Abstract enough to be a brand mark.'],
+  ['D · Three tiles', `
+    <defs><linearGradient id="gl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".09"/><stop offset="1" stop-color="#fff" stop-opacity=".03"/></linearGradient></defs>
+    <rect x="60" y="45" width="120" height="80" rx="12" fill="url(#gl)" stroke="#fff" stroke-opacity=".12"/>
+    ${[0,1,2,3].map(i => `<rect x="76" y="${60 + i * 14}" width="${88 - (i % 2) * 30}" height="4" rx="2" fill="#c9d7f5" opacity=".25"/>`).join('')}
+    <rect x="260" y="45" width="120" height="80" rx="12" fill="rgba(39,112,239,.16)" stroke="#2770ef" stroke-opacity=".7" style="filter:drop-shadow(0 0 20px rgba(39,112,239,.45))"/>
+    <path d="M326 62 l-14 24h10l-4 18 16-26h-10l2-16z" fill="#fff"/>
+    <rect x="460" y="45" width="120" height="80" rx="12" fill="url(#gl)" stroke="#fff" stroke-opacity=".12"/>
+    <rect x="476" y="60" width="40" height="4" rx="2" fill="#7c8696" opacity=".4"/>
+    <path class="link" d="M180 85 H260" stroke="#8fb3ff" stroke-width="2" stroke-linecap="round"/>
+    <path d="M180 85 H260" stroke="#fff" stroke-opacity=".15" stroke-width="1"/>
+    <path class="link" d="M380 85 H460" stroke="#7c8696" stroke-width="2" stroke-linecap="round" style="animation-duration:5s"/>
+    <path d="M380 85 H460" stroke="#fff" stroke-opacity=".1" stroke-width="1"/>`,
+   'Three glass tiles in a row, Resend and Vercel style: a busy one, the cache lit in the middle with the bolt, a near-empty one. The link into the cache pulses fast; the link out of it pulses rarely. The tiles say "before, cache, after" without a word.'],
+  ['E · The grid lights up', `
+    ${Array.from({length: 9}, (_, r) => Array.from({length: 24}, (_, c) => { const x = 20 + c * 26, y = 18 + r * 17; const left = c < 10, right = c > 14, mid = !left && !right; if (mid) return ''; const on = left ? ((r * 7 + c * 3) % 4 !== 0) : ((r * 5 + c) % 9 === 0); if (!on) return ''; return `<circle class="cell" cx="${x}" cy="${y}" r="${left ? 2.4 : 2}" fill="${left ? '#c9d7f5' : '#7c8696'}" style="animation-delay:-${((r * 3 + c) * .17 % 2.6).toFixed(2)}s"/>`; }).join('')).join('')}
+    <rect x="288" y="8" width="64" height="154" rx="12" fill="rgba(39,112,239,.14)" stroke="#2770ef" stroke-opacity=".6" style="filter:drop-shadow(0 0 22px rgba(39,112,239,.45))"/>
+    <path d="M326 68 l-14 24h10l-4 18 16-26h-10l2-16z" fill="#fff"/>`,
+   'The dot grid itself is the data. Left of the glass bar, most cells blink on; right of it, only a few. A field that is busy on one side and quiet on the other, with the cache as the pane between. Reads at a glance, and it would also work very small.'],
+];
+document.getElementById('g').innerHTML = OPTS.map(([t, svg, why]) => `<section class="opt"><span class="tag">${t}</span><div class="stage"><div class="hero"><svg viewBox="0 0 640 170" fill="none">${svg}</svg></div><h3>Cache your model to reduce query costs</h3><p>Your ThoughtSpot plan includes 1,000 compute hours and 500 GB storage.</p></div><p class="why">${why}</p></section>`).join('');
+</script>
+</main></body></html>

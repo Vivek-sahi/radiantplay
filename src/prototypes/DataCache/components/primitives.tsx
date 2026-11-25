@@ -49,11 +49,13 @@ export const StatCard: React.FC<{ label: string; value: string; sub?: string }> 
 // Radiant Object Table status: a status icon + Body Normal text, no pill (TB2). Same as the
 // DataCache page table. Neutral with no icon (e.g. Purged) is plain grey text.
 export const StatusText: React.FC<{ kind: PillKind; label: string }> = ({ kind, label }) => {
-  const icon: IconName | null = kind === 'success' ? 'checkmark-circle' : kind === 'failure' ? 'cross-circle' : kind === 'warning' ? 'exclamation-point-circle' : label === 'In progress' ? 'clock' : null;
+  // startsWith: one-line values append the time, "In progress (Just now)" (13 Nov).
+  const inProgress = label === 'In progress' || label.startsWith('In progress (');
+  const icon: IconName | null = kind === 'success' ? 'checkmark-circle' : kind === 'failure' ? 'cross-circle' : kind === 'warning' ? 'exclamation-point-circle' : inProgress ? 'clock' : null;
   const color = kind === 'success' ? c['content-success'] : kind === 'failure' ? c['content-failure'] : kind === 'warning' ? c['content-warning'] : c['content-secondary'];
   // In progress (Vivek, 11 Nov: animate it): the Radiant Contextual spinner (Figma "Contextual",
   // also called Spinner) — rotates 1s linear, brand blue, 16px — in place of the static clock.
-  const spinning = label === 'In progress';
+  const spinning = inProgress;
   return (
     <Horizontal gap={spacing.B} align="center">
       {spinning ? <span className={styles.statusSpinner}><LoadingIndicator.Contextual size="s" /></span> : icon && <Icon name={icon} size="m" color={color} />}

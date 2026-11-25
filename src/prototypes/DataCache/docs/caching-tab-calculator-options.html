@@ -1,0 +1,205 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Caching tab calculator options</title>
+<style>
+:root{--ink:#1d232f;--muted:#5d6675;--faint:#8b94a3;--line:#e3e7ec;--bg:#fff;--card:#fff;--sunken:#f6f8fa;--brand:#2770ef;--good:#1e8e5a;--field:#fff;--fieldb:#c9d0da}
+@media (prefers-color-scheme:dark){:root{--ink:#e6e8ec;--muted:#a8b0bc;--faint:#7c8696;--line:#2c3441;--bg:#18191b;--card:#1f2024;--sunken:#232529;--brand:#7ea6ff;--good:#5fd38a;--field:#18191b;--fieldb:#3a4350}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+main{max-width:1100px;margin:0 auto;padding:40px 24px 80px}
+h1{font-size:26px;margin:0 0 6px}.sub{color:var(--muted);margin:0 0 8px;max-width:760px}
+.logic{background:var(--sunken);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:20px 0 36px;max-width:760px}.logic b{display:block;margin-bottom:4px}
+.opt{display:grid;grid-template-columns:minmax(0,600px) 1fr;gap:28px;align-items:start;margin:0 0 44px;padding-top:28px;border-top:1px solid var(--line)}
+.opt h2{font-size:17px;margin:0 0 6px}.why{color:var(--muted);font-size:14px}.why p{margin:0 0 8px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px 22px}
+.box h3{font-size:16px;margin:0 0 2px}.tag{display:inline-block;font-size:12px;color:var(--muted);background:var(--sunken);border-radius:4px;padding:1px 6px;margin:0 6px 14px 0}
+.sec{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);margin:14px 0 6px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:6px 0;border-top:1px solid var(--line)}.row.first{border-top:0}
+.row .k{color:var(--muted)}.row .k small{display:block;font-size:12px;color:var(--faint)}
+.row .v{font-variant-numeric:tabular-nums;text-align:right}
+input[type=text],input[type=number]{font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--fieldb);border-radius:6px;padding:4px 8px;width:120px;text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:160px;accent-color:var(--brand)}
+.unit{color:var(--muted);font-size:13px;margin-left:6px}
+.res{background:var(--sunken);border-radius:8px;padding:12px 14px;margin-top:12px}
+.res .big{font-size:24px;font-weight:600;margin:0}.res .k{color:var(--muted);font-size:13px}
+.foot{color:var(--faint);font-size:12.5px;margin:12px 0 0;line-height:1.45}
+.good{color:var(--good)}
+a.lnk{color:var(--brand);font-size:13px;text-decoration:none;cursor:pointer}a.lnk:hover{text-decoration:underline}
+.sentence{font-size:18px;line-height:2.1}.sentence input{width:96px;font-size:16px;padding:2px 6px;text-align:center}.sentence b{font-size:22px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}.cols .sec{margin-top:0}
+.stepper{display:inline-flex;align-items:center;border:1px solid var(--fieldb);border-radius:6px;overflow:hidden}.stepper button{font:inherit;background:var(--sunken);border:0;color:var(--ink);width:28px;height:28px;cursor:pointer}.stepper span{min-width:64px;text-align:center;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;font-size:11px;color:var(--faint);border:1px solid var(--line);border-radius:4px;padding:0 5px;margin-left:6px;vertical-align:1px}
+.note{font-size:12.5px;color:var(--faint);margin-top:40px;max-width:760px}
+.receipt .row.total{border-top:2px solid var(--ink);font-weight:600;margin-top:4px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chips button{font:inherit;font-size:13px;color:var(--ink);background:var(--sunken);border:1px solid var(--line);border-radius:999px;padding:5px 12px;cursor:pointer}.chips button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.chart{width:100%;height:auto;display:block;color:var(--ink)}.chart rect{fill:var(--brand)}
+</style></head><body><main>
+<h1>The box as a calculator: eight structures</h1>
+<p class="sub">Same model, same maths. Each box is live: change a number and the result follows. Copy is placeholder.</p>
+<div class="logic"><b>What the calculator holds</b>
+Two data points from the last 30 days: warehouse queries on this model (228,790) and average query time (4.2 s). Two assumptions: the share of queries served from cache (up to 80%) and the warehouse cost per query ($0.05). The result: warehouse queries after caching, and the estimated saving a year. Compute hours against the plan come out of the same inputs and stay a footnote.</div>
+
+<section class="opt">
+  <div class="box" data-opt="a">
+    <h3>Estimated saving by caching this model</h3><span class="tag">Last 30 days</span>
+    <div class="sec">Your data</div>
+    <div class="row first"><span class="k">Warehouse queries a month</span><span class="v"><input type="text" data-k="q"></span></div>
+    <div class="row"><span class="k">Average query time</span><span class="v"><input type="text" data-k="s"><span class="unit">s</span></span></div>
+    <div class="sec">Assumptions</div>
+    <div class="row first"><span class="k">Queries served from cache</span><span class="v"><input type="text" data-k="h"><span class="unit">%</span></span></div>
+    <div class="row"><span class="k">Warehouse cost per query</span><span class="v"><span class="unit" style="margin:0 4px 0 0">$</span><input type="text" data-k="r"></span></div>
+    <div class="res">
+      <div class="row first"><span class="k">Warehouse queries after caching</span><span class="v" data-o="after"></span></div>
+      <div class="row"><span class="k">Estimated saving a year</span><span class="v good" data-o="save" style="font-weight:600"></span></div>
+    </div>
+    <p class="foot"><span data-o="hours"></span> · <a class="lnk" data-reset>Reset to your data</a></p>
+  </div>
+  <div class="why"><h2>A · Data, assumptions, result</h2><p>Three labelled blocks in the order the maths runs. Every value is a field; the section labels say which ones are facts and which are our guesses.</p><p>Nothing hidden behind Edit. The plan is one footnote line, computed.</p></div>
+</section>
+
+<section class="opt">
+  <div class="box" data-opt="b">
+    <h3>Estimated saving by caching this model</h3><span class="tag">Last 30 days</span>
+    <div class="res" style="margin:6px 0 14px">
+      <p class="big good" data-o="save"></p><div class="k">a year in warehouse cost · <span data-o="after"></span> warehouse queries a month instead of <span data-o="q"></span></div>
+    </div>
+    <div class="row first"><span class="k">Queries served from cache<small>Most models reach 60 to 80%</small></span><span class="v"><input type="range" min="0" max="100" data-k="h"> <span data-o="h" style="display:inline-block;min-width:40px"></span>%</span></div>
+    <div class="row"><span class="k">Warehouse cost per query<small>Your rate, from your warehouse bill</small></span><span class="v">$<input type="text" data-k="r" style="width:72px"></span></div>
+    <div class="row"><span class="k">Warehouse queries a month<small>From the last 30 days on this model</small></span><span class="v"><input type="text" data-k="q"></span></div>
+    <p class="foot"><span data-o="hours"></span></p>
+  </div>
+  <div class="why"><h2>B · Result first, then the knobs</h2><p>The answer at the top, the inputs underneath as knobs with a one-line reason each. The hit rate is a slider because it is the assumption most worth playing with.</p><p>Average query time is not shown; it only feeds the footnote.</p></div>
+</section>
+
+<section class="opt">
+  <div class="box" data-opt="c">
+    <h3>Estimated saving by caching this model</h3><span class="tag">Last 30 days</span>
+    <p class="sentence">If <input type="text" data-k="h">% of the <input type="text" data-k="q"> warehouse queries a month on this model are answered from the cache, at $<input type="text" data-k="r"> a query, you save about <b class="good" data-o="save1"></b> a year, and about <b data-o="after"></b> queries still run in the warehouse.</p>
+    <p class="foot"><span data-o="hours"></span> · <a class="lnk" data-reset>Reset to your data</a></p>
+  </div>
+  <div class="why"><h2>C · The sentence</h2><p>The whole calculation as one sentence with the inputs inline. Reads like an explanation, works like a calculator.</p><p>Gives one figure, not a range, because the hit rate is right there to change.</p></div>
+</section>
+
+<section class="opt">
+  <div class="box" data-opt="d">
+    <h3>Estimated saving by caching this model</h3><span class="tag">Last 30 days</span>
+    <div class="cols">
+      <div>
+        <div class="sec">From your last 30 days</div>
+        <div class="row first"><span class="k">Warehouse queries</span><span class="v" data-o="q"></span></div>
+        <div class="row"><span class="k">Average query time</span><span class="v" data-o="s"></span></div>
+        <div class="row"><span class="k">Warehouse query time</span><span class="v" data-o="wh"></span></div>
+      </div>
+      <div>
+        <div class="sec">Assumptions <span class="pill">change these</span></div>
+        <div class="row first"><span class="k">Served from cache</span><span class="v"><span class="stepper"><button data-step="h" data-d="-5">−</button><span data-o="h"></span><button data-step="h" data-d="5">+</button></span></span></div>
+        <div class="row"><span class="k">Cost per query</span><span class="v"><span class="stepper"><button data-step="r" data-d="-0.01">−</button><span data-o="r"></span><button data-step="r" data-d="0.01">+</button></span></span></div>
+      </div>
+    </div>
+    <div class="res">
+      <div class="row first"><span class="k">Warehouse queries after caching</span><span class="v" data-o="after"></span></div>
+      <div class="row"><span class="k">Estimated saving a year</span><span class="v good" data-o="save" style="font-weight:600"></span></div>
+      <div class="row"><span class="k">Cost to cache</span><span class="v">$0 <span class="unit" data-o="hoursShort"></span></span></div>
+    </div>
+  </div>
+  <div class="why"><h2>D · Facts left, assumptions right</h2><p>The data points are read-only on the left, because they are measured. Only the assumptions are adjustable, as steppers on the right. The result sits under both.</p><p>Keeps "warehouse query time" as a fact, since it is what the compute hours come from.</p></div>
+</section>
+
+
+<section class="opt">
+  <div class="box receipt" data-opt="e">
+    <h3>Estimated saving by caching this model</h3><span class="tag">Last 30 days</span>
+    <div class="row first"><span class="k">Warehouse queries a month today</span><span class="v" data-o="q"></span></div>
+    <div class="row"><span class="k">Answered from the cache instead<small>assumes <input type="text" data-k="h" style="width:56px;padding:1px 6px">% served from cache</small></span><span class="v good" data-o="minus"></span></div>
+    <div class="row"><span class="k">Still on the warehouse<small>data outside the cache window</small></span><span class="v" data-o="after"></span></div>
+    <div class="row"><span class="k">Warehouse cost per query<small>your rate</small></span><span class="v">$<input type="text" data-k="r" style="width:72px"></span></div>
+    <div class="row total"><span class="k" style="color:var(--ink)">Estimated saving a year</span><span class="v good" data-o="save"></span></div>
+    <div class="row"><span class="k">Cost to you</span><span class="v">$0, included in your plan</span></div>
+    <p class="foot"><span data-o="hours"></span> · <a class="lnk" data-reset>Reset to your data</a></p>
+  </div>
+  <div class="why"><h2>E · The receipt, as a calculator</h2><p>The ledger from the first page with the two assumptions editable in place: the hit rate under the subtraction line, the rate under the cost line. The data lines stay read-only.</p><p>Start, subtract, remainder, total, cost. The maths is visible because it is the layout.</p></div>
+</section>
+
+<section class="opt">
+  <div class="box" data-opt="f">
+    <h3>Estimated saving by caching this model</h3><span class="tag">Last 30 days</span>
+    <div class="sec">How much of this model's traffic repeats?</div>
+    <div class="chips"><button data-preset="60">Conservative · 60%</button><button data-preset="70">Typical · 70%</button><button data-preset="80" class="on">Best case · 80%</button></div>
+    <div class="res" style="margin-top:14px">
+      <p class="big good" data-o="save1"></p><div class="k">a year in warehouse cost, at $<input type="text" data-k="r" style="width:64px;padding:1px 6px"> a query</div>
+    </div>
+    <div class="row first" style="margin-top:10px"><span class="k">Warehouse queries a month today</span><span class="v" data-o="q"></span></div>
+    <div class="row"><span class="k">After caching</span><span class="v" data-o="after"></span></div>
+    <p class="foot"><span data-o="hours"></span></p>
+  </div>
+  <div class="why"><h2>F · Three presets</h2><p>The one assumption that matters most becomes a choice of three, with a word for each. Nobody types a percentage; they pick how optimistic to be.</p><p>Cost per query stays a small field in the result line.</p></div>
+</section>
+
+<section class="opt">
+  <div class="box" data-opt="g">
+    <h3>Estimated saving by caching this model</h3><span class="tag">Last 30 days</span>
+    <div class="cols">
+      <div>
+        <div class="sec">Today</div>
+        <div class="row first"><span class="k">Warehouse queries</span><span class="v" data-o="q"></span></div>
+        <div class="row"><span class="k">Warehouse cost a year</span><span class="v" data-o="costNow"></span></div>
+      </div>
+      <div>
+        <div class="sec">With caching</div>
+        <div class="row first"><span class="k">Warehouse queries</span><span class="v" data-o="after"></span></div>
+        <div class="row"><span class="k">Warehouse cost a year</span><span class="v" data-o="costAfter"></span></div>
+      </div>
+    </div>
+    <div class="res"><div class="row first"><span class="k">You save</span><span class="v good" data-o="save1" style="font-weight:600;font-size:20px"></span></div></div>
+    <div class="row" style="margin-top:10px;border-top:0"><span class="k">Served from cache</span><span class="v"><input type="range" min="0" max="100" data-k="h"> <span data-o="h" style="display:inline-block;min-width:34px"></span>%</span></div>
+    <div class="row"><span class="k">Cost per query</span><span class="v">$<input type="text" data-k="r" style="width:72px"></span></div>
+    <p class="foot"><span data-o="hours"></span></p>
+  </div>
+  <div class="why"><h2>G · Today beside with caching</h2><p>Two columns of the same two lines, queries and cost a year, so the comparison is the structure. The saving is the difference, stated once.</p><p>The two assumptions sit under the result as controls.</p></div>
+</section>
+
+<section class="opt">
+  <div class="box" data-opt="h">
+    <h3>Estimated saving by caching this model</h3><span class="tag">Projected from the last 30 days</span>
+    <div class="res" style="margin:6px 0 10px"><p class="big good" data-o="save1"></p><div class="k">saved in the first year · <span data-o="after"></span> warehouse queries a month instead of <span data-o="q"></span></div></div>
+    <svg viewBox="0 0 560 150" class="chart" aria-label="Cumulative saving by month">
+      <g data-bars></g>
+      <g data-labels font-size="11" fill="currentColor" opacity=".55"></g>
+    </svg>
+    <div class="row first" style="margin-top:8px"><span class="k">Served from cache</span><span class="v"><input type="range" min="0" max="100" data-k="h"> <span data-o="h" style="display:inline-block;min-width:34px"></span>%</span></div>
+    <div class="row"><span class="k">Cost per query</span><span class="v">$<input type="text" data-k="r" style="width:72px"></span></div>
+    <p class="foot"><span data-o="hours"></span></p>
+  </div>
+  <div class="why"><h2>H · The saving as it accrues</h2><p>Twelve bars, one a month, cumulative. Moving the slider changes the slope. The picture says "this keeps paying" without a sentence.</p><p>Same two knobs under it.</p></div>
+</section>
+
+<p class="note">The range shown in the prototype ($34k to $46k) is 60 to 80% served from cache. Here the hit rate is an input, so A, B and D show the range as low = 75% of the figure at the chosen rate; C shows one figure.</p>
+
+<script>
+const D = { q: 228790, s: 4.2, h: 80, r: 0.05, free: 1000 };
+const fmt = n => Math.round(n).toLocaleString('en-US');
+const usd = n => '$' + (n >= 1e6 ? (n/1e6).toFixed(1)+'M' : n >= 10000 ? Math.round(n/1000)+'k' : n >= 1000 ? (n/1000).toFixed(1)+'k' : Math.round(n));
+const calc = v => { const hit = Math.min(100, Math.max(0, v.h))/100; const save = v.q*365/30*hit*v.r; const wh = Math.round(v.q*v.s/3600);
+  return { after: Math.round(v.q*(1-hit)/10)*10, save, wh, hours: wh }; };
+document.querySelectorAll('[data-opt]').forEach(box => {
+  const v = { ...D };
+  const inputs = box.querySelectorAll('[data-k]');
+  const paint = () => {
+    const o = calc(v);
+    inputs.forEach(i => { const k = i.dataset.k; if (document.activeElement !== i) i.value = k === 'q' ? fmt(v.q) : String(v[k]); });
+    box.querySelectorAll('[data-o]').forEach(el => { const k = el.dataset.o;
+      el.textContent = k === 'after' ? '~' + fmt(o.after) : k === 'save' ? usd(o.save*0.75) + ' to ' + usd(o.save) : k === 'save1' ? '~' + usd(o.save)
+        : k === 'q' ? fmt(v.q) : k === 'h' ? v.h + (box.dataset.opt === 'd' ? '%' : '') : k === 'r' ? '$' + v.r.toFixed(2) : k === 's' ? v.s + ' s' : k === 'wh' ? fmt(o.wh) + ' h a month'
+        : k === 'hours' ? 'Cost to cache: $0. About ' + fmt(o.hours) + ' of the ' + fmt(v.free) + ' compute hours included in your plan.' : k === 'hoursShort' ? '· ' + fmt(o.hours) + ' of ' + fmt(v.free) + ' free hours'
+        : k === 'minus' ? '−' + fmt(v.q - o.after) : k === 'costNow' ? usd(v.q*365/30*v.r) : k === 'costAfter' ? usd(o.after*365/30*v.r) : ''; });
+    box.querySelectorAll('[data-preset]').forEach(b => b.classList.toggle('on', Number(b.dataset.preset) === v.h));
+    const bars = box.querySelector('[data-bars]');
+    if (bars) { const per = o.save/12, max = Math.max(1, o.save); const months = ['J','F','M','A','M','J','J','A','S','O','N','D'];
+      bars.innerHTML = months.map((m, i) => { const h = (per*(i+1))/max*110; return `<rect x="${20 + i*45}" y="${120-h}" width="30" height="${h}" rx="3"/>`; }).join('');
+      box.querySelector('[data-labels]').innerHTML = months.map((m, i) => `<text x="${35 + i*45}" y="138" text-anchor="middle">${m}</text>`).join('') + `<text x="555" y="14" text-anchor="end">${usd(o.save)}</text>`; }
+  };
+  box.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => { v.h = Number(b.dataset.preset); paint(); }));
+  inputs.forEach(i => i.addEventListener('input', () => { const n = Number(String(i.value).replace(/[^0-9.]/g, '')); if (Number.isFinite(n)) v[i.dataset.k] = n; paint(); }));
+  box.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.step; v[k] = Math.max(0, Math.round((v[k] + Number(b.dataset.d))*100)/100); if (k==='h') v.h = Math.min(100, v.h); paint(); }));
+  box.querySelectorAll('[data-reset]').forEach(b => b.addEventListener('click', () => { Object.assign(v, D); paint(); }));
+  paint();
+});
+</script>
+</main></body></html>

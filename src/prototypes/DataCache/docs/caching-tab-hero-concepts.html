@@ -1,0 +1,68 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hero strip concepts</title>
+<style>
+:root{color-scheme:dark;--ink:#e6e8ec;--muted:#a8b0bc;--faint:#7c8696;--line:#2c3441;--bg:#18191b;--card:#1f2024}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+main{max-width:1180px;margin:0 auto;padding:40px 24px 80px}
+h1{font-size:26px;margin:0 0 6px}.sub{color:var(--muted);margin:0 0 28px;max-width:800px}
+.opt{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:26px 28px 20px;margin:0 0 22px}
+.stage{display:flex;flex-direction:column;align-items:center;gap:18px}
+.stage svg{width:560px;max-width:100%;height:150px;overflow:visible}
+.stage h3{font-size:22px;margin:0;font-weight:600;text-align:center}
+.stage p{margin:0;color:var(--muted);text-align:center}
+.why{color:var(--muted);font-size:13px;margin:14px 0 0;max-width:760px}
+.tag{display:inline-block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);margin:0 0 10px}
+.note{font-size:12.5px;color:var(--faint);margin-top:30px;max-width:800px}
+/* shared: a particle crosses 560px; "caught" ones end in the zone at x≈280 */
+@keyframes caught{0%{transform:translateX(0);opacity:0}6%{opacity:.9}48%{transform:translateX(268px);opacity:.9}56%{transform:translateX(284px);opacity:0;fill:#8fb3ff}100%{transform:translateX(284px);opacity:0}}
+@keyframes pass{0%{transform:translateX(0);opacity:0}6%{opacity:.9}48%{transform:translateX(268px)}54%{fill:#5b6473;opacity:.7}96%{transform:translateX(560px);opacity:.7}100%{transform:translateX(560px);opacity:0}}
+.p{animation-iteration-count:infinite;animation-timing-function:linear}
+.caught{animation-name:caught}.pass{animation-name:pass}
+@keyframes zone{0%,100%{opacity:.5}50%{opacity:.9}}
+.zone{animation:zone 4s ease-in-out infinite}
+/* B · streaks */
+@keyframes sCaught{0%{transform:translateX(-60px);opacity:0}8%{opacity:1}46%{transform:translateX(230px);opacity:1}54%{transform:translateX(262px);opacity:0}100%{transform:translateX(262px);opacity:0}}
+@keyframes sPass{0%{transform:translateX(-60px);opacity:0}8%{opacity:1}46%{transform:translateX(230px)}52%{opacity:.45}96%{transform:translateX(560px);opacity:.45}100%{transform:translateX(560px);opacity:0}}
+.sCaught{animation-name:sCaught}.sPass{animation-name:sPass}
+/* C · wave → flat: drawn once, the dash flows */
+@keyframes dash{to{stroke-dashoffset:-60}}
+.flow{stroke-dasharray:14 10;animation:dash 1.6s linear infinite}
+/* D · bars: height is static; a sweep of light crosses */
+@keyframes sweep{0%{transform:translateX(-80px);opacity:0}10%{opacity:.6}90%{opacity:.6}100%{transform:translateX(600px);opacity:0}}
+.sweep{animation:sweep 3.6s linear infinite}
+</style></head><body><main>
+<h1>Hero strip: the stream thins at the cache</h1>
+<p class="sub">Five wide, abstract versions of your concept, each shown with the title and plan line under it as it would sit on the Caching tab. No warehouse icon, no labels. Queries come in from the left, a brand-blue zone in the middle takes most of them, a thinner stream carries on to the right.</p>
+<div id="g"></div>
+<p class="note">All of them are built from the same two motions, so the one you pick ports to the prototype as one inline SVG plus a few CSS keyframes. Reduced motion would freeze each on its "after the zone" frame, which still reads as thinning.</p>
+<script>
+const ZONE = (w = 90) => `<defs><linearGradient id="zg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2770ef" stop-opacity="0"/><stop offset=".5" stop-color="#2770ef" stop-opacity=".55"/><stop offset="1" stop-color="#2770ef" stop-opacity="0"/></linearGradient></defs><rect class="zone" x="${280 - w/2}" y="6" width="${w}" height="138" fill="url(#zg)"/>`;
+const lanes = (n, y0, dy) => Array.from({length:n}, (_, i) => y0 + i * dy);
+// 10 particles per lane cycle, 1 in 5 passes
+const particles = (laneYs, perLane, dur, r = 3, mkClass = (k) => k) => laneYs.flatMap((y, li) => Array.from({length: perLane}, (_, j) => {
+  const idx = li * perLane + j; const k = idx % 5 === 2 ? 'pass' : 'caught'; const delay = ((idx * 0.53) % dur).toFixed(2);
+  return `<circle class="p ${mkClass(k)}" cx="0" cy="${y}" r="${r}" fill="#c9d7f5" style="animation-duration:${dur}s;animation-delay:-${delay}s"/>`; }).join('');
+const streaks = (laneYs, perLane, dur) => laneYs.flatMap((y, li) => Array.from({length: perLane}, (_, j) => {
+  const idx = li * perLane + j; const k = idx % 5 === 2 ? 'sPass' : 'sCaught'; const delay = ((idx * 0.61) % dur).toFixed(2); const len = 28 + (idx % 3) * 14;
+  return `<line class="p ${k}" x1="0" y1="${y}" x2="${len}" y2="${y}" stroke="${k === 'sPass' ? '#9aa3b2' : '#c9d7f5'}" stroke-width="2.5" stroke-linecap="round" style="animation-duration:${dur}s;animation-delay:-${delay}s"/>`; }).join('');
+const OPTS = [
+  ['A · Particles in lanes', `${ZONE()}${particles(lanes(7, 22, 18), 4, 4.2)}`,
+   'Seven lanes of particles drift right. In the zone four of five light up and vanish; the fifth turns grey and keeps going. Dense on the left, sparse on the right. The plainest statement of the idea.'],
+  ['B · Light streaks', `${ZONE(110)}${streaks(lanes(6, 26, 20), 3, 3.8)}`,
+   'Comet-like streaks instead of dots, so the strip has speed. Most end in the zone with a soft burst; the survivors continue dimmer and shorter. More energy, same message.'],
+  ['C · Wave to flat line', `${ZONE()}
+    <path class="flow" d="M0 110 C 30 40, 50 150, 80 70 S 130 130, 160 60 S 210 140, 240 80 S 262 100, 280 90 S 330 96, 380 92 S 470 90, 560 91" stroke="#c9d7f5" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path d="M0 110 C 30 40, 50 150, 80 70 S 130 130, 160 60 S 210 140, 240 80 S 262 100, 280 90 L 280 140 L 0 140 Z" fill="#c9d7f5" opacity=".06"/>
+    <path d="M280 90 S 330 96, 380 92 S 470 90, 560 91 L 560 140 L 280 140 Z" fill="#2770ef" opacity=".14"/>`,
+   'Warehouse load as a line: spiky and tall before the zone, calm and low after it. The dash runs along the line so it feels like flow. Reads as cost settling rather than queries being counted.'],
+  ['D · Bars that shrink', `${ZONE()}
+    ${Array.from({length: 26}, (_, i) => { const x = 8 + i * 21; const before = i < 13; const h = before ? 50 + ((i * 37) % 60) : 14 + ((i * 29) % 12); const y = 140 - h; return `<rect x="${x}" y="${y}" width="12" height="${h}" rx="4" fill="${before ? '#9aa3b2' : '#2770ef'}" opacity="${before ? .75 : .95}"/>`; }).join('')}
+    <rect class="sweep" x="0" y="0" width="60" height="150" fill="url(#zg)"/>`,
+   'A row of bars, tall and grey before the zone, short and blue after it. A band of light sweeps across left to right so the before-and-after is read in order. Closest to a chart, still abstract.'],
+  ['E · Many threads to one', `${ZONE(120)}
+    ${Array.from({length: 9}, (_, i) => { const y = 18 + i * 14; return `<path class="flow" d="M0 ${y} C 180 ${y}, 220 ${75 + (i - 4) * 2}, 280 ${75 + (i - 4) * 1.2} S 420 75, 560 75" stroke="${i % 5 === 2 ? '#9aa3b2' : '#c9d7f5'}" stroke-opacity="${i % 5 === 2 ? .8 : .35}" stroke-width="${i % 5 === 2 ? 2.5 : 1.5}" fill="none" stroke-linecap="round" style="animation-delay:-${(i * .2).toFixed(1)}s"/>`; }).join('')}
+    <path class="flow" d="M280 75 S 420 75, 560 75" stroke="#2770ef" stroke-width="4" fill="none" stroke-linecap="round"/>`,
+   'Nine threads come in, converge in the zone, and leave as one thin line. The many questions and the one answer. The most graphic; it would also work as a static mark.'],
+];
+document.getElementById('g').innerHTML = OPTS.map(([t, svg, why]) => `<section class="opt"><span class="tag">${t}</span><div class="stage"><svg viewBox="0 0 560 150" fill="none">${svg}</svg><h3>Cache your model to reduce query costs</h3><p>Your ThoughtSpot plan includes 1,000 compute hours and 500 GB storage.</p></div><p class="why">${why}</p></section>`).join('');
+</script>
+</main></body></html>

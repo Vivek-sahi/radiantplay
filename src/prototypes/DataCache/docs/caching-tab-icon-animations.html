@@ -1,0 +1,78 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cache mark animations</title>
+<style>
+:root{color-scheme:dark;--ink:#e6e8ec;--muted:#a8b0bc;--faint:#7c8696;--line:#2c3441;--bg:#18191b;--card:#1f2024}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+main{max-width:1180px;margin:0 auto;padding:40px 24px 80px}
+h1{font-size:26px;margin:0 0 6px}.sub{color:var(--muted);margin:0 0 28px;max-width:800px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:20px}
+.opt{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px 22px 18px}
+.stage{height:230px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+.stage svg{width:150px;height:150px;overflow:visible}
+.stage h3{font-size:16px;margin:0;font-weight:600;text-align:center}
+.why{color:var(--muted);font-size:13px;margin:10px 0 0;min-height:40px}
+.tag{display:inline-block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);margin:0 0 6px}
+.note{font-size:12.5px;color:var(--faint);margin-top:36px;max-width:800px}
+/* shared pieces */
+.glow{transform-origin:70px 66px}
+/* A · breathe */
+@keyframes breathe{0%,100%{opacity:.35;transform:scale(1)}50%{opacity:.8;transform:scale(1.08)}}
+.a .glow{animation:breathe 3s ease-in-out infinite}
+/* B · strike: the bolt charges and flashes */
+@keyframes strike{0%,70%{opacity:.55;filter:drop-shadow(0 0 0 rgba(255,255,255,0))}78%{opacity:1;filter:drop-shadow(0 0 10px rgba(255,255,255,.9))}84%{opacity:.7}88%{opacity:1;filter:drop-shadow(0 0 14px rgba(255,255,255,.9))}100%{opacity:.55;filter:drop-shadow(0 0 0 rgba(255,255,255,0))}}
+@keyframes flash{0%,70%,100%{opacity:.3}80%{opacity:.9}}
+.b .bolt{animation:strike 3.6s ease-in-out infinite}.b .glow{animation:flash 3.6s ease-in-out infinite}
+/* C · fill: the discs light up bottom to top, then settle */
+@keyframes fill1{0%,10%{fill:#1f2d4d}25%,100%{fill:#2a3b63}}
+@keyframes fill2{0%,25%{fill:#1f2d4d}40%,100%{fill:#2a3b63}}
+@keyframes fill3{0%,40%{fill:#1f2d4d}55%,100%{fill:#3b57a0}}
+@keyframes boltin{0%,50%{opacity:0;transform:translateY(-6px)}62%,100%{opacity:1;transform:translateY(0)}}
+.c .d1{animation:fill1 4s ease-in-out infinite}.c .d2{animation:fill2 4s ease-in-out infinite}.c .d3{animation:fill3 4s ease-in-out infinite}.c .bolt{animation:boltin 4s ease-out infinite}
+.c .glow{animation:breathe 4s ease-in-out infinite}
+/* D · queries arrive: dots fly in from the sides and vanish into the stack */
+@keyframes fly1{0%{transform:translate(-56px,-34px);opacity:0}15%{opacity:1}60%{transform:translate(0,0);opacity:1}70%,100%{transform:translate(0,0);opacity:0}}
+@keyframes fly2{0%{transform:translate(58px,-40px);opacity:0}15%{opacity:1}60%{transform:translate(0,0);opacity:1}70%,100%{transform:translate(0,0);opacity:0}}
+@keyframes fly3{0%{transform:translate(-50px,30px);opacity:0}15%{opacity:1}60%{transform:translate(0,0);opacity:1}70%,100%{transform:translate(0,0);opacity:0}}
+@keyframes fly4{0%{transform:translate(54px,34px);opacity:0}15%{opacity:1}60%{transform:translate(0,0);opacity:1}70%,100%{transform:translate(0,0);opacity:0}}
+.d .q{transform-origin:70px 66px;animation-duration:2.8s;animation-timing-function:ease-in;animation-iteration-count:infinite}
+.d .q1{animation-name:fly1}.d .q2{animation-name:fly2;animation-delay:.7s}.d .q3{animation-name:fly3;animation-delay:1.4s}.d .q4{animation-name:fly4;animation-delay:2.1s}
+.d .glow{animation:breathe 2.8s ease-in-out infinite}
+/* E · ring: a thin ring sweeps around the stack, like a refresh completing */
+@keyframes sweep{0%{stroke-dashoffset:300;opacity:0}10%{opacity:1}80%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+.e .ring{stroke-dasharray:300;animation:sweep 3.4s ease-in-out infinite}.e .glow{animation:breathe 3.4s ease-in-out infinite}
+/* F · float + breathe: the whole mark hovers */
+@keyframes hover{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.f .mark{animation:hover 3.6s ease-in-out infinite}.f .glow{animation:breathe 3.6s ease-in-out infinite}
+</style></head><body><main>
+<h1>The cache mark, six animations</h1>
+<p class="sub">Option 1 from the icon set, the database with the bolt, in brand blue. Same drawing every time; only the motion changes. All are slow and loop, so they read as alive rather than busy. Each would stop for people who ask for reduced motion.</p>
+<div class="grid" id="g"></div>
+<p class="note">For the prototype the mark would be one inline SVG with the animation in a CSS module, honouring prefers-reduced-motion. It can replace the Figma illustration on the Caching tab, and the same mark at a small size can stand in for the cached indicator in Data objects, so the two share a symbol.</p>
+<script>
+const mark = (cls, extra = '', boltFill = '#fff') => `
+<svg class="${cls}" viewBox="0 0 140 140" fill="none">
+  <defs>
+    <radialGradient id="g-${cls}" cx="50%" cy="45%" r="55%"><stop offset="0" stop-color="#2770ef" stop-opacity=".6"/><stop offset="1" stop-color="#2770ef" stop-opacity="0"/></radialGradient>
+    <linearGradient id="t-${cls}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fb3ff"/><stop offset="1" stop-color="#2770ef"/></linearGradient>
+  </defs>
+  <circle class="glow" cx="70" cy="66" r="58" fill="url(#g-${cls})"/>
+  ${extra}
+  <g class="mark">
+    <ellipse class="d3" cx="70" cy="44" rx="34" ry="11" fill="url(#t-${cls})"/>
+    <path class="d2" d="M36 44v22c0 6 15 11 34 11s34-5 34-11V44c0 6-15 11-34 11S36 50 36 44z" fill="#2a3b63"/>
+    <path class="d1" d="M36 66v22c0 6 15 11 34 11s34-5 34-11V66c0 6-15 11-34 11S36 72 36 66z" fill="#1f2d4d"/>
+    <path class="bolt" d="M76 56 60 84h12l-4 20 18-30H74l2-18z" fill="${boltFill}"/>
+  </g>
+</svg>`;
+const dots = `<g><circle class="q q1" cx="70" cy="66" r="4" fill="#8fb3ff"/><circle class="q q2" cx="70" cy="66" r="3.5" fill="#8fb3ff"/><circle class="q q3" cx="70" cy="66" r="3" fill="#8fb3ff"/><circle class="q q4" cx="70" cy="66" r="4" fill="#8fb3ff"/></g>`;
+const ring = `<circle class="ring" cx="70" cy="66" r="48" stroke="#8fb3ff" stroke-width="2" fill="none" stroke-linecap="round" transform="rotate(-90 70 66)"/>`;
+const OPTS = [
+  ['A · Breathe', 'a', '', 'The glow behind the mark swells and fades on a three-second loop. Nothing else moves. The one from the icon page.'],
+  ['B · Strike', 'b', '', 'The bolt sits dim, then flashes twice, like a strike, every few seconds. The glow flashes with it. Says "fast" in a way the still drawing cannot.'],
+  ['C · Fill', 'c', '', 'The discs light up bottom to top as if the cache is filling, then the bolt drops in. A tiny story: load, then speed. Loops every four seconds.'],
+  ['D · Queries arrive', 'd', dots, 'Small dots fly in from the corners and vanish into the stack, one after another. Repeat questions being absorbed by the cache. The most literal.'],
+  ['E · Refresh ring', 'e', ring, 'A thin ring sweeps round the mark and completes, like a refresh finishing on schedule. Calm, and it hints at the schedule you set.'],
+  ['F · Hover', 'f', '', 'The whole mark floats up and down a few pixels while the glow breathes. The softest motion; reads as "alive" without meaning anything specific.'],
+];
+document.getElementById('g').innerHTML = OPTS.map(([t, cls, extra, why]) => `<div class="opt"><span class="tag">${t}</span><div class="stage">${mark(cls, extra)}<h3>Cache your model to reduce query costs</h3></div><p class="why">${why}</p></div>`).join('');
+</script>
+</main></body></html>

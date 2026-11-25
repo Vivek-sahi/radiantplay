@@ -1,0 +1,91 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Filter concepts</title>
+<style>
+:root{color-scheme:dark;--ink:#e6e8ec;--muted:#a8b0bc;--faint:#7c8696;--line:#2c3441;--bg:#18191b;--card:#1f2024}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+main{max-width:1180px;margin:0 auto;padding:40px 24px 80px}
+h1{font-size:26px;margin:0 0 6px}.sub{color:var(--muted);margin:0 0 28px;max-width:800px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:20px}
+.opt{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px 22px 18px}
+.stage{height:250px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+.stage svg{width:240px;height:150px;overflow:visible}
+.stage h3{font-size:16px;margin:0;font-weight:600;text-align:center}
+.why{color:var(--muted);font-size:13px;margin:10px 0 0;min-height:40px}
+.tag{display:inline-block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);margin:0 0 6px}
+.note{font-size:12.5px;color:var(--faint);margin-top:36px;max-width:800px}
+.lbl{font-size:9px;fill:#7c8696}
+/* A · the layer: dots travel left→right; most stop at the cache layer and glow out, a few pass on to the warehouse */
+@keyframes aCaught{0%{transform:translateX(0);opacity:0}8%{opacity:1}55%{transform:translateX(96px);opacity:1}62%{transform:translateX(100px);opacity:0;fill:#8fb3ff}100%{transform:translateX(100px);opacity:0}}
+@keyframes aPass{0%{transform:translateX(0);opacity:0}8%{opacity:1}55%{transform:translateX(96px)}60%{fill:#7c8696}92%{transform:translateX(196px);opacity:1}100%{transform:translateX(200px);opacity:0}}
+.a .dot{animation-duration:3.2s;animation-iteration-count:infinite;animation-timing-function:linear}
+.a .caught{animation-name:aCaught}.a .pass{animation-name:aPass}
+@keyframes aPulse{0%,100%{opacity:.5}50%{opacity:1}}
+.a .layer{animation:aPulse 3.2s ease-in-out infinite}
+/* B · the funnel: dots fall from the top into a funnel; only a trickle comes out the bottom */
+@keyframes bCaught{0%{transform:translateY(0);opacity:0}10%{opacity:1}60%{transform:translateY(64px);opacity:1}68%{transform:translateY(68px);opacity:0}100%{transform:translateY(68px);opacity:0}}
+@keyframes bPass{0%{transform:translateY(0) translateX(0);opacity:0}10%{opacity:1}60%{transform:translateY(64px) translateX(var(--dx));opacity:1}95%{transform:translateY(124px) translateX(var(--dx));opacity:1}100%{transform:translateY(128px) translateX(var(--dx));opacity:0}}
+.b .dot{animation-duration:3s;animation-iteration-count:infinite;animation-timing-function:linear}
+.b .caught{animation-name:bCaught}.b .pass{animation-name:bPass}
+/* C · the split: a stream hits the cache; a thick bright branch curves back, a thin grey line continues */
+@keyframes dash{to{stroke-dashoffset:-48}}
+.c .flow{stroke-dasharray:8 8;animation:dash 1.2s linear infinite}
+.c .flowSlow{stroke-dasharray:4 20;animation:dash 2.4s linear infinite}
+/* D · the shield: dots fly at the warehouse; the shield in front absorbs them with a ripple; a few slip past the edges */
+@keyframes dCaught{0%{transform:translateX(0);opacity:0}8%{opacity:1}52%{transform:translateX(118px);opacity:1}58%{transform:translateX(122px);opacity:0}100%{opacity:0}}
+@keyframes dPass{0%{transform:translateX(0);opacity:0}8%{opacity:1}92%{transform:translateX(204px);opacity:1}100%{transform:translateX(208px);opacity:0}}
+@keyframes ripple{0%,40%{r:0;opacity:0}52%{r:3;opacity:.9}70%{r:14;opacity:0}100%{r:14;opacity:0}}
+.d .dot{animation-duration:3.4s;animation-iteration-count:infinite;animation-timing-function:linear}
+.d .caught{animation-name:dCaught}.d .pass{animation-name:dPass}.d .rip{animation:ripple 3.4s linear infinite}
+/* E · the meter: same as A, with a bar on the warehouse that fills only a fifth */
+@keyframes fillBar{0%,55%{height:0}75%,100%{height:var(--h)}}
+.e .dot{animation-duration:3.2s;animation-iteration-count:infinite;animation-timing-function:linear}
+.e .caught{animation-name:aCaught}.e .pass{animation-name:aPass}
+</style></head><body><main>
+<h1>Queries filtered on the way to the warehouse</h1>
+<p class="sub">Your concept: queries stream towards the warehouse, DataCache sits in the way and absorbs most of them, a thin remainder gets through. Five ways to draw that motion at the empty-state size. Roughly four of every five dots are caught in each.</p>
+<div class="grid" id="g"></div>
+<p class="note">Reads best at 240 wide, so on the Caching tab it would sit above the title as a short wide strip rather than a square icon. The same strip at half size could head the Data Cache banner. Any of these honours reduced-motion by freezing on the "most caught" frame.</p>
+<script>
+const WH = (x, y, w = 36, h = 40) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="7" fill="#2a3240" stroke="#3a4350"/><path d="M${x+8} ${y+11}h${w-16}M${x+8} ${y+20}h${w-16}M${x+8} ${y+29}h${w-24}" stroke="#7c8696" stroke-width="2.2" stroke-linecap="round"/>`;
+const CACHE = (x, y) => `<g><ellipse cx="${x}" cy="${y-14}" rx="18" ry="6" fill="#8fb3ff"/><path d="M${x-18} ${y-14}v12c0 3.3 8 6 18 6s18-2.7 18-6v-12c0 3.3-8 6-18 6s-18-2.7-18-6z" fill="#2770ef"/><path d="M${x-18} ${y-2}v12c0 3.3 8 6 18 6s18-2.7 18-6V-2c0 3.3-8 6-18 6s-18-2.7-18-6z" fill="#1d4ed8"/><path d="M${x+3} ${y-10}l-8 14h6l-2 10 9-15h-6l1-9z" fill="#fff"/></g>`;
+const dots = (n, cls, fn) => Array.from({length:n}, (_, i) => fn(i, i % 5 === 4 ? 'pass' : 'caught', (i * 0.37) % 3.2)).join('');
+const OPTS = [
+  ['A · The layer', 'a', `
+    <text class="lbl" x="18" y="22">Queries</text>${CACHE(118, 84)}<text class="lbl" x="118" y="128" text-anchor="middle">DataCache</text>
+    ${WH(206, 56)}<text class="lbl" x="224" y="112" text-anchor="middle">Warehouse</text>
+    <rect class="layer" x="98" y="40" width="40" height="80" rx="20" fill="#2770ef" opacity=".12"/>
+    ${dots(10, 'a', (i, k, d) => `<circle class="dot ${k}" cx="${18}" cy="${50 + (i % 5) * 12}" r="3" fill="#c9d7f5" style="animation-delay:${d}s"/>`)}`,
+    'Queries travel left to right. Most stop at the DataCache layer and light out; one in five turns grey and carries on to the warehouse. The reduction is the thing you watch.'],
+  ['B · The funnel', 'b', `
+    <path d="M60 30 H180 L132 96 H108 Z" fill="#2770ef" opacity=".14" stroke="#2770ef" stroke-opacity=".5"/>
+    <path d="M110 60 l6-10 h-4 l2-8 -7 11 h4 z" fill="#fff" transform="translate(12 10)"/>
+    <text class="lbl" x="120" y="24" text-anchor="middle">Queries</text><text class="lbl" x="200" y="70">DataCache</text>
+    ${WH(102, 112, 36, 30)}<text class="lbl" x="120" y="150" text-anchor="middle">Warehouse</text>
+    ${dots(10, 'b', (i, k, d) => `<circle class="dot ${k}" cx="${72 + (i % 5) * 24}" cy="30" r="3" fill="#c9d7f5" style="animation-delay:${d}s;--dx:${(120 - (72 + (i % 5) * 24)) * 0.9}px"/>`)}`,
+    'Queries fall into a funnel that is the cache. Inside it most of them vanish; only a trickle drops out of the spout into the warehouse below. Vertical, so it stacks under a title well.'],
+  ['C · The split', 'c', `
+    <text class="lbl" x="14" y="66">Queries</text>
+    <path class="flow" d="M14 80 H96" stroke="#c9d7f5" stroke-width="4" stroke-linecap="round" fill="none"/>
+    ${CACHE(118, 84)}<text class="lbl" x="118" y="128" text-anchor="middle">DataCache</text>
+    <path class="flow" d="M126 66 C 150 40, 180 36, 206 44" stroke="#8fb3ff" stroke-width="4" stroke-linecap="round" fill="none"/>
+    <text class="lbl" x="214" y="36">Answered</text>
+    <path class="flowSlow" d="M138 86 H204" stroke="#7c8696" stroke-width="2" stroke-linecap="round" fill="none"/>
+    ${WH(206, 66, 34, 36)}<text class="lbl" x="223" y="118" text-anchor="middle">Warehouse</text>`,
+    'One thick stream enters the cache and splits: a bright branch curves away as answers, a thin grey line continues to the warehouse. Line weight carries the proportion; no counting needed.'],
+  ['D · The shield', 'd', `
+    <text class="lbl" x="14" y="38">Queries</text>
+    ${WH(206, 56)}<text class="lbl" x="224" y="112" text-anchor="middle">Warehouse</text>
+    <path d="M150 40 C 170 44, 170 108, 150 112 C 130 108, 130 44, 150 40 Z" fill="#2770ef" opacity=".25" stroke="#71a1f4" stroke-width="1.5"/>
+    <path d="M153 60 l-8 14h6l-2 10 9-15h-6l1-9z" fill="#fff"/><text class="lbl" x="150" y="128" text-anchor="middle">DataCache</text>
+    ${dots(10, 'd', (i, k, d) => `<circle class="dot ${k}" cx="18" cy="${52 + (i % 5) * 12}" r="3" fill="#c9d7f5" style="animation-delay:${d}s"/>`)}
+    ${Array.from({length:5}, (_, i) => `<circle class="rip" cx="140" cy="${52 + i * 12}" r="0" fill="none" stroke="#8fb3ff" stroke-width="1.5" style="animation-delay:${(i * 0.37) % 3.2}s"/>`).join('')}`,
+    'The cache is a shield in front of the warehouse. Queries that hit it are absorbed with a small ripple; the few that get through are the ones the cache cannot answer. Protective rather than mechanical.'],
+  ['E · The meter', 'e', `
+    <text class="lbl" x="18" y="22">Queries</text>${CACHE(118, 84)}<text class="lbl" x="118" y="128" text-anchor="middle">DataCache</text>
+    ${WH(206, 56)}<text class="lbl" x="224" y="112" text-anchor="middle">Warehouse</text>
+    <rect x="214" y="48" width="20" height="4" rx="2" fill="#5fd38a"/><text class="lbl" x="224" y="40" text-anchor="middle" fill="#5fd38a">−80%</text>
+    ${dots(10, 'e', (i, k, d) => `<circle class="dot ${k}" cx="${18}" cy="${50 + (i % 5) * 12}" r="3" fill="#c9d7f5" style="animation-delay:${d}s"/>`)}`,
+    'The layer again, with the number stated: a small green "−80%" over the warehouse. For when the picture should not have to be interpreted.'],
+];
+document.getElementById('g').innerHTML = OPTS.map(([t, cls, svg, why]) => `<div class="opt"><span class="tag">${t}</span><div class="stage"><svg class="${cls}" viewBox="0 0 250 150" fill="none">${svg}</svg><h3>Cache your model to reduce query costs</h3></div><p class="why">${why}</p></div>`).join('');
+</script>
+</main></body></html>

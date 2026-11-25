@@ -1,0 +1,161 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Caching tab set 3</title>
+<style>
+:root{--ink:#1d232f;--muted:#5d6675;--faint:#8b94a3;--line:#e3e7ec;--bg:#fff;--card:#fff;--sunken:#f6f8fa;--brand:#2770ef;--good:#1e8e5a;--field:#fff;--fieldb:#c9d0da;--wh:#9aa3b2}
+@media (prefers-color-scheme:dark){:root{--ink:#e6e8ec;--muted:#a8b0bc;--faint:#7c8696;--line:#2c3441;--bg:#18191b;--card:#1f2024;--sunken:#232529;--brand:#7ea6ff;--good:#5fd38a;--field:#18191b;--fieldb:#3a4350;--wh:#5b6473}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+main{max-width:1100px;margin:0 auto;padding:40px 24px 80px}
+h1{font-size:26px;margin:0 0 6px}.sub{color:var(--muted);margin:0 0 8px;max-width:760px}
+h2.group{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin:40px 0 0}
+.opt{display:grid;grid-template-columns:minmax(0,600px) 1fr;gap:28px;align-items:start;margin:0 0 44px;padding-top:28px;border-top:1px solid var(--line)}
+.opt h2{font-size:17px;margin:0 0 6px}.why{color:var(--muted);font-size:14px}.why p{margin:0 0 8px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px 22px}
+.box h3{font-size:16px;margin:0 0 2px}.tag{display:inline-block;font-size:12px;color:var(--muted);background:var(--sunken);border-radius:4px;padding:1px 6px;margin:0 6px 14px 0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:6px 0;border-top:1px solid var(--line)}.row.first{border-top:0}
+.row .k{color:var(--muted)}.row .k small{display:block;font-size:12px;color:var(--faint)}.row .v{font-variant-numeric:tabular-nums;text-align:right}
+input[type=text]{font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--fieldb);border-radius:6px;padding:4px 8px;width:120px;text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:150px;accent-color:var(--brand)}
+.res{background:var(--sunken);border-radius:8px;padding:12px 14px;margin-top:12px}.res .big{font-size:24px;font-weight:600;margin:0}.res .k{color:var(--muted);font-size:13px}
+.foot{color:var(--faint);font-size:12.5px;margin:12px 0 0;line-height:1.45}.good{color:var(--good)}
+.receipt .row.total{border-top:2px solid var(--ink);font-weight:600;margin-top:4px}
+.chart{width:100%;height:auto;display:block;color:var(--ink);margin:8px 0 4px}
+.chart .wh{fill:none;stroke:var(--wh);stroke-width:2}.chart .c{fill:none;stroke:var(--brand);stroke-width:2.5}.chart .gap{fill:var(--brand);opacity:.12}.chart .grid{stroke:var(--line)}.chart text{font-size:11px;fill:currentColor;opacity:.6}
+.legend{display:flex;gap:18px;font-size:13px;color:var(--muted)}.legend i{display:inline-block;width:14px;height:0;border-top:2px solid;margin-right:6px;vertical-align:3px}
+.knobs{margin-top:10px}
+.note{font-size:12.5px;color:var(--faint);margin-top:40px;max-width:760px}
+</style></head><body><main>
+<h1>Set 3: the parked three, and the cost as a line</h1>
+<p class="sub">Top: the three candidates parked so far, live. Below: four ways to draw warehouse cost over time, which is the exploration you asked for. Copy is placeholder.</p>
+
+<h2 class="group">Parked</h2>
+
+<section class="opt">
+  <div class="box receipt" data-opt="p5">
+    <h3>Estimated saving by caching this model</h3><span class="tag">Last 30 days</span>
+    <div class="row first"><span class="k">Warehouse queries a month today</span><span class="v" data-o="q"></span></div>
+    <div class="row"><span class="k">Answered from the cache instead</span><span class="v good" data-o="minus"></span></div>
+    <div class="row"><span class="k">Still on the warehouse<small>data outside the cache window</small></span><span class="v" data-o="after"></span></div>
+    <div class="row total"><span class="k" style="color:var(--ink)">Estimated saving a year</span><span class="v good" data-o="save"></span></div>
+    <div class="row"><span class="k">Cost to you</span><span class="v">$0, included in your plan</span></div>
+  </div>
+  <div class="why"><h2>Set 1 · 5 · The receipt</h2><p>Start, subtract, remainder, total, cost. As parked: no inputs.</p></div>
+</section>
+
+<section class="opt">
+  <div class="box" data-opt="pb">
+    <h3>Estimated saving by caching this model</h3><span class="tag">Last 30 days</span>
+    <div class="res" style="margin:6px 0 14px"><p class="big good" data-o="save"></p><div class="k">a year in warehouse cost · <span data-o="after"></span> warehouse queries a month instead of <span data-o="q"></span></div></div>
+    <div class="row first"><span class="k">Queries served from cache<small>Most models reach 60 to 80%</small></span><span class="v"><input type="range" min="0" max="100" data-k="h"> <span data-o="h" style="display:inline-block;min-width:34px"></span>%</span></div>
+    <div class="row"><span class="k">Warehouse cost per query<small>Your rate, from your warehouse bill</small></span><span class="v">$<input type="text" data-k="r" style="width:72px"></span></div>
+    <div class="row"><span class="k">Warehouse queries a month<small>From the last 30 days on this model</small></span><span class="v"><input type="text" data-k="q"></span></div>
+    <p class="foot"><span data-o="hours"></span></p>
+  </div>
+  <div class="why"><h2>Set 2 · B · Result first, then the knobs</h2><p>As parked.</p></div>
+</section>
+
+<section class="opt">
+  <div class="box" data-opt="pf">
+    <h3>Estimated saving by caching this model</h3><span class="tag">Last 30 days</span>
+    <div class="res" style="margin:6px 0 14px"><p class="big good" data-o="save1"></p><div class="k">a year in warehouse cost, with 80% of queries served from cache at $<input type="text" data-k="r" style="width:64px;padding:1px 6px"> a query</div></div>
+    <div class="row first"><span class="k">Warehouse queries a month today</span><span class="v" data-o="q"></span></div>
+    <div class="row"><span class="k">After caching</span><span class="v" data-o="after"></span></div>
+    <p class="foot"><span data-o="hours"></span></p>
+  </div>
+  <div class="why"><h2>Set 2 · F · with your change</h2><p>The presets are gone. The 80% is stated in the result line as the assumption and is not editable; the cost per query still is.</p></div>
+</section>
+
+<h2 class="group">Cost as a line</h2>
+
+<section class="opt">
+  <div class="box" data-opt="l1">
+    <h3>Estimated saving by caching this model</h3><span class="tag">Next 12 months, at today's usage</span>
+    <svg viewBox="0 0 560 170" class="chart" data-chart="flat"></svg>
+    <div class="legend"><span><i style="border-color:var(--wh)"></i>Warehouse cost without caching</span><span><i style="border-color:var(--brand)"></i>With caching</span></div>
+    <div class="res"><div class="row first"><span class="k">The gap, over a year</span><span class="v good" data-o="save1" style="font-weight:600;font-size:20px"></span></div></div>
+    <div class="knobs"><div class="row first"><span class="k">Served from cache</span><span class="v"><input type="range" min="0" max="100" data-k="h"> <span data-o="h" style="display:inline-block;min-width:34px"></span>%</span></div>
+    <div class="row"><span class="k">Cost per query</span><span class="v">$<input type="text" data-k="r" style="width:72px"></span></div></div>
+    <p class="foot"><span data-o="hours"></span></p>
+  </div>
+  <div class="why"><h2>L1 · Two flat lines, the gap shaded</h2><p>Monthly warehouse cost, with and without caching, at today's usage. The shaded gap is the saving; its area is the number.</p><p>The simplest line chart that says "lower, every month".</p></div>
+</section>
+
+<section class="opt">
+  <div class="box" data-opt="l2">
+    <h3>Estimated saving by caching this model</h3><span class="tag">Last 30 days, day by day</span>
+    <svg viewBox="0 0 560 170" class="chart" data-chart="daily"></svg>
+    <div class="legend"><span><i style="border-color:var(--wh)"></i>Warehouse cost, as it was</span><span><i style="border-color:var(--brand)"></i>As it would have been with caching</span></div>
+    <div class="res"><div class="row first"><span class="k">Last 30 days, you would have saved</span><span class="v good" data-o="save30" style="font-weight:600;font-size:20px"></span></div><div class="row"><span class="k">At this rate, a year</span><span class="v" data-o="save1"></span></div></div>
+    <div class="knobs"><div class="row first"><span class="k">Served from cache</span><span class="v"><input type="range" min="0" max="100" data-k="h"> <span data-o="h" style="display:inline-block;min-width:34px"></span>%</span></div>
+    <div class="row"><span class="k">Cost per query</span><span class="v">$<input type="text" data-k="r" style="width:72px"></span></div></div>
+    <p class="foot"><span data-o="hours"></span></p>
+  </div>
+  <div class="why"><h2>L2 · Your actual last 30 days, replayed with caching</h2><p>The real daily shape of this model's warehouse cost (weekday peaks, quiet weekends) and the same days as they would have been. The "would have saved" number is about the past, which makes it concrete.</p><p>Only works where the daily data exists.</p></div>
+</section>
+
+<section class="opt">
+  <div class="box" data-opt="l3">
+    <h3>Estimated saving by caching this model</h3><span class="tag">Next 12 months, as usage grows</span>
+    <svg viewBox="0 0 560 170" class="chart" data-chart="growth"></svg>
+    <div class="legend"><span><i style="border-color:var(--wh)"></i>Warehouse cost without caching</span><span><i style="border-color:var(--brand)"></i>With caching</span></div>
+    <div class="res"><div class="row first"><span class="k">Saved over the year</span><span class="v good" data-o="saveGrowth" style="font-weight:600;font-size:20px"></span></div><div class="row"><span class="k">In month 12 alone</span><span class="v" data-o="saveM12"></span></div></div>
+    <div class="knobs"><div class="row first"><span class="k">Queries grow by<small>more users, more Spotter questions</small></span><span class="v"><input type="range" min="0" max="20" data-k="g"> <span data-o="g" style="display:inline-block;min-width:34px"></span>% a month</span></div>
+    <div class="row"><span class="k">Served from cache</span><span class="v"><input type="range" min="0" max="100" data-k="h"> <span data-o="h" style="display:inline-block;min-width:34px"></span>%</span></div></div>
+    <p class="foot"><span data-o="hours"></span></p>
+  </div>
+  <div class="why"><h2>L3 · As usage grows</h2><p>The PM's "as usage grows" idea with real numbers behind it: a growth knob bends the warehouse line up while the cached line stays near flat. The gap widens, and the chart says why caching matters more next year than this one.</p><p>Best for the low-usage model, where today's numbers alone don't make the case.</p></div>
+</section>
+
+<section class="opt">
+  <div class="box" data-opt="l4">
+    <h3>Estimated saving by caching this model</h3><span class="tag">Cumulative, next 12 months</span>
+    <svg viewBox="0 0 560 170" class="chart" data-chart="cumulative"></svg>
+    <div class="legend"><span><i style="border-color:var(--wh)"></i>Spent on the warehouse without caching</span><span><i style="border-color:var(--brand)"></i>With caching</span></div>
+    <div class="res"><div class="row first"><span class="k">Difference by month 12</span><span class="v good" data-o="save1" style="font-weight:600;font-size:20px"></span></div></div>
+    <div class="knobs"><div class="row first"><span class="k">Served from cache</span><span class="v"><input type="range" min="0" max="100" data-k="h"> <span data-o="h" style="display:inline-block;min-width:34px"></span>%</span></div>
+    <div class="row"><span class="k">Cost per query</span><span class="v">$<input type="text" data-k="r" style="width:72px"></span></div></div>
+    <p class="foot"><span data-o="hours"></span></p>
+  </div>
+  <div class="why"><h2>L4 · Two lines diverging</h2><p>Cumulative spend, so both lines climb and the gap grows every month. Reads as "the longer you wait, the more it costs". The saving is the distance between the ends.</p></div>
+</section>
+
+<p class="note">All four charts use the same inputs as the parked calculators, so a change to the hit rate or the rate per query gives the same yearly figure everywhere. L2's daily shape is synthetic here, seeded to look like a month of weekday traffic; in the product it would be the model's own 30 days.</p>
+
+<script>
+const D = { q: 228790, s: 4.2, h: 80, r: 0.05, g: 5, free: 1000 };
+const fmt = n => Math.round(n).toLocaleString('en-US');
+const usd = n => '$' + (n >= 1e6 ? (n/1e6).toFixed(1)+'M' : n >= 10000 ? Math.round(n/1000)+'k' : n >= 1000 ? (n/1000).toFixed(1)+'k' : Math.round(n));
+// a month of daily weights: weekday peaks, quiet weekends, a little noise (fixed seed so it never jumps)
+const DAILY = Array.from({length: 30}, (_, i) => { const wd = (i + 2) % 7; const base = wd >= 5 ? 0.35 : 1 + 0.12*Math.sin(i*1.7) + 0.08*Math.cos(i*0.6); return base; });
+const dailySum = DAILY.reduce((a,b)=>a+b,0);
+const calc = v => { const hit = Math.min(100, Math.max(0, v.h))/100; const monthly = v.q*365/30/12*v.r; const monthlyAfter = monthly*(1-hit); const wh = Math.round(v.q*v.s/3600);
+  return { after: Math.round(v.q*(1-hit)/10)*10, save: (monthly-monthlyAfter)*12, monthly, monthlyAfter, hours: wh, hit }; };
+const line = pts => pts.map((p,i)=> (i?'L':'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+const frame = (max, labels) => `<g class="grid">${[0,1,2,3].map(i=>`<line x1="40" x2="550" y1="${20+i*40}" y2="${20+i*40}"/>`).join('')}</g>` + labels.map((t,i)=>`<text x="${40 + i*(510/(labels.length-1))}" y="162" text-anchor="middle">${t}</text>`).join('') + `<text x="36" y="24" text-anchor="end">${usd(max)}</text><text x="36" y="144" text-anchor="end">$0</text>`;
+const Y = (val, max) => 140 - (val/max)*120;
+function drawChart(svg, v, o) {
+  const kind = svg.dataset.chart; const X = (i, n) => 40 + i*(510/(n-1));
+  if (kind === 'flat') { const max = o.monthly*1.15; const a = [[40,Y(o.monthly,max)],[550,Y(o.monthly,max)]], b = [[40,Y(o.monthlyAfter,max)],[550,Y(o.monthlyAfter,max)]];
+    svg.innerHTML = frame(max, ['Now','3 mo','6 mo','9 mo','12 mo']) + `<path class="gap" d="${line(a)} L550 ${b[1][1]} L40 ${b[0][1]} Z"/><path class="wh" d="${line(a)}"/><path class="c" d="${line(b)}"/>`; }
+  if (kind === 'daily') { const perQ = v.q/dailySum*v.r; const a = DAILY.map((w,i)=>[X(i,30), 0]); const max = Math.max(...DAILY)*perQ*1.15;
+    const pa = DAILY.map((w,i)=>[X(i,30), Y(w*perQ,max)]), pb = DAILY.map((w,i)=>[X(i,30), Y(w*perQ*(1-o.hit),max)]);
+    svg.innerHTML = frame(max, ['30 days ago','20','10','Today']) + `<path class="gap" d="${line(pa)} ${pb.slice().reverse().map(p=>'L'+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ')} Z"/><path class="wh" d="${line(pa)}"/><path class="c" d="${line(pb)}"/>`; }
+  if (kind === 'growth') { const g = v.g/100; const months = Array.from({length:12},(_,i)=>o.monthly*Math.pow(1+g,i)); const max = months[11]*1.1;
+    const pa = months.map((m,i)=>[X(i,12), Y(m,max)]), pb = months.map((m,i)=>[X(i,12), Y(m*(1-o.hit),max)]);
+    svg.innerHTML = frame(max, ['Now','3 mo','6 mo','9 mo','12 mo']) + `<path class="gap" d="${line(pa)} ${pb.slice().reverse().map(p=>'L'+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ')} Z"/><path class="wh" d="${line(pa)}"/><path class="c" d="${line(pb)}"/>`;
+    svg.__growth = { total: months.reduce((t,m)=>t+m*o.hit,0), m12: months[11]*o.hit }; }
+  if (kind === 'cumulative') { const max = o.monthly*12*1.1; const pa = Array.from({length:13},(_,i)=>[X(i,13), Y(o.monthly*i,max)]), pb = Array.from({length:13},(_,i)=>[X(i,13), Y(o.monthlyAfter*i,max)]);
+    svg.innerHTML = frame(max, ['Now','3 mo','6 mo','9 mo','12 mo']) + `<path class="gap" d="${line(pa)} ${pb.slice().reverse().map(p=>'L'+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ')} Z"/><path class="wh" d="${line(pa)}"/><path class="c" d="${line(pb)}"/>`; }
+}
+document.querySelectorAll('[data-opt]').forEach(box => {
+  const v = { ...D }; const inputs = box.querySelectorAll('[data-k]');
+  const paint = () => { const o = calc(v); const svg = box.querySelector('[data-chart]'); if (svg) drawChart(svg, v, o); const gr = svg && svg.__growth;
+    inputs.forEach(i => { const k = i.dataset.k; if (document.activeElement !== i) i.value = k === 'q' ? fmt(v.q) : String(v[k]); });
+    box.querySelectorAll('[data-o]').forEach(el => { const k = el.dataset.o; el.textContent =
+      k === 'after' ? '~' + fmt(o.after) : k === 'save' ? usd(o.save*0.75) + ' to ' + usd(o.save) : k === 'save1' ? '~' + usd(o.save) : k === 'save30' ? '~' + usd(o.save/12)
+      : k === 'q' ? fmt(v.q) : k === 'h' ? v.h : k === 'g' ? v.g : k === 'minus' ? '−' + fmt(v.q - o.after)
+      : k === 'saveGrowth' ? (gr ? '~' + usd(gr.total) : '') : k === 'saveM12' ? (gr ? '~' + usd(gr.m12) : '')
+      : k === 'hours' ? 'Cost to cache: $0. About ' + fmt(o.hours) + ' of the ' + fmt(v.free) + ' compute hours included in your plan.' : ''; }); };
+  inputs.forEach(i => i.addEventListener('input', () => { const n = Number(String(i.value).replace(/[^0-9.]/g, '')); if (Number.isFinite(n)) v[i.dataset.k] = n; paint(); }));
+  paint();
+});
+</script>
+</main></body></html>

@@ -1,0 +1,57 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Data Cache banners</title>
+<style>
+:root{color-scheme:dark;--ink:#e6e8ec;--muted:#a8b0bc;--faint:#7c8696;--line:#2c3441;--bg:#18191b;--card:#1f2024;--sunken:#232529;--brand:#2770ef;--brand2:#71a1f4;--good:#5fd38a;--goodsoft:#1d3a2c;--pill:#2a2f36}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+main{max-width:1180px;margin:0 auto;padding:40px 24px 80px}
+h1{font-size:26px;margin:0 0 6px}.sub{color:var(--muted);margin:0 0 28px;max-width:800px}
+.opt{margin:0 0 48px;padding-top:24px;border-top:1px solid var(--line)}.opt h2{font-size:17px;margin:0 0 4px}.why{color:var(--muted);font-size:14px;max-width:800px;margin:0 0 14px}
+.page{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:24px 28px;max-width:1100px}
+.title{display:flex;align-items:center;gap:10px;margin:0 0 4px}.title h3{font-size:22px;margin:0}.inc{font-size:12px;color:var(--good);background:var(--goodsoft);border-radius:4px;padding:2px 7px}.plan{color:var(--muted);margin:0 0 18px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:0}.tile{border:1px solid var(--line);border-radius:10px;padding:14px 16px}.tile .l{font-size:13px;color:var(--muted);margin-bottom:6px}.tile .v{font-size:22px;font-weight:600}.tile .v small{font-size:13px;font-weight:400;color:var(--muted);margin-left:6px}.tile .s{font-size:12px;color:var(--faint);margin-top:6px}
+.btn{font:inherit;font-size:13px;border-radius:999px;padding:8px 16px;border:1px solid var(--line);background:transparent;color:var(--ink);white-space:nowrap;cursor:pointer}.btn.p{background:var(--brand);color:#fff;border-color:var(--brand)}.lnk{color:var(--brand2);font-size:13px;text-decoration:none;white-space:nowrap}
+.x{position:absolute;top:12px;right:14px;color:var(--faint);font-size:16px;line-height:1;cursor:pointer}
+/* banners */
+.bn{position:relative;display:flex;align-items:center;gap:24px;border:1px solid var(--line);border-radius:12px;margin:0 0 22px;overflow:hidden}
+.bn h4{font-size:17px;margin:0 0 4px}.bn p{margin:0;color:var(--muted);font-size:13.5px;max-width:560px}.bn .act{display:flex;gap:14px;align-items:center;margin-top:12px}
+.bn .txt{flex:1;padding:20px 0}
+/* 1 hero number */
+.b1{padding:0 24px 0 0;background:linear-gradient(90deg,#1b2a4a 0%,var(--card) 55%)}
+.b1 .hero{padding:22px 28px;min-width:280px}.b1 .hero .n{font-size:30px;font-weight:700;color:var(--good);letter-spacing:-.01em}.b1 .hero .k{font-size:12.5px;color:var(--muted);margin-top:2px}
+/* 2 illustration */
+.b2{padding:0 24px 0 20px;background:var(--sunken)}.b2 img{width:120px;height:auto;margin:10px 0}
+/* 3 mini chart */
+.b3{padding:0 24px 0 20px;background:var(--sunken)}.b3 svg{width:150px;height:auto;flex-shrink:0}
+/* 4 glyph strip */
+.b4{padding:0 24px 0 20px;background:linear-gradient(90deg,rgba(39,112,239,.18),rgba(39,112,239,0) 60%)}.b4 .glyph{width:56px;height:56px;border-radius:14px;background:var(--brand);display:flex;align-items:center;justify-content:center;flex-shrink:0}.b4 .glyph svg{width:30px;height:30px}
+/* 5 split card */
+.b5{padding:0;background:var(--sunken)}.b5 .panel{width:300px;align-self:stretch;background:linear-gradient(160deg,#214a9c,#1b2a4a);padding:20px 22px;display:flex;flex-direction:column;justify-content:center;gap:4px}.b5 .panel .n{font-size:26px;font-weight:700;color:#fff}.b5 .panel .k{font-size:12.5px;color:#c9d7f5}.b5 .panel svg{width:100%;height:46px;margin-top:8px}.b5 .txt{padding:20px 24px}
+.note{font-size:12.5px;color:var(--faint);margin-top:40px;max-width:800px}
+</style></head><body><main>
+<h1>The banner, five ways</h1>
+<p class="sub">Each banner sits where it would on the page, under the title and plan line, above the metrics. Graphic first, then headline, one line of body, the action. All dark. Copy is placeholder.</p>
+<div id="opts"></div>
+<p class="note">Patterns borrowed: a hero figure on a tinted panel (billing and cost tools), an object illustration beside copy (GitHub's feature set-up banners), a tiny chart as the graphic (Vercel and Linear in-product promos), a brand glyph on a gradient strip (Notion, Figma announcements), a two-panel card with the number on the dark side (Stripe dashboard promos). Every banner has a dismiss.</p>
+<script>
+const ORG = { saving:'$286k to $381k', share:93 };
+const header = `<div class="title"><h3>Data Cache</h3><span class="inc">Included in your plan</span></div><p class="plan">Your plan includes 1,000 compute hours and 500 GB of cache storage a month.</p>`;
+const metrics = `<div class="tiles"><div class="tile"><div class="l">Compute hours</div><div class="v">0<small>of 1,000</small></div><div class="s">Nothing cached yet</div></div><div class="tile"><div class="l">Storage</div><div class="v">0 GB<small>of 500 GB</small></div><div class="s">Nothing cached yet</div></div><div class="tile"><div class="l">Queries served from cache</div><div class="v">0</div><div class="s">Counting from the first cache run</div></div><div class="tile"><div class="l">Warehouse cost avoided</div><div class="v">$0</div><div class="s">Estimate at $0.05 per warehouse query</div></div></div>`;
+const copy = `<h4>Estimated cost savings with DataCache</h4><p>With DataCache, 60-80% of your warehouse queries can be routed to DataCache ( included in your ThoughtSpot plan)</p>`;
+const act = `<div class="act"><button class="btn p">See which models</button><a class="lnk" href="#">Learn more about DataCache</a></div>`;
+const bars = `<svg viewBox="0 0 150 90" aria-hidden="true"><rect x="22" y="12" width="40" height="66" rx="4" fill="#5b6473"/><rect x="88" y="58" width="40" height="20" rx="4" fill="#2770ef"/><path d="M62 12 H80 V58 H88" fill="none" stroke="#5fd38a" stroke-width="1.5" stroke-dasharray="3 3"/><text x="42" y="88" font-size="9" fill="#a8b0bc" text-anchor="middle">Today</text><text x="108" y="88" font-size="9" fill="#a8b0bc" text-anchor="middle">Cached</text></svg>`;
+const glyph = `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18"/><path d="M16.5 7.5c0-1.7-2-3-4.5-3s-4.5 1.3-4.5 3 2 3 4.5 3 4.5 1.3 4.5 3-2 3-4.5 3-4.5-1.3-4.5-3"/></svg>`;
+const spark = `<svg viewBox="0 0 260 46" preserveAspectRatio="none" aria-hidden="true"><path d="M0 8 C 40 10, 80 14, 120 22 S 200 40, 260 42" fill="none" stroke="#fff" stroke-width="2"/><path d="M0 8 C 40 10, 80 14, 120 22 S 200 40, 260 42 V46 H0 Z" fill="rgba(255,255,255,.12)"/></svg>`;
+const B = [
+  { id:'b1', title:'1 · The number is the graphic', why:'A tinted panel on the left holds the saving as a hero figure with its unit under it. Copy and actions on the right. No illustration to age; the number does the work.',
+    html: `<div class="bn b1"><div class="hero"><div class="n">${ORG.saving}</div><div class="k">a year in warehouse cost, estimated</div></div><div class="txt">${copy}${act}</div><span class="x">×</span></div>` },
+  { id:'b2', title:'2 · The illustration from the Caching tab', why:'The same database drawing as the Caching tab, so the two hooks look like one feature. Copy and actions beside it on a sunken surface.',
+    html: `<div class="bn b2"><img src="/Users/vivek.sahi/radiantplay/public/data-cache/empty-state.svg" alt=""><div class="txt">${copy}${act}</div><span class="x">×</span></div>` },
+  { id:'b3', title:'3 · A tiny before-and-after chart', why:'Two bars, today and cached, as the graphic. The picture says "less" before the headline says how much.',
+    html: `<div class="bn b3">${bars}<div class="txt">${copy}${act}</div><span class="x">×</span></div>` },
+  { id:'b4', title:'4 · Brand glyph on a gradient strip', why:'The lightest touch: a brand-blue square with a dollar mark, a gradient fading from the left, copy and actions. Reads as an announcement strip rather than a card.',
+    html: `<div class="bn b4"><div class="glyph">${glyph}</div><div class="txt">${copy}${act}</div><span class="x">×</span></div>` },
+  { id:'b5', title:'5 · Split card, the number on the dark side', why:'A two-panel card. The left panel is brand-dark with the saving and a cost-going-down sparkline; the right panel is the copy. The strongest of the five, and the most like a promo.',
+    html: `<div class="bn b5"><div class="panel"><div class="n">${ORG.saving}</div><div class="k">a year in warehouse cost, estimated</div>${spark}</div><div class="txt">${copy}${act}</div><span class="x">×</span></div>` },
+];
+document.getElementById('opts').innerHTML = B.map(b => `<section class="opt"><h2>${b.title}</h2><p class="why">${b.why}</p><div class="page">${header}${b.html}${metrics}</div></section>`).join('');
+</script>
+</main></body></html>

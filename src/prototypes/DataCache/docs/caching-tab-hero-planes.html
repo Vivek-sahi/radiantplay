@@ -1,0 +1,56 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Two planes</title>
+<style>
+:root{color-scheme:dark;--ink:#e6e8ec;--muted:#a8b0bc;--faint:#7c8696;--bg:#0f1012;--card:#141518}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+main{max-width:1180px;margin:0 auto;padding:40px 24px 80px}
+h1{font-size:26px;margin:0 0 6px}.sub{color:var(--muted);margin:0 0 28px;max-width:800px}
+.opt{background:var(--card);border:1px solid #23252b;border-radius:14px;padding:28px 28px 22px;margin:0 0 22px}
+.stage{display:flex;flex-direction:column;align-items:center;gap:18px}
+.hero{width:640px;max-width:100%;height:190px;border-radius:12px;position:relative;overflow:hidden;background:
+  radial-gradient(ellipse 50% 70% at 45% 50%, rgba(39,112,239,.10), transparent 70%),
+  radial-gradient(circle at 1px 1px, rgba(255,255,255,.06) 1px, transparent 1.5px) 0 0/18px 18px, #0f1012}
+.hero svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.stage h3{font-size:22px;margin:0;font-weight:600;text-align:center;letter-spacing:-.01em}
+.stage p{margin:0;color:var(--muted);text-align:center}
+.why{color:var(--muted);font-size:13px;margin:14px 0 0;max-width:760px}
+.tag{display:inline-block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin:0 0 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.lbl{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px;letter-spacing:.12em;fill:#7c8696}
+.note{font-size:12.5px;color:var(--faint);margin-top:30px;max-width:800px}
+/* planes at x≈300 (cache) and x≈520 (warehouse) */
+/* caught: travel to the cache plane, flash green, sink */
+@keyframes caught{0%{transform:translateX(0);opacity:0}6%{opacity:1}52%{transform:translateX(292px);opacity:1;fill:#c9d7f5}56%{fill:#5fd38a;r:4}66%{transform:translateX(302px);opacity:0;fill:#5fd38a;r:2}100%{transform:translateX(302px);opacity:0}}
+/* pass: through the cache plane with a dim, on to the warehouse plane, sink */
+@keyframes pass{0%{transform:translateX(0);opacity:0}6%{opacity:1}52%{transform:translateX(292px);opacity:1}58%{opacity:.5}88%{transform:translateX(512px);opacity:.5}96%{transform:translateX(522px);opacity:0}100%{transform:translateX(522px);opacity:0}}
+.dot{animation-iteration-count:infinite;animation-timing-function:linear;animation-duration:4.4s}
+.caught{animation-name:caught}.pass{animation-name:pass}
+@keyframes breathe{0%,100%{opacity:.6}50%{opacity:1}}
+.cache{animation:breathe 4.4s ease-in-out infinite}
+/* C · the switch: in "before", the cache plane is hidden and every dot passes */
+.before .cache{opacity:0 !important;animation:none}
+.before .caught{animation-name:pass}
+.cache{transition:opacity .8s ease}
+</style></head><body><main>
+<h1>Two planes</h1>
+<p class="sub">Queries as dots, left to right. Two glass planes stand in the path: DataCache first, the warehouse behind it. Three of every five dots turn green at the first plane and sink into it; the rest carry on, dimmer, to the second. Same scene three times: without labels, with labels, and with the switch-on.</p>
+<div id="g"></div>
+<p class="note">The planes are tilted parallelograms with a glass fill and a lit edge, the way Vercel and Resend draw layers. Dots keep one speed and one direction the whole way, so the reduction reads as absorption, not as a turn. The green is the only accent besides the brand blue of the first plane.</p>
+<script>
+const plane = (x, cls, color, glow) => `<g class="${cls}"><path d="M${x} 28 L${x+34} 16 L${x+34} 150 L${x} 162 Z" fill="${color}" fill-opacity=".16" stroke="${color}" stroke-opacity=".75" stroke-width="1.2" style="filter:drop-shadow(0 0 ${glow}px ${color})"/><path d="M${x+34} 16 L${x+34} 150" stroke="#fff" stroke-opacity=".35" stroke-width="1"/></g>`;
+const lanes = [40, 58, 76, 94, 112, 130];
+const dots = (perLane) => lanes.flatMap((y, li) => Array.from({length: perLane}, (_, j) => { const idx = li * perLane + j; const k = idx % 5 < 3 ? 'caught' : 'pass'; const delay = ((idx * 0.71) % 4.4).toFixed(2); return `<circle class="dot ${k}" cx="0" cy="${y}" r="2.6" fill="#c9d7f5" style="animation-delay:-${delay}s"/>`; })).join('');
+const scene = (labels) => `
+  ${plane(300, 'cache', '#2770ef', 16)}
+  ${plane(520, 'wh', '#9aa3b2', 6)}
+  ${dots(4)}
+  ${labels ? `<text class="lbl" x="317" y="182" text-anchor="middle">DATACACHE</text><text class="lbl" x="537" y="182" text-anchor="middle">WAREHOUSE</text><text class="lbl" x="18" y="24">QUERIES</text>` : ''}`;
+const OPTS = [
+  ['A · Without labels', '', scene(false), 'Just the scene. The first plane is brand blue and lit, the second is grey and faint; the green flash at the first plane says "answered". A viewer who knows the feature reads it; a first-time viewer gets "most stop here".'],
+  ['B · With labels', '', scene(true), 'The same with three small monospace labels: QUERIES, DATACACHE, WAREHOUSE. Explains itself at first sight, at the cost of a little of the hero feel.'],
+  ['C · With the switch', 'before', scene(true), 'Your voiceover. For the first beat the cache plane isn\'t there and every dot runs through to the warehouse. Then the plane fades in and the absorbing begins. Six seconds each, then it starts again.'],
+];
+document.getElementById('g').innerHTML = OPTS.map(([t, cls, svg, why], i) => `<section class="opt"><span class="tag">${t}</span><div class="stage"><div class="hero"><svg id="s${i}" class="${cls}" viewBox="0 0 640 190" fill="none">${svg}</svg></div><h3>Cache your model to reduce query costs</h3><p>Your ThoughtSpot plan includes 1,000 compute hours and 500 GB storage.</p></div><p class="why">${why}</p></section>`).join('');
+// C: alternate before / after every 6 s
+const s2 = document.getElementById('s2'); let before = true;
+setInterval(() => { before = !before; s2.classList.toggle('before', before); }, 6000);
+</script>
+</main></body></html>

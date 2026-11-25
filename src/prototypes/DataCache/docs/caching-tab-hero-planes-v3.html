@@ -1,0 +1,64 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Flat slabs</title>
+<style>
+:root{color-scheme:dark;--ink:#e6e8ec;--muted:#a8b0bc;--faint:#7c8696;--bg:#0f1012;--card:#141518}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+main{max-width:1180px;margin:0 auto;padding:40px 24px 80px}
+h1{font-size:26px;margin:0 0 6px}.sub{color:var(--muted);margin:0 0 28px;max-width:800px}
+.opt{background:var(--card);border:1px solid #23252b;border-radius:14px;padding:28px 28px 22px;margin:0 0 22px}
+.stage{display:flex;flex-direction:column;align-items:center;gap:18px}
+.hero{width:720px;max-width:100%;height:240px;border-radius:12px;position:relative;overflow:hidden;background:
+  radial-gradient(ellipse 50% 70% at 50% 60%, rgba(39,112,239,.10), transparent 70%),
+  radial-gradient(circle at 1px 1px, rgba(255,255,255,.06) 1px, transparent 1.5px) 0 0/18px 18px, #0f1012}
+.hero svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.stage h3{font-size:22px;margin:0;font-weight:600;text-align:center;letter-spacing:-.01em}
+.stage p{margin:0;color:var(--muted);text-align:center}
+.why{color:var(--muted);font-size:13px;margin:14px 0 0;max-width:760px}
+.tag{display:inline-block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin:0 0 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.lbl{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px;letter-spacing:.12em;fill:#7c8696}
+.team{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10.5px;fill:#a8b0bc}
+.note{font-size:12.5px;color:var(--faint);margin-top:30px;max-width:800px}
+.dot{offset-rotate:0deg;animation-iteration-count:infinite;animation-timing-function:linear}
+/* caught: ride to the slab, flash green, drop onto it (the lane dips there), fade */
+@keyframes caught{0%{offset-distance:0%;opacity:0}4%{opacity:1}46%{offset-distance:46%;opacity:1}50%{fill:#5fd38a;r:4.2}60%{offset-distance:52%;opacity:0;fill:#5fd38a;r:2.2}100%{offset-distance:52%;opacity:0}}
+@keyframes pass{0%{offset-distance:0%;opacity:0}4%{opacity:1}46%{offset-distance:46%;opacity:1}54%{opacity:.45}86%{offset-distance:86%;opacity:.45}92%{offset-distance:90%;opacity:0}100%{offset-distance:90%;opacity:0}}
+.caught{animation-name:caught}.pass{animation-name:pass}
+@keyframes breathe{0%,100%{opacity:.65}50%{opacity:1}}
+.cache{animation:breathe 5s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:.5}50%{opacity:1}}
+.src{animation:blink 3.4s ease-in-out infinite}
+.before .cache{opacity:0 !important;animation:none}.before .caught{animation-name:pass}.cache{transition:opacity .8s ease}
+</style></head><body><main>
+<h1>The planes rotated 90° on the x-axis: flat slabs</h1>
+<p class="sub">Same scene, team lanes and all, but the two planes now lie flat in the path as platforms seen from a low angle. Queries fly in above them; the ones DataCache answers drop onto the first slab and glow green, the rest fly on and settle on the warehouse slab further back.</p>
+<div id="g"></div>
+<p class="note">A slab reads as "a layer your queries land on", which is nearer to what a cache is than a wall they pass through. It also gives the scene depth: the warehouse slab sits higher and smaller, so it looks further away. If the slabs are right, the next question is their thickness and whether the lanes should dip onto them more steeply.</p>
+<script>
+const TEAMS = [
+  { n: 'Sales', y: 36, c: '#8fb3ff' }, { n: 'Finance', y: 66, c: '#c9d7f5' }, { n: 'Marketing', y: 96, c: '#b9c6ff' },
+  { n: 'Support', y: 126, c: '#dbe3f5' }, { n: 'Ops', y: 156, c: '#9fc0ff' }, { n: 'Product', y: 186, c: '#cfd8ee' },
+];
+// lanes bend into a corridor, dip slightly onto the first slab (x≈340), rise, then settle onto the second (x≈590)
+const lanePath = (y, i) => { const cy = 104 + (i % 4) * 10; return `M 92 ${y} C 200 ${y}, 240 ${cy}, 300 ${cy} C 330 ${cy}, 350 ${cy + 14}, 372 ${cy + 14} C 420 ${cy + 14}, 470 ${cy - 10}, 540 ${cy - 10} C 580 ${cy - 10}, 600 ${cy - 2}, 640 ${cy - 2}`; };
+// a flat slab: a rhombus in perspective with a thin front face
+const slab = (x, y, w, d, cls, color, glow) => `<g class="${cls}" style="filter:drop-shadow(0 0 ${glow}px ${color})">
+  <path d="M${x} ${y} L${x + w} ${y} L${x + w + d} ${y - d * .55} L${x + d} ${y - d * .55} Z" fill="${color}" fill-opacity=".22" stroke="${color}" stroke-opacity=".8" stroke-width="1.2"/>
+  <path d="M${x} ${y} L${x + w} ${y} L${x + w} ${y + 6} L${x} ${y + 6} Z" fill="${color}" fill-opacity=".35"/>
+  <path d="M${x + w} ${y} L${x + w + d} ${y - d * .55} L${x + w + d} ${y - d * .55 + 6} L${x + w} ${y + 6} Z" fill="${color}" fill-opacity=".18"/>
+</g>`;
+const DUR = 11;
+const dots = () => TEAMS.flatMap((t, li) => { const d = lanePath(t.y, li); const bursts = [[0, 0.5, 1.1], [4.2, 4.8], [7.6, 8.0, 8.5]]; let idx = li * 7;
+  return bursts.flatMap((b) => b.map((off, j) => { const k = (idx++) % 5 < 3 ? 'caught' : 'pass'; const delay = (off + li * 1.3) % DUR; const r = 2.2 + ((li + j) % 3) * 0.5;
+    return `<circle class="dot ${k}" r="${r}" fill="${t.c}" style="offset-path:path('${d}');animation-duration:${DUR}s;animation-delay:-${delay.toFixed(2)}s;filter:drop-shadow(0 0 4px ${t.c})"/>`; })); }).join('');
+const lanes = () => TEAMS.map((t, i) => `<path d="${lanePath(t.y, i)}" stroke="#c9d7f5" stroke-opacity=".10" stroke-width="1" fill="none"/>`).join('');
+const sources = (labels) => TEAMS.map((t, i) => `<circle class="src" cx="92" cy="${t.y}" r="3.5" fill="${t.c}" style="animation-delay:-${(i * .6).toFixed(1)}s"/>${labels ? `<text class="team" x="82" y="${t.y + 3.5}" text-anchor="end">${t.n}</text>` : ''}`).join('');
+const scene = (labels, teamLabels) => `${slab(300, 160, 120, 70, 'cache', '#2770ef', 18)}${slab(560, 138, 90, 54, 'wh', '#9aa3b2', 6)}${lanes()}${sources(teamLabels)}${dots()}
+  ${labels ? `<text class="lbl" x="395" y="190" text-anchor="middle">DATACACHE</text><text class="lbl" x="632" y="166" text-anchor="middle">WAREHOUSE</text>` : ''}`;
+const OPTS = [
+  ['A · Flat slabs, labelled', '', scene(true, true), 'Teams named, both slabs named. The cache slab is wide, blue and lit, in the foreground; the warehouse slab is smaller, grey and set back.'],
+  ['B · Flat slabs, no labels', '', scene(false, false), 'The same without text. The foreground-background arrangement and the green flash carry it.'],
+  ['C · Flat slabs, with the switch', 'before', scene(true, true), 'The cache slab is absent for the first beat and every query flies on to the warehouse; then it fades in and the landing begins. Eight seconds each way.'],
+];
+document.getElementById('g').innerHTML = OPTS.map(([t, cls, svg, why], i) => `<section class="opt"><span class="tag">${t}</span><div class="stage"><div class="hero"><svg id="s${i}" class="${cls}" viewBox="0 0 720 240" fill="none">${svg}</svg></div><h3>Cache your model to reduce query costs</h3><p>Your ThoughtSpot plan includes 1,000 compute hours and 500 GB storage.</p></div><p class="why">${why}</p></section>`).join('');
+const s2 = document.getElementById('s2'); let before = true; setInterval(() => { before = !before; s2.classList.toggle('before', before); }, 8000);
+</script>
+</main></body></html>
