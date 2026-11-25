@@ -47,8 +47,14 @@ Data Studio (all versions), and the AgentDB standalone product (AgentDBMVP, Agen
 ## Status
 - **Shipped.** Engineering built it straight from this prototype (4–13 Nov). Keshav deployed the
   redesign on 16 Nov behind the LaunchDarkly flags `planComputeHours` and `costPerComputeHourUsd`.
-- **UI review:** done. Vivek's detailed UI audit, `~/DataCache/ui-audit/DataCache-UI-fixes.html`
-  (12 Nov), was shared with Keshav. Pulse's Radiant audit is in `NearStore/2026-07-14-radiant-audit.md`.
+- **UI review:** done. Vivek's detailed UI audit (bugs and differences between the build and the design,
+  each labelled new or old bug). Local copy: `~/DataCache/ui-audit/DataCache-UI-fixes.html`. Shared twice:
+  - **11 Nov**, DM with Keshav: `DataCache-UI-fixes.html`, with the proposed design link.
+    thoughtspot.enterprise.slack.com/files/U08SQLU7V0A/F0CGW0SCXQ9/datacache-ui-fixes.html
+  - **17 Nov**, #rnd-data-agentdb: `index.html`, after testing the deployed build (caching and disabling
+    failed with axios 500/404; that round focused on the DataCache page only).
+    thoughtspot.enterprise.slack.com/files/U08SQLU7V0A/F0CJ09T38KH/index.html
+  - 18 Nov, #rnd-data-agentdb: Vivek signed off the copy and UI changes. Pulse's Radiant audit is in `NearStore/2026-07-14-radiant-audit.md`.
 - **Mixpanel events:** live. See **Tracking** and **Monitoring** below.
 - **Design work is done.** Nothing is pending from design or leadership. Harviish asked on 12 Nov to hold
   new UI changes so Keshav can finish what's in flight.
