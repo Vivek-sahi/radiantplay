@@ -1,0 +1,101 @@
+.pill {
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--radius-badge, 4px);
+  padding: 2px var(--spacing-2, 8px);
+  font-family: var(--font-family-primary);
+  font-size: var(--font-size-xs, 12px);
+  line-height: var(--line-height-sm, 18px);
+  font-weight: var(--font-weight-medium, 500);
+  white-space: nowrap;
+}
+
+.success {
+  background-color: var(--rd-sys-color-background-success);
+  color: var(--rd-sys-color-content-success);
+}
+
+.failure {
+  background-color: var(--rd-sys-color-background-failure);
+  color: var(--rd-sys-color-content-failure);
+}
+
+.warning {
+  background-color: var(--rd-sys-color-background-warning);
+  color: var(--rd-sys-color-content-primary);
+}
+
+.info {
+  background-color: var(--rd-sys-color-background-information);
+  color: var(--rd-sys-color-content-information);
+}
+
+.neutral {
+  background-color: var(--rd-sys-color-background-subtle);
+  color: var(--rd-sys-color-content-secondary);
+}
+
+.toastAnchor {
+  position: fixed;
+  left: 50%;
+  bottom: var(--spacing-7, 28px);
+  transform: translateX(-50%);
+  z-index: 4000;
+}
+
+.toastWide {
+  max-width: 600px !important;
+}
+
+.copyField {
+  min-width: 0;
+}
+
+.copyLabel {
+  flex: 0 0 120px;
+}
+
+.copyValue {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm, 13px);
+}
+
+/* Demo-only control — dashed border so it never reads as product UI. */
+.demoAction {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2, 8px);
+  padding: var(--spacing-1, 4px) var(--spacing-3, 12px);
+  border: 1px dashed var(--rd-sys-color-border-default);
+  border-radius: var(--radius-md, 8px);
+  background: transparent;
+  color: var(--rd-sys-color-content-secondary);
+  font-family: var(--font-family-primary);
+  font-size: var(--font-size-sm, 13px);
+  line-height: var(--line-height-md, 20px);
+  cursor: pointer;
+}
+
+.demoAction:hover {
+  background: var(--rd-sys-color-background-subtle);
+}
+
+.demoAction:focus-visible {
+  outline: 2px solid var(--rd-sys-color-border-focus, var(--rd-sys-color-content-brand));
+  outline-offset: 1px;
+}
+
+.demoTag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--spacing-1, 4px);
+  border-radius: var(--radius-badge, 4px);
+  background: var(--rd-sys-color-background-subtle);
+  font-size: var(--font-size-xs, 12px);
+  font-weight: var(--font-weight-medium, 500);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--rd-sys-color-content-secondary);
+}

@@ -1,0 +1,88 @@
+.sectionCard {
+  width: 100%;
+}
+
+.sectionBody {
+  padding: var(--spacing-5, 20px);
+}
+
+.demoStrip {
+  display: flex;
+}
+
+.columnList {
+  width: 100%;
+}
+
+.columnRow {
+  width: 100%;
+  padding: var(--spacing-2, 8px) 0;
+  border-bottom: 1px solid var(--rd-sys-color-border-divider);
+  min-height: 44px;
+}
+
+.columnRow:last-of-type {
+  border-bottom: none;
+}
+
+.columnName {
+  flex: 2;
+  min-width: 0;
+}
+
+.columnType {
+  flex: 1.6;
+  min-width: 0;
+}
+
+.columnAction {
+  flex: 0 0 32px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.renameEditor {
+  flex: 2;
+  min-width: 0;
+}
+
+.addRow {
+  width: 100%;
+  padding: var(--spacing-2, 8px) 0;
+}
+
+.addActions {
+  flex: 0 0 auto;
+  padding-top: var(--spacing-1, 4px);
+}
+
+.addButtonRow {
+  padding-top: var(--spacing-2, 8px);
+}
+
+.previewScroll {
+  max-height: 420px;
+  overflow: auto;
+  border: 1px solid var(--rd-sys-color-border-divider);
+  border-radius: var(--radius-md, 8px);
+}
+
+.previewEmpty {
+  padding: var(--spacing-4, 16px) 0;
+}
+
+/* "Changes collect in a bar at the bottom" (PRD Req 3) */
+.pendingBar {
+  position: sticky;
+  bottom: var(--spacing-4, 16px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-4, 16px);
+  padding: var(--spacing-3, 12px) var(--spacing-5, 20px);
+  background: var(--rd-sys-color-background-base);
+  border: 1px solid var(--rd-sys-color-border-default);
+  border-radius: var(--radius-md, 8px);
+  box-shadow: var(--shadow-lg, 0 8px 24px rgba(0, 0, 0, 0.12));
+  z-index: 100;
+}

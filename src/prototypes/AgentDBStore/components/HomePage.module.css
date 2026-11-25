@@ -1,0 +1,129 @@
+.sectionCard {
+  width: 100%;
+}
+
+.sectionBody {
+  padding: var(--spacing-5, 20px);
+}
+
+.credentialRows {
+  max-width: 640px;
+}
+
+/* Centered empty state — only the credentials */
+.emptyWrap {
+  max-width: 560px;
+  margin: 0 auto;
+  padding-top: var(--spacing-10, 48px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-5, 20px);
+  text-align: center;
+}
+
+.emptyGlyph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-full, 999px);
+  background: var(--rd-sys-color-background-information);
+}
+
+.credsCard {
+  width: 100%;
+  text-align: left;
+}
+
+/* Custom table list — the DS Table's header/overflow behavior wasn't usable here */
+.list {
+  width: 100%;
+}
+
+.listHead {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3, 12px);
+  padding: 0 var(--spacing-2, 8px) var(--spacing-2, 8px);
+  border-bottom: 1px solid var(--rd-sys-color-border-divider);
+}
+
+.headCell {
+  font-family: var(--font-family-primary);
+  font-size: var(--font-size-xs, 12px);
+  line-height: var(--line-height-sm, 18px);
+  font-weight: var(--font-weight-medium, 500);
+  color: var(--rd-sys-color-content-secondary);
+  text-align: left;
+  background: none;
+  border: none;
+  padding: 0;
+}
+
+button.headCell {
+  cursor: pointer;
+}
+
+button.headCell:hover {
+  color: var(--rd-sys-color-content-primary);
+}
+
+button.headCell:focus-visible {
+  outline: 2px solid var(--rd-sys-color-border-focus, var(--rd-sys-color-content-brand));
+  outline-offset: 1px;
+}
+
+.listRow {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3, 12px);
+  padding: var(--spacing-2, 8px);
+  border-bottom: 1px solid var(--rd-sys-color-border-divider);
+  cursor: pointer;
+  min-height: 44px;
+}
+
+.listRow:last-child {
+  border-bottom: none;
+}
+
+.listRow:hover {
+  background: var(--rd-sys-color-background-subtle);
+}
+
+.listRow:focus-visible {
+  outline: 2px solid var(--rd-sys-color-border-focus, var(--rd-sys-color-content-brand));
+  outline-offset: -2px;
+}
+
+.cell {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2, 8px);
+  min-width: 0;
+}
+
+.cellName {
+  flex: 2.2;
+  min-width: 0;
+}
+
+.cellSchema {
+  flex: 1.2;
+}
+
+.cellSize {
+  flex: 0.8;
+}
+
+.cellWhen {
+  flex: 1;
+}
+
+.cellMenu {
+  flex: 0 0 32px;
+  display: flex;
+  justify-content: flex-end;
+}

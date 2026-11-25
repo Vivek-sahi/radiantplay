@@ -1,0 +1,123 @@
+.step {
+  min-height: 300px;
+}
+
+.nameField {
+  max-width: 360px;
+}
+
+.modeCard {
+  width: 280px;
+}
+
+.modeBody {
+  padding: var(--spacing-4, 16px);
+}
+
+.fileCard {
+  width: 100%;
+}
+
+.fileBody {
+  padding: var(--spacing-3, 12px) var(--spacing-4, 16px);
+}
+
+.columnList {
+  width: 100%;
+}
+
+.columnHeadRow {
+  padding: 0 0 var(--spacing-1, 4px);
+}
+
+.columnRow {
+  width: 100%;
+}
+
+.colName {
+  flex: 2;
+  min-width: 0;
+}
+
+.colType {
+  flex: 1.4;
+  min-width: 0;
+}
+
+.colAction {
+  flex: 0 0 32px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.keyPicker {
+  padding: var(--spacing-3, 12px) var(--spacing-4, 16px);
+  border: 1px solid var(--rd-sys-color-border-divider);
+  border-radius: var(--radius-md, 8px);
+  background: var(--rd-sys-color-background-subtle);
+}
+
+.advanced {
+  padding: var(--spacing-2, 8px) 0 var(--spacing-3, 12px);
+}
+
+.reviewRow {
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-3, 12px);
+}
+
+.reviewLabel {
+  flex: 0 0 120px;
+}
+
+.reviewValue {
+  font-family: var(--font-family-primary);
+  font-size: var(--font-size-sm, 13px);
+  line-height: var(--line-height-md, 20px);
+  color: var(--rd-sys-color-content-primary);
+}
+
+.reviewValueMono {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm, 13px);
+  line-height: var(--line-height-md, 20px);
+  color: var(--rd-sys-color-content-primary);
+}
+
+.reviewColumns {
+  border: 1px solid var(--rd-sys-color-border-divider);
+  border-radius: var(--radius-md, 8px);
+  max-height: 240px;
+  overflow: auto;
+}
+
+.reviewColRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-3, 12px);
+  padding: var(--spacing-2, 8px) var(--spacing-3, 12px);
+  border-bottom: 1px solid var(--rd-sys-color-border-divider);
+}
+
+.reviewColRow:last-child {
+  border-bottom: none;
+}
+
+.reviewColName {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm, 13px);
+  color: var(--rd-sys-color-content-primary);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reviewColType {
+  font-family: var(--font-family-primary);
+  font-size: var(--font-size-xs, 12px);
+  color: var(--rd-sys-color-content-secondary);
+  white-space: nowrap;
+}

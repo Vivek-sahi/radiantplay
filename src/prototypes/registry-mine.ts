@@ -40,6 +40,7 @@ const SpotterPrep = React.lazy(() => import('./SpotterPrep'));
 const SpotterPrep2 = React.lazy(() => import('./SpotterPrep2'));
 const NearStore = React.lazy(() => import('./NearStore'));
 const DataCache = React.lazy(() => import('./DataCache'));
+const AgentDBStore = React.lazy(() => import('./AgentDBStore'));
 const WorkbookInThoughtSpot = React.lazy(() => import('./WorkbookInThoughtSpot'));
 const WorkbookInThoughtSpotHome = React.lazy(() => import('./WorkbookInThoughtSpot/Home'));
 const AgentDBMVP = React.lazy(() => import('./AgentDBMVP'));
@@ -86,6 +87,15 @@ export const myRegistry: ProjectMeta[] = [
     author: 'Vivek Sahi',
     lastModified: '2026-10-27',
     component: AgentDBMVP,
+    section: 'mine',
+  },
+  {
+    id: 'AgentDBStore',
+    name: 'AgentDB Store',
+    description: 'AgentDB as a standalone data product — Phase 1: bring your ETL\'d data. Concept prototype of the Store UX PRD (load access, table management, visibility).',
+    author: 'Vivek Sahi',
+    lastModified: '2026-09-24',
+    component: AgentDBStore,
     section: 'mine',
   },
   {
