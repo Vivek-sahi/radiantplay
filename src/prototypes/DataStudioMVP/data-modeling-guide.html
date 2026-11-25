@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data Modeling from Scratch</title>
+<style>
+  :root {
+    --ink:#1d232f; --ink-2:#4a5364; --ink-3:#6e7787;
+    --ground:#fff; --sunken:#f6f7f9; --line:#e3e6ea;
+    --green-bg:#e7f4ec; --green-ink:#1c6b3c;
+    --blue-bg:#e8f0fd; --blue-ink:#2456b3;
+    --amber-bg:#fdf3e0; --amber-ink:#8a5a10;
+    --red-bg:#fdeaea; --red-ink:#a03030;
+    --violet-bg:#f1ecfb; --violet-ink:#5b3ea8;
+    --accent:#2770ef;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html { scroll-behavior:smooth; }
+  body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+         color:var(--ink); background:var(--ground); line-height:1.62; font-size:16px; padding:48px 24px 96px; }
+  .page { max-width:760px; margin:0 auto; }
+  h1 { font-size:30px; letter-spacing:-0.02em; margin-bottom:10px; }
+  .subtitle { color:var(--ink-2); font-size:16.5px; margin-bottom:4px; }
+  .meta { color:var(--ink-3); font-size:13px; margin-bottom:28px; }
+  h2 { font-size:21px; margin:52px 0 10px; padding-top:18px; border-top:1px solid var(--line); }
+  h2 .step { display:block; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:var(--accent); margin-bottom:4px; }
+  h3 { font-size:16px; margin:22px 0 8px; }
+  p { margin:10px 0; }
+  ul, ol { margin:10px 0 10px 22px; } li { margin:6px 0; }
+  a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
+  .mt { border-collapse:collapse; background:var(--ground); border:1px solid var(--line); margin:10px 0; }
+  .mt th { background:#eef1f5; font-size:12px; padding:5px 14px; text-align:left; border-bottom:1px solid var(--line); font-weight:600; color:var(--ink-2); }
+  .mt td { padding:5px 14px; border-bottom:1px solid var(--line); font-size:13px; }
+  .mt tr:last-child td { border-bottom:none; }
+  .bad { background:var(--red-bg); color:var(--red-ink); font-weight:600; }
+  .cap { font-size:11.5px; text-transform:uppercase; letter-spacing:0.07em; color:var(--ink-3); font-weight:600; margin:14px 0 4px; }
+  .duo { display:flex; gap:20px; flex-wrap:wrap; }
+  .tools { background:var(--sunken); border:1px solid var(--line); border-radius:10px; padding:12px 16px; margin:16px 0 6px; font-size:14px; }
+  .tools b { font-size:11.5px; text-transform:uppercase; letter-spacing:0.07em; color:var(--ink-3); display:block; margin-bottom:4px; }
+  .yours { border-left:3px solid var(--accent); background:var(--blue-bg); border-radius:0 10px 10px 0; padding:10px 16px; margin:12px 0; font-size:14px; color:var(--blue-ink); }
+  .met { border-left:3px solid var(--violet-ink); background:var(--violet-bg); border-radius:0 10px 10px 0; padding:10px 16px; margin:12px 0; font-size:14.5px; color:var(--violet-ink); }
+  .met b.lab { font-size:11.5px; text-transform:uppercase; letter-spacing:0.07em; display:block; margin-bottom:2px; }
+  .try { border:1px dashed var(--line); border-radius:10px; padding:10px 16px; margin:12px 0; font-size:14px; color:var(--ink-2); }
+  .try b { color:var(--green-ink); font-size:12px; text-transform:uppercase; letter-spacing:0.07em; }
+  .quiz { background:var(--green-bg); border:1px solid #cfe7d8; border-radius:10px; padding:12px 16px; margin:14px 0; font-size:14px; }
+  .quiz b.lab { color:var(--green-ink); font-size:12px; text-transform:uppercase; letter-spacing:0.07em; display:block; margin-bottom:4px; }
+  .quiz ol { margin:6px 0 6px 20px; }
+  .quiz details { margin-top:8px; }
+  .quiz summary { cursor:pointer; color:var(--green-ink); font-weight:600; font-size:13px; user-select:none; }
+  .quiz details p, .quiz details ol { font-size:13.5px; color:var(--ink-2); }
+  .bigidea { background:var(--sunken); border:1px solid var(--line); border-radius:14px; padding:18px 22px; margin:22px 0; }
+  table.plain { border-collapse:collapse; width:100%; margin:14px 0; font-size:14px; }
+  table.plain th { text-align:left; font-size:11.5px; text-transform:uppercase; letter-spacing:0.06em; color:var(--ink-3); padding:7px 10px 7px 0; border-bottom:2px solid var(--line); }
+  table.plain td { padding:8px 10px 8px 0; border-bottom:1px solid var(--line); vertical-align:top; }
+  .tablewrap { overflow-x:auto; }
+  code { background:var(--sunken); border:1px solid var(--line); border-radius:4px; padding:0 5px; font-size:13.5px; font-family:ui-monospace,Menlo,monospace; }
+  pre { background:var(--sunken); border:1px solid var(--line); border-radius:8px; padding:12px 14px; font-size:13px; overflow-x:auto; margin:10px 0; font-family:ui-monospace,Menlo,monospace; }
+  .sidenav { display:none; position:fixed; top:48px; left:24px; width:230px; max-height:calc(100vh - 96px); overflow-y:auto; font-size:13px; line-height:1.4; padding-right:8px; }
+  .sidenav .navtitle { font-size:11px; text-transform:uppercase; letter-spacing:0.08em; color:var(--ink-3); font-weight:600; margin:0 0 8px 12px; }
+  .sidenav a { display:block; color:var(--ink-2); padding:5px 10px; border-left:2px solid var(--line); }
+  .sidenav a:hover { color:var(--accent); text-decoration:none; }
+  .sidenav a.active { color:var(--accent); border-left-color:var(--accent); font-weight:600; background:var(--blue-bg); border-radius:0 6px 6px 0; }
+  @media (min-width:1280px) {
+    .sidenav { display:block; }
+    .page { margin-left:max(300px, calc((100% - 760px)/2 + 60px)); margin-right:auto; }
+  }
+  @media (max-width:640px){ body{padding:24px 14px 64px;} }
+</style>
+</head>
+<body>
+<nav class="sidenav" aria-label="Contents">
+  <p class="navtitle">Contents</p>
+  <a href="#top">Data modeling from scratch</a>
+  <a href="#s1">1 · Two kinds of tables</a>
+  <a href="#s2">2 · Grain</a>
+  <a href="#s3">3 · Keys &amp; relationships</a>
+  <a href="#s4">4 · Joins &amp; the row-count rule</a>
+  <a href="#s5">5 · The star, and the traps</a>
+  <a href="#s6">6 · Measures &amp; metrics</a>
+  <a href="#s7">7 · The semantic layer</a>
+  <a href="#s8">8 · The stack &amp; the people</a>
+  <a href="#s9">9 · Keeping a model alive</a>
+  <a href="#s10">10 · Your practice path</a>
+  <a href="#glossary">Glossary</a>
+</nav>
+<div class="page" id="top">
+
+<h1>Data modeling from scratch</h1>
+<p class="subtitle">A step-by-step guide for someone who has never modeled data — one running example, a real-world metaphor for every concept, a quiz at every step, and the tools you need as you go.</p>
+<p class="meta">Written for Vivek · 2026-08-20 · ~35 minutes to read, four evenings to practice</p>
+
+<div class="bigidea">
+  <p><strong>What data modeling actually is:</strong> deciding how to represent a business as tables, so that questions asked of those tables get <em>correct</em> answers. That's the whole job. Everything below — grain, keys, joins, stars, semantics — is technique in service of that one sentence. The failure mode is never a crash; it's a <em>wrong number, delivered politely</em>. That's why modelers are paranoid people.</p>
+  <p style="margin-top:8px"><strong>The running example:</strong> you run <em>Beanline</em>, a small coffee chain — a few stores, products, customers, orders. Every concept arrives as a question Beanline's owner asks.</p>
+</div>
+
+<!-- ============ STEP 1 ============ -->
+<h2 id="s1"><span class="step">Step 1</span>Two kinds of tables: things and events</h2>
+<div class="met"><b class="lab">Like in real life</b>Your phone already has both: <strong>Contacts</strong> is a things-table (one entry per person, edited occasionally) and <strong>Call history</strong> is an events-table (one entry per call, grows forever, never edited). Every business dataset is contacts-and-call-history, at scale.</div>
+<p><strong>Things</strong> — the nouns that exist over time: customers, products, stores. One row per thing. They change slowly.</p>
+<p><strong>Events</strong> — the stuff that happens: orders, payments, deliveries. One row per happening. They grow forever, and they're where the money numbers live.</p>
+<div class="duo">
+<div>
+<p class="cap">A "things" table — customers</p>
+<table class="mt">
+<tr><th>customer_id</th><th>name</th><th>city</th></tr>
+<tr><td>C-1</td><td>Acme Corp</td><td>Bangalore</td></tr>
+<tr><td>C-2</td><td>Zenith Ltd</td><td>Pune</td></tr>
+</table>
+</div>
+<div>
+<p class="cap">An "events" table — orders</p>
+<table class="mt">
+<tr><th>order_id</th><th>customer_id</th><th>date</th><th>amount</th></tr>
+<tr><td>O-1</td><td>C-1</td><td>03 Jan</td><td>400</td></tr>
+<tr><td>O-2</td><td>C-1</td><td>05 Jan</td><td>250</td></tr>
+<tr><td>O-3</td><td>C-2</td><td>05 Jan</td><td>600</td></tr>
+</table>
+</div>
+</div>
+<p>The industry's words are <strong>dimensions</strong> (things) and <strong>facts</strong> (events). The plain version is all you need: <em>things you group by, events you count.</em> "Revenue <u>by city</u>" = sum an event number, grouped by a thing attribute.</p>
+<div class="quiz"><b class="lab">Quiz 1</b>
+<ol>
+  <li>Things or events? — <em>employees · salaries paid each month · office locations · app login records</em></li>
+  <li>Beanline's owner asks "how many customers do we have in Pune?" — which table answers it, and is any counting of events involved?</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>Employees: things. Salary payments: events (each payment happened at a moment). Offices: things. Logins: events.</li>
+  <li>Just the customers table — filter city = Pune, count rows. No events needed. Not every question touches a fact table; "how many X exist" questions live entirely in dimensions.</li>
+</ol>
+</details>
+</div>
+<div class="tools"><b>Tools for this step</b> Google Sheets or Excel — genuinely. Modeling thinking starts in a spreadsheet, and everything in steps 1–6 can be learned there.</div>
+<div class="yours"><b>In your product:</b> the cards on your canvas are these tables. A useful instinct for any model you look at: which cards are things, which are events? Trouble almost always starts when <em>two event tables</em> meet (step 5).</div>
+
+<!-- ============ STEP 2 ============ -->
+<h2 id="s2"><span class="step">Step 2</span>Grain — the one idea that unlocks everything</h2>
+<div class="met"><b class="lab">Like in real life</b>Look at a restaurant receipt. Is one printed line "the meal", "one dish", or "one unit of one dish"? Three biryanis can be one line ("Biryani ×3") or three. Until the restaurant <em>decides what one line means</em>, the receipt can't be added up reliably. That decision is the grain.</div>
+<p>Ask of any table: <strong>"what does one row mean?"</strong> The answer is its <em>grain</em>.</p>
+<ul>
+  <li><code>customers</code> — one row = one customer</li>
+  <li><code>orders</code> — one row = one order</li>
+  <li><code>order_lines</code> — one row = one item within an order (2 lattes + 1 croissant = 3 rows)</li>
+</ul>
+<p>Grain sounds trivial and is the source of nearly every wrong number in analytics. A number is only safe to sum when every row sits at the grain that number belongs to. "Total revenue?" — if an order got split into three item rows and you sum an order-level amount, you triple-count. The sheet looks fine. The number is wrong.</p>
+<div class="quiz"><b class="lab">Quiz 2 — state the grain</b>
+<ol>
+  <li>Your bank statement</li>
+  <li>Netflix's viewing-history table</li>
+  <li>A hotel's bookings table</li>
+  <li>Beanline's daily till report</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>One row = one transaction.</li>
+  <li>Trick: could be one row per <em>title watched</em> or per <em>viewing session</em> (pausing at night and resuming = 1 or 2 rows?). You must find out, not assume.</li>
+  <li>The famous ambiguous one: per booking? per night? per room-night? A 2-room, 3-night booking is 1, 3, or 6 rows depending on the decision. Hotels have shipped wrong occupancy numbers over exactly this.</li>
+  <li>One row = one store-day.</li>
+</ol>
+<p>The lesson from 2 and 3: grain is a <em>decision someone made</em>, not a fact of nature — so it must be discoverable, or people guess.</p>
+</details>
+</div>
+<div class="tools"><b>Tools for this step</b> None. It's a question you ask, forever, of every table you meet. The single best habit in this guide.</div>
+<div class="yours"><b>In your product:</b> grain is the invisible property your whole jurisdiction design protects. "MRR repeats per ticket" (your C2 warning) is a grain statement. The other PM's doc is, at heart, one long essay about grain.</div>
+
+<!-- ============ STEP 3 ============ -->
+<h2 id="s3"><span class="step">Step 3</span>Keys and relationships — how tables point at each other</h2>
+<div class="met"><b class="lab">Like in real life</b>Aadhaar. Your number uniquely identifies you — that's a <strong>primary key</strong>. When you write it on a bank form, the form now <em>points at you</em> — that's a <strong>foreign key</strong>. The bank doesn't copy your whole identity onto the form; it stores the pointer.</div>
+<p>Tables connect by storing each other's IDs. <code>orders.customer_id = C-1</code> points at the customers row whose id is C-1. Every relationship has a <strong>cardinality</strong> — how many rows on each side can match:</p>
+<table class="plain">
+<tr><th>Cardinality</th><th>Real-world version</th><th>Beanline version</th></tr>
+<tr><td><b>One-to-many</b></td><td>One parent → many children</td><td>One customer → many orders. The workhorse: 95% of real relationships</td></tr>
+<tr><td><b>One-to-one</b></td><td>One person → one passport</td><td>One store → one address record. Rare; usually two halves of one thing</td></tr>
+<tr><td><b>Many-to-many</b></td><td>Students ↔ classes</td><td>Orders ↔ products. <b>Can't be joined directly</b> — needs a bridge table</td></tr>
+</table>
+<div class="met"><b class="lab">The bridge, in real life</b>How does a school actually connect students to classes? <strong>The timetable.</strong> Each timetable entry pairs one student-group with one class at one time. The timetable <em>is</em> a bridge table. At Beanline, <code>order_lines</code> is the timetable of orders↔products: each row pairs one order with one product. If you ever "need" a many-to-many join, you're missing this table.</div>
+<div class="quiz"><b class="lab">Quiz 3</b>
+<ol>
+  <li>Cardinality of: author ↔ books written · country ↔ capital city · passengers ↔ flights</li>
+  <li>For each many-to-many you found, what's the bridge table called in real life?</li>
+  <li>In Beanline's <code>orders</code> table, is <code>order_id</code> a primary or foreign key? What about <code>customer_id</code>?</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>Author→books: 1:many (co-authored books make it many:many — cardinality depends on the business rules, not the nouns!). Country↔capital: 1:1. Passengers↔flights: many:many.</li>
+  <li>Passengers↔flights bridges through <em>bookings/tickets</em> — a ticket pairs one passenger with one flight.</li>
+  <li><code>order_id</code> is the primary key (unique per row). <code>customer_id</code> is a foreign key pointing into customers.</li>
+</ol>
+</details>
+</div>
+<div class="tools"><b>Tools for this step</b> Paper, FigJam, or <a href="https://dbdiagram.io">dbdiagram.io</a> (free; you type table definitions, it draws the diagram).</div>
+<div class="yours"><b>In your product:</b> this is what the crow's feet encode — fork = many, cross-stroke = one. And it's why auto-proposing cardinality (queue #10) is honest: users often don't know their cardinality, but the data does — if a key column has no duplicates, that side is a "one."</div>
+
+<!-- ============ STEP 4 ============ -->
+<h2 id="s4"><span class="step">Step 4</span>Joins — combining tables, and the row-count rule</h2>
+<div class="met"><b class="lab">Like in real life</b>You have a wedding guest list and a stack of RSVP cards. Matching them up: keep only people who RSVP'd = <strong>inner join</strong>. Keep the whole guest list, with RSVP details where they exist = <strong>left join</strong>. Combine both lists completely — including the uninvited cousin who RSVP'd anyway = <strong>full outer join</strong>. The blanks aren't errors; they're information.</div>
+<table class="plain">
+<tr><th>Join</th><th>Keeps</th><th>Beanline example</th></tr>
+<tr><td><b>Inner</b></td><td>Only matches</td><td>Orders with a known customer</td></tr>
+<tr><td><b>Left outer</b></td><td>All left rows + matches</td><td>All orders, even walk-ins with no customer record (customer columns blank)</td></tr>
+<tr><td><b>Right outer</b></td><td>All right rows + matches</td><td>Same idea, other side</td></tr>
+<tr><td><b>Full outer</b></td><td>Everything from both</td><td>Budget vs actuals — "budgeted, no spend" and "spend, no budget" both survive, blank on purpose</td></tr>
+</table>
+<p>Now the rule that matters more than the types: <strong>joining across a one-to-many multiplies the "one" side.</strong></p>
+<div class="met"><b class="lab">Like in real life</b>A school asks each child to write <em>household income</em> on their own admission form. The Sharma family has three kids, so ₹10L gets written three times. Sum the forms and the Sharmas appear to earn ₹30L. Nobody lied on any form — <em>the repetition is built into the shape</em>.</div>
+<table class="mt">
+<tr><th>order</th><th>customer</th><th>credit_limit</th></tr>
+<tr><td>O-1</td><td>Acme</td><td>10,000</td></tr>
+<tr><td>O-2</td><td>Acme</td><td>10,000</td></tr>
+<tr><td>O-3</td><td>Zenith</td><td>5,000</td></tr>
+<tr><td class="bad">SUM</td><td></td><td class="bad">25,000 — real total: 15,000</td></tr>
+</table>
+<p>Nothing errored. The grid looks perfect. The total is wrong. <strong>This is the central hazard of all data modeling.</strong></p>
+<div class="quiz"><b class="lab">Quiz 4</b>
+<ol>
+  <li>Beanline wants "all orders, including walk-ins with no customer record." Which join?</li>
+  <li>2 customers, 5 orders between them, joined customer→orders. How many rows come out?</li>
+  <li>In the table above, which column is safe to sum and which isn't — and how do you tell without running anything?</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>Left outer, with orders on the left.</li>
+  <li>5 — the row count follows the "many" side. (This is also the tell: if a join changes your fact table's row count, stop and look.)</li>
+  <li>An order <code>amount</code> would be safe — it lives at this grain. <code>credit_limit</code> isn't — it belongs to the customer grain and is repeating. The tell is step 2's question: "what does one row mean here?" One row = one order, so only order-level numbers sum.</li>
+</ol>
+</details>
+</div>
+<div class="try"><b>Try it</b> — build the two tables in Sheets, pull credit_limit into orders with <code>XLOOKUP</code>, sum it. You've just committed the classic VLOOKUP double-count — the most common spreadsheet bug in corporate history. Now it can never sneak up on you.</div>
+<div class="tools"><b>Tools for this step</b> Sheets for intuition, then <a href="https://duckdb.org">DuckDB</a> for the real thing — a free single-file database (<code>brew install duckdb</code>) that reads CSVs directly and speaks standard SQL. Ten minutes to your first join.</div>
+<div class="yours"><b>In your product:</b> the four types are your JoinModal; the multiplication rule is your C2 grain warning; the wedding-list blanks are your C5.</div>
+
+<!-- ============ STEP 5 ============ -->
+<h2 id="s5"><span class="step">Step 5</span>The star schema — and the two trap shapes</h2>
+<div class="met"><b class="lab">Like in real life</b>A bicycle wheel: the hub is the events table, every spoke runs outward to a things table. Wheels are strong because all spokes share one hub — and star schemas are safe because all joins point outward from one fact, many-to-one, so the hub's row count never changes.</div>
+<p>The arrangement that won history (Ralph Kimball, 1996 — <em>The Data Warehouse Toolkit</em> is still the bible): the <strong>star schema</strong>.</p>
+<pre>            customers
+                ▲
+   stores ◀── orders ──▶ products      ← every arrow many:1,
+                ▼                         fact at the hub
+              dates</pre>
+<p>Why it won: joining many-to-one outward <strong>never changes the fact's row count</strong> — grain survives, sums stay correct. It's the shape where flat previews are always honest. (A <strong>snowflake</strong> is a star whose dimensions have their own lookups — products → categories. Same logic, more hops.)</p>
+<h3>The two shapes that break the guarantee</h3>
+<div class="met"><b class="lab">Fan trap, in real life</b>A food-delivery bill: delivery fee ₹50 for the whole order, three items on it. Print the fee beside <em>each item</em> and total the column — you just charged delivery three times. The fee was true on every line. The <em>shape</em> made the total false. Any header/detail structure — invoices, bookings, shipments — carries this trap.</div>
+<div class="met"><b class="lab">Chasm trap, in real life</b>You keep two diaries — workouts and meals — both organized by date. To "combine" them you pair every workout with every meal from the same day: Monday's 2 workouts × 3 meals = 6 rows. Sum calories from those rows and every meal counts twice, every workout three times. There is <strong>no correct flat combination</strong> of two diaries — you total each diary separately, then compare. Two fact tables sharing a dimension are two diaries sharing a calendar.</div>
+<p>The plain-words test that catches both: <strong>"do two tables that count things meet in this model?"</strong> If yes, flat totals are in danger — and the honest answer computes each side at its own grain, then stitches the results. That's a query plan, not a table, which is why no grid can show it.</p>
+<div class="quiz"><b class="lab">Quiz 5 — spot the shape</b>
+<ol>
+  <li>orders (with shipping cost) → order_lines (with line amounts)</li>
+  <li>sales → products ← returns (both sales and returns carry quantities)</li>
+  <li>orders → customers, orders → products via order_lines, orders → dates</li>
+  <li>Beanline adds a <code>deliveries</code> table pointing at stores; <code>orders</code> also points at stores. Danger?</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>Fan trap — measures at two levels of one chain.</li>
+  <li>Chasm trap — two facts sharing the product dimension.</li>
+  <li>A clean star (order_lines is the bridge). Safe.</li>
+  <li>Yes — chasm through stores, <em>if</em> both tables carry measures. If deliveries had no numbers to sum it would just be another dimension path. The trap needs two counters, not just two arrows.</li>
+</ol>
+</details>
+</div>
+<div class="try"><b>Try it</b> — build orders (1 row, shipping 500) + order_lines (3 rows) and flatten. Watch shipping become 1,500. You've personally manufactured a fan trap; you'll never un-see it.</div>
+<div class="tools"><b>Tools for this step</b> dbdiagram.io to draw stars; DuckDB to break them on purpose; Kimball's Wikipedia summary for the history.</div>
+<div class="yours"><b>In your product:</b> this taxonomy is your shape classifier (A2) and the demo-dataset spec (#8). The star is the sheet's safe jurisdiction; the traps are where "can't show this flat" earns its living.</div>
+
+<!-- ============ STEP 6 ============ -->
+<h2 id="s6"><span class="step">Step 6</span>Measures and metrics — where numbers get their meaning</h2>
+<div class="met"><b class="lab">Like in real life</b>Cricket. Runs are <strong>additive</strong> — innings runs sum to career runs. A <strong>batting average is not</strong> — you can't add Kohli's average to Rohit's, and a player's average isn't stored anywhere: it's <em>recomputed</em> from runs and dismissals for whatever slice you ask about (this season? vs Australia? in chases?). Averages don't live in cells. They live in questions.</div>
+<p>Raw columns aren't insights. "Revenue" at Beanline is a <em>decision</em>: gross or net of discounts? including cancelled orders? A <strong>metric</strong> is a number plus its agreed definition. Three kinds, by how safely they sum:</p>
+<table class="plain">
+<tr><th>Kind</th><th>Example</th><th>Rule</th></tr>
+<tr><td><b>Additive</b></td><td>line amount, runs scored, cash in wallet</td><td>Sums across everything. The easy case</td></tr>
+<tr><td><b>Semi-additive</b></td><td>bank balance, inventory</td><td>Sums across accounts/stores, <em>never across time</em> — your Jan balance + Feb balance is not a thing</td></tr>
+<tr><td><b>Non-additive</b></td><td>batting average, margin %, distinct customers</td><td>Never sums. Recomputed from parts at whatever grouping the question asks</td></tr>
+</table>
+<p>That last row is the deepest idea you've met this week: <strong>some numbers only exist once a question is asked.</strong> "Average order value" has no per-row value — it changes with the grouping. Excel always knew this: per-row formulas live in the grid, but an average lives in a <em>summary cell</em> or a <strong>pivot table</strong>. And when Excel grew a real modeling layer (Power Pivot), it split formally: <em>calculated columns</em> (row-level, in the grid) vs <em>measures</em> (DAX — no cell value, only materialize inside a pivot). The pivot table is the ancestor of every "ask a question" interface, including yours.</p>
+<div class="quiz"><b class="lab">Quiz 6</b>
+<ol>
+  <li>Classify: revenue · conversion rate · warehouse stock level · number of unique customers</li>
+  <li>Store A's average order is ₹200 (2 orders), Store B's is ₹400 (100 orders). Head office averages the averages: ₹300. What's wrong, and what's the honest number?</li>
+  <li>Why can a "profit margin %" column never be safely summed — and what should happen when someone asks for margin by city?</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>Additive · non-additive · semi-additive (sums across warehouses, not across days) · non-additive (customers who bought in Jan and Feb aren't two people).</li>
+  <li>The average of averages ignores weight. Honest: total revenue (400 + 40,000) ÷ total orders (102) ≈ ₹396. This single mistake is why "recomputed from parts, per question" matters.</li>
+  <li>Margin is a ratio; sums of ratios are meaningless. By city, recompute: sum(profit in city) ÷ sum(revenue in city). The formula must carry its <em>parts</em>, not its result.</li>
+</ol>
+</details>
+</div>
+<div class="tools"><b>Tools for this step</b> Pivot tables (Sheets/Excel) — the best metric teacher ever shipped. Then any BI tool's calculated-field editor (Power BI free desktop, or ThoughtSpot itself).</div>
+<div class="yours"><b>In your product:</b> this is your formula tiers exactly — row-level in the sheet, aggregates as a summary value, question-defined ones previewed in Query. "This formula needs a pivot" is a sentence your persona already understands.</div>
+
+<!-- ============ STEP 7 ============ -->
+<h2 id="s7"><span class="step">Step 7</span>The semantic layer — names, definitions, and trust</h2>
+<div class="met"><b class="lab">Like in real life</b>A restaurant menu. The kitchen (warehouse) holds raw ingredients under labels only chefs understand. The <strong>menu</strong> names dishes in customer language, describes what's in them, flags "spicy" and "contains nuts" — so a <strong>waiter can answer any question without walking into the kitchen</strong>. The semantic layer is the menu; the AI agent is the waiter. A great waiter with no menu guesses — confidently, and wrong.</div>
+<p>Everything so far produces <em>correct rows</em>. The semantic layer is the layer of <em>meaning</em> on top:</p>
+<ul>
+  <li><strong>Human names</strong> — <code>cust_mrr_amt_v2</code> becomes "Monthly recurring revenue"</li>
+  <li><strong>Definitions</strong> — "Revenue = net of discounts, excludes cancelled orders," written once so two dashboards can't disagree</li>
+  <li><strong>Descriptions, synonyms, context</strong> — "customers also say 'accounts' or 'logos'"; "fiscal year starts in February"</li>
+  <li><strong>Rules</strong> — default aggregations, filters that always apply, who may see which rows</li>
+</ul>
+<p>Why it matters: the number-one trust killer in analytics is two tools giving two answers to the same question — always a semantic failure, not a data failure. And in the AI era this layer got a bigger job: <strong>it's what the agent reads.</strong> The measured effect is dramatic — an LLM answering over a bare enterprise schema scored 8–16% in controlled studies; the same model with the business-context document scored 54–78%. The menu is the difference between a waiter who serves and one who hallucinates. (Sources: <a href="critical-evaluation.html">critical-evaluation.html</a>.)</p>
+<div class="quiz"><b class="lab">Quiz 7</b>
+<ol>
+  <li>Which are semantic-layer work? — renaming <code>cst_tp</code> to "Customer tier" · adding an index to speed a query · writing "'clients' means customers" · deciding revenue excludes cancellations</li>
+  <li>Beanline's agent answers "revenue this year?" with calendar-year numbers, but Beanline's fiscal year starts in April. Data problem or semantic problem?</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>First, third and fourth are semantic. The index is plumbing — real work, different layer.</li>
+  <li>Semantic. Every row was correct; the <em>meaning of "this year"</em> was never written down where the agent could read it. This is the exact class of failure your monitoring loop (steps 16–18 of the vision) exists to catch.</li>
+</ol>
+</details>
+</div>
+<div class="tools"><b>Tools for this step</b> Where this layer lives varies: ThoughtSpot Models (yours), LookML (code), dbt semantic layer (YAML), Power BI semantic models (visual), Cube (YAML). Skim one LookML example just to see what "semantics as code" looks like — it's the counterpart to your canvas.</div>
+<div class="yours"><b>In your product:</b> this is your Data/Semantic toggle, descriptions, synonyms, AI-context fields — per the evidence, the most differentiating part of the journey. It's also what the other three teams (readiness, context, monitoring) all read and write — on your surface.</div>
+
+<!-- ============ STEP 8 ============ -->
+<h2 id="s8"><span class="step">Step 8</span>The modern stack — where each step happens, and who does it</h2>
+<div class="met"><b class="lab">Like in real life</b>A restaurant, end to end: groceries get delivered (<strong>ingestion</strong>), stocked in the pantry (<strong>warehouse</strong>), prepped into mise en place (<strong>transformation</strong>), composed via the recipe book &amp; menu (<strong>model / semantic layer</strong>), and served to diners (<strong>dashboards, agents</strong>). Nobody eats from the pantry.</div>
+<pre>SOURCES          INGESTION        WAREHOUSE         TRANSFORMATION      MODEL / SEMANTIC     CONSUMPTION
+Stripe, SFDC, →  Fivetran,     →  Snowflake,     →  dbt (SQL + git), →  ThoughtSpot Model, → dashboards,
+app DBs, CSVs    Airbyte          BigQuery,         or SQL views        Looker, Power BI     answers, AI
+                                  Databricks                                                  agents</pre>
+<table class="plain">
+<tr><th>Stage</th><th>What happens</th><th>Who owns it</th></tr>
+<tr><td>Ingestion</td><td>Copy raw data in, on a schedule</td><td>Data engineer</td></tr>
+<tr><td>Warehouse</td><td>Store everything, run the queries</td><td>Data engineer / platform</td></tr>
+<tr><td>Transformation</td><td>Clean, rename, reshape — often into star-ready tables</td><td><b>Analytics engineer</b> (code-native: dbt + git)</td></tr>
+<tr><td>Model / semantic</td><td>Steps 3–7 of this guide</td><td><b>BI analyst / "visual analytics engineer"</b> — your persona</td></tr>
+<tr><td>Consumption</td><td>Dashboards, search, agents</td><td>Everyone</td></tr>
+</table>
+<p>The turf reality worth knowing: <strong>transformation and modeling fight over the same work</strong> — the prep station and the recipe book both claim the chopping. In dbt-heavy shops, data reaches the BI tool nearly model-shaped; in Microsoft-stack shops most modeling happens inside the BI tool. Both are common. (This is your validation question #3.)</p>
+<div class="quiz"><b class="lab">Quiz 8</b>
+<ol>
+  <li>Beanline's CSV of a supplier's prices arrives by email monthly. Which stage does it enter, and what has to happen before it reaches the model?</li>
+  <li>Who most likely fixes: a misspelled product name in every row · "revenue" defined differently in two dashboards · a nightly load that failed?</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>Ingestion (someone or something loads it), then transformation (clean names, fix types), then it's a table like any other — which is exactly your vision's steps 19–22.</li>
+  <li>Transformation (analytics engineer) · semantic layer (the modeler — this is a definition problem) · ingestion (data engineer).</li>
+</ol>
+</details>
+</div>
+<div class="tools"><b>Tools for this step</b> Nothing to install — but skim dbt's free <a href="https://docs.getdbt.com/docs/introduction">intro docs</a> once, to understand what the code-native half of the world experiences. Know thy neighbor.</div>
+<div class="yours"><b>In your product:</b> the MVP's cut — "one warehouse, tables already clean" — is precisely "the pipeline before us already ran." Your canvas is the fourth column.</div>
+
+<!-- ============ STEP 9 ============ -->
+<h2 id="s9"><span class="step">Step 9</span>Keeping a model alive — the part nobody warns beginners about</h2>
+<div class="met"><b class="lab">Like in real life</b>Three household failure modes. <strong>Decay</strong>: the family recipe book stops matching how the family actually eats. <strong>Drift</strong>: broken telephone — each retelling of "the revenue formula" changes it slightly until two teams hold different versions, each sure theirs is original. <strong>Sprawl</strong>: everyone keeps their own contacts list for the same relatives — five lists, five different phone numbers for the same uncle, no one sure which is current.</div>
+<p>A model isn't finished at save. Three forces work against it from day one:</p>
+<ul>
+  <li><strong>Decay</strong> — the business asks new questions the model lacks columns for; definitions quietly stop matching the business.</li>
+  <li><strong>Drift</strong> — the same metric gets re-implemented slightly differently in a new dashboard or export. Now "revenue" has three values.</li>
+  <li><strong>Sprawl</strong> — every team spins up its own model; a hundred models each carry "their own private opinion of what the business measures."</li>
+</ul>
+<p>And the correctness ritual real modelers use against all three: <strong>reconciliation</strong> — <em>"does this number match a number we already trust?"</em> Like tallying the till against the day's receipts before closing. Run total revenue, compare to the board deck; match → ship, mismatch → hunt. Every experienced analyst does this. Almost no tool supports it as a feature.</p>
+<div class="quiz"><b class="lab">Quiz 9 — decay, drift, or sprawl?</b>
+<ol>
+  <li>Marketing rebuilt "active customers" in their own dashboard with a 60-day window; finance uses 90</li>
+  <li>The model has no "channel" column and every question this quarter is about channels</li>
+  <li>Fourteen models named some variant of "Sales v2 final FINAL"</li>
+</ol>
+<details><summary>Answers</summary><p>1 drift · 2 decay · 3 sprawl. Different diseases, different cures: drift needs one shared definition (semantic layer), decay needs maintenance signals (monitoring), sprawl needs governance over who makes models and where definitions live.</p></details>
+</div>
+<div class="tools"><b>Tools for this step</b> Mostly process today: dbt tests in code shops, spreadsheet cross-checks, vigilance. The productized version — usage monitoring, answer feedback, eval loops — is the frontier (and at ThoughtSpot, another team's charter).</div>
+<div class="yours"><b>In your product:</b> this is vision steps 16–18, the reconciliation-as-a-feature idea in Query, and why "stand behind the numbers" is the persona's real job.</div>
+
+<!-- ============ STEP 10 ============ -->
+<h2 id="s10"><span class="step">Step 10</span>Your practice path — four evenings</h2>
+<ol>
+  <li><strong>Evening 1 — spreadsheet.</strong> Build Beanline in Sheets: customers, stores, products, orders, order_lines (~15 rows total). Say every table's grain out loud. Pivot revenue by city, then by month.</li>
+  <li><strong>Evening 2 — break it.</strong> XLOOKUP credit limits into orders and sum (the double-count). Flatten orders + order_lines and sum shipping (fan trap — the ₹50 delivery fee, three times). Add a deliveries table through products (chasm — the two diaries). You now own personal experience of every shape in your classifier.</li>
+  <li><strong>Evening 3 — DuckDB.</strong> <code>brew install duckdb</code>, load your CSVs, redo the joins in SQL: inner vs left, watch row counts. Then write the <em>correct</em> chasm answer — aggregate each side separately, join the results — and feel why "that's a query plan, not a table."</li>
+  <li><strong>Evening 4 — a real tool.</strong> Rebuild Beanline in your own product (or Power BI free). Draw the star, set cardinalities, define "net revenue" once, add synonyms, ask it questions. Note every moment the tool helped or lied — that list is product research.</li>
+</ol>
+
+<!-- ============ GLOSSARY ============ -->
+<h2 id="glossary">Glossary — fifteen words, with their real-world twins</h2>
+<div class="tablewrap">
+<table class="plain">
+<tr><td><b>Grain</b></td><td>What one row means — <em>what one line on the receipt stands for</em></td></tr>
+<tr><td><b>Fact</b></td><td>Events table — <em>call history</em></td></tr>
+<tr><td><b>Dimension</b></td><td>Things table — <em>contacts</em></td></tr>
+<tr><td><b>Primary / foreign key</b></td><td>Unique ID / that ID written elsewhere as a pointer — <em>Aadhaar / Aadhaar on a form</em></td></tr>
+<tr><td><b>Cardinality</b></td><td>How many can match each side — <em>parent:children</em></td></tr>
+<tr><td><b>Bridge table</b></td><td>Resolves many-to-many — <em>the school timetable</em></td></tr>
+<tr><td><b>Join</b></td><td>Matching two lists by a shared key — <em>guest list × RSVPs</em></td></tr>
+<tr><td><b>Star schema</b></td><td>Fact hub, dimension spokes — <em>a bicycle wheel</em></td></tr>
+<tr><td><b>Fan trap</b></td><td>One number repeated per detail line — <em>delivery fee printed beside every item</em></td></tr>
+<tr><td><b>Chasm trap</b></td><td>Two facts share a dimension; no honest flat merge — <em>two diaries sharing a calendar</em></td></tr>
+<tr><td><b>Additive / semi / non-additive</b></td><td>Sums always / sometimes / never — <em>runs · bank balance · batting average</em></td></tr>
+<tr><td><b>Aggregate</b></td><td>A number over many rows; no per-row value — <em>the class average is no one student's number</em></td></tr>
+<tr><td><b>Semantic layer</b></td><td>Names, definitions, context — <em>the menu the waiter answers from</em></td></tr>
+<tr><td><b>dbt</b></td><td>Where upstream transformation lives — <em>the prep station</em></td></tr>
+<tr><td><b>Reconciliation</b></td><td>Check against a trusted number — <em>tallying the till at closing</em></td></tr>
+</table>
+</div>
+
+<p class="meta" style="margin-top:32px">Companions: <a href="critical-evaluation.html">critical-evaluation.html</a> (evidence) · <a href="jurisdiction-decisions.html">jurisdiction-decisions.html</a> (product decisions) · RECON.md (working doc).</p>
+
+</div>
+<script>
+(function () {
+  var links = document.querySelectorAll('.sidenav a[href^="#"]');
+  var map = {};
+  links.forEach(function (l) { map[l.getAttribute('href').slice(1)] = l; });
+  function setActive(id) { links.forEach(function (l) { l.classList.remove('active'); }); if (map[id]) map[id].classList.add('active'); }
+  var obs = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) { if (e.isIntersecting) setActive(e.target.id); });
+  }, { rootMargin: '-8% 0px -78% 0px' });
+  document.querySelectorAll('h2[id], .page[id]').forEach(function (h) { obs.observe(h); });
+  links.forEach(function (l) { l.addEventListener('click', function () { setActive(l.getAttribute('href').slice(1)); }); });
+})();
+</script>
+</body>
+</html>

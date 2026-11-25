@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data Studio MVP — Critical Evaluation</title>
+<style>
+  :root {
+    --ink: #1d232f; --ink-2: #4a5364; --ink-3: #6e7787;
+    --ground: #ffffff; --sunken: #f6f7f9; --line: #e3e6ea;
+    --green-bg:#e7f4ec; --green-ink:#1c6b3c;
+    --blue-bg:#e8f0fd; --blue-ink:#2456b3;
+    --amber-bg:#fdf3e0; --amber-ink:#8a5a10;
+    --red-bg:#fdeaea; --red-ink:#a03030;
+    --grey-bg:#eef0f3; --grey-ink:#5a6270;
+    --accent:#2770ef;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--ink); background: var(--ground);
+    line-height: 1.55; font-size: 15px;
+    padding: 48px 24px 96px;
+  }
+  .page { max-width: 880px; margin: 0 auto; }
+  h1 { font-size: 30px; line-height: 1.2; letter-spacing: -0.02em; margin-bottom: 8px; }
+  .subtitle { color: var(--ink-2); font-size: 16px; margin-bottom: 4px; }
+  .meta { color: var(--ink-3); font-size: 13px; margin-bottom: 32px; }
+  h2 { font-size: 21px; letter-spacing: -0.01em; margin: 52px 0 6px; padding-top: 16px; border-top: 1px solid var(--line); }
+  h2 .sec { color: var(--ink-3); font-weight: 600; font-size: 13px; display:block; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px;}
+  h3 { font-size: 16px; margin: 26px 0 8px; }
+  p { margin: 10px 0; }
+  p.lede { font-size: 16px; color: var(--ink-2); }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol { margin: 10px 0 10px 22px; }
+  li { margin: 6px 0; }
+  .badge { display:inline-block; font-size:11px; font-weight:600; padding:1px 8px; border-radius:10px; vertical-align:1px; white-space:nowrap; }
+  .b-ind { background:var(--green-bg); color:var(--green-ink); }
+  .b-prac { background:var(--blue-bg); color:var(--blue-ink); }
+  .b-vend { background:var(--amber-bg); color:var(--amber-ink); }
+  .b-sim { background:var(--red-bg); color:var(--red-ink); }
+  .b-grey { background:var(--grey-bg); color:var(--grey-ink); }
+  .verdict { display:inline-block; font-size:12px; font-weight:700; padding:2px 10px; border-radius:6px; white-space:nowrap; }
+  .v-sup { background:var(--green-bg); color:var(--green-ink); }
+  .v-split { background:var(--amber-bg); color:var(--amber-ink); }
+  .v-under { background:var(--red-bg); color:var(--red-ink); }
+  .v-open { background:var(--grey-bg); color:var(--grey-ink); }
+  table { border-collapse: collapse; width:100%; margin: 16px 0; font-size: 14px; }
+  th { text-align:left; font-size:12px; text-transform:uppercase; letter-spacing:0.06em; color:var(--ink-3); padding: 8px 12px 8px 0; border-bottom: 2px solid var(--line); }
+  td { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .tablewrap { overflow-x:auto; }
+  blockquote {
+    border-left: 3px solid var(--line); padding: 6px 16px; margin: 12px 0;
+    color: var(--ink-2); font-size: 14px;
+  }
+  blockquote .who { display:block; margin-top:6px; font-size:12.5px; color:var(--ink-3); font-style: normal; }
+  .card { background: var(--sunken); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; margin: 14px 0; }
+  .card h4 { font-size: 14.5px; margin-bottom: 6px; }
+  .card p { font-size: 14px; margin: 6px 0; }
+  .legend { display:flex; flex-wrap:wrap; gap:10px 18px; background:var(--sunken); border:1px solid var(--line); border-radius:10px; padding:14px 18px; margin:18px 0; font-size:13px; color:var(--ink-2); align-items:center;}
+  .toc { font-size: 14px; columns: 2; column-gap: 32px; margin: 16px 0 8px; }
+  .toc a { display:block; padding: 3px 0; color: var(--ink-2); }
+  .toc a:hover { color: var(--accent); }
+  .qcard { border:1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 8px; padding: 14px 18px; margin: 14px 0; }
+  .qcard .q { font-weight: 600; font-size: 15px; }
+  .qcard .why { font-size: 13.5px; color: var(--ink-2); margin-top: 6px; }
+  .qcard .kill { font-size: 13.5px; margin-top: 6px; color: var(--red-ink); }
+  .srcs { font-size: 13px; color: var(--ink-2); }
+  .srcs li { margin: 4px 0; }
+  .note { font-size: 13px; color: var(--ink-3); }
+  .num { font-variant-numeric: tabular-nums; font-weight: 700; }
+  @media (max-width: 640px) { .toc { columns: 1; } body { padding: 24px 14px 64px; } }
+  .sidenav {
+    display: none;
+    position: fixed; top: 48px; left: 24px;
+    width: 232px; max-height: calc(100vh - 96px); overflow-y: auto;
+    font-size: 13px; line-height: 1.4; padding-right: 8px;
+  }
+  .sidenav .navtitle { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3); font-weight: 600; margin: 0 0 8px 12px; }
+  .sidenav a { display: block; color: var(--ink-2); padding: 5px 10px; border-left: 2px solid var(--line); }
+  .sidenav a:hover { color: var(--accent); text-decoration: none; }
+  .sidenav a.active { color: var(--accent); border-left-color: var(--accent); font-weight: 600; background: var(--blue-bg); border-radius: 0 6px 6px 0; }
+  @media (min-width: 1280px) {
+    .sidenav { display: block; }
+    .page { margin-left: max(300px, calc((100% - 880px) / 2 + 60px)); margin-right: auto; }
+    .toc { display: none; }
+  }
+  @media print { .sidenav { display: none; } .page { margin: 0 auto; } }
+  @media print { body { padding: 0; font-size: 12px; } h2 { break-after: avoid; } .card, .qcard { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<nav class="sidenav" aria-label="Contents">
+  <p class="navtitle">Contents</p>
+  <a href="#top">Data Studio MVP — Critical Evaluation</a>
+  <a href="#verdicts">0 · Verdicts at a glance</a>
+  <a href="#pain">1 · The pain point</a>
+  <a href="#aibet">2 · The AI bet</a>
+  <a href="#medium">3 · The medium and the layer</a>
+  <a href="#adversarial">4 · Adversarial review</a>
+  <a href="#personas">5 · Simulated skeptics</a>
+  <a href="#implications">6 · What this raises for the MVP</a>
+  <a href="#questions">7 · The five validation questions</a>
+  <a href="#gaps">8 · What the evidence doesn't cover</a>
+  <a href="#sources">9 · Sources</a>
+</nav>
+<div class="page" id="top">
+
+<h1>Data Studio MVP — Critical Evaluation</h1>
+<p class="subtitle">The pain point and the solution, cross-examined against public evidence.</p>
+<p class="meta">2026-08-20 · Four research lanes (practitioner pain · semantic-layer market · AI accuracy · canvas vs code), ~45 primary sources fetched and read · every quote verbatim and linked · gaps stated, not papered over</p>
+
+<div class="legend">
+  <strong style="color:var(--ink)">Source grades:</strong>
+  <span><span class="badge b-ind">independent benchmark / paper</span> strongest</span>
+  <span><span class="badge b-prac">practitioner account / forum</span> real voices, anecdotal</span>
+  <span><span class="badge b-vend">vendor doc / benchmark</span> discount for incentive</span>
+  <span><span class="badge b-sim">simulated</span> my role-play — prep, <em>not</em> evidence</span>
+</div>
+
+<nav class="toc">
+  <a href="#verdicts">0 · Verdicts at a glance</a>
+  <a href="#pain">1 · The pain point</a>
+  <a href="#aibet">2 · The AI bet</a>
+  <a href="#medium">3 · The medium and the layer</a>
+  <a href="#adversarial">4 · Adversarial review</a>
+  <a href="#personas">5 · Simulated skeptics</a>
+  <a href="#implications">6 · What this raises for the MVP</a>
+  <a href="#questions">7 · The five validation questions</a>
+  <a href="#gaps">8 · What the evidence doesn't cover</a>
+  <a href="#sources">9 · Sources</a>
+</nav>
+
+<!-- ============================================================ -->
+<h2 id="verdicts"><span class="sec">Section 0</span>Verdicts at a glance</h2>
+<p class="lede">Eight falsifiable claims underneath Data Studio, each judged only on what the evidence actually shows.</p>
+
+<div class="tablewrap">
+<table>
+  <tr><th style="width:44%">Claim</th><th style="width:16%">Verdict</th><th>Evidence in one line</th></tr>
+  <tr>
+    <td><strong>1. The pain is real</strong> — building and maintaining semantic/data models hurts</td>
+    <td><span class="verdict v-sup">Supported</span></td>
+    <td>Drift, duplication and sprawl documented across a decade; even the harshest skeptic calls the work "tedious, bordering on intractable"; a 17-vendor coalition (incl. ThoughtSpot) just standardized the artifact.</td>
+  </tr>
+  <tr>
+    <td><strong>2. The pain lives in the modeling workflow</strong> — the part a better canvas fixes</td>
+    <td><span class="verdict v-split">Split</span></td>
+    <td>Join mechanics and metric expression are genuinely error-prone — but the most-cited constraints are <em>time</em> ("we'll do that later") and <em>organizational disagreement about definitions</em>, which no canvas removes.</td>
+  </tr>
+  <tr>
+    <td><strong>3. Curated context makes agents accurate</strong> — the core bet</td>
+    <td><span class="verdict v-sup">Supported*</span></td>
+    <td>Every paired test agrees, +17 to +70 points, effect survives 2026 frontier models. *Two asterisks: the raw-schema gap halved in 3 years, and machines increasingly write the metadata.</td>
+  </tr>
+  <tr>
+    <td><strong>4. A visual canvas is the right medium</strong></td>
+    <td><span class="verdict v-split">Persona-dependent</span></td>
+    <td>BI analysts demonstrably embrace canvases; engineers reject them for governed work; agents favor code. No serious vendor ships visual-only — every one keeps a code/YAML artifact under the UI.</td>
+  </tr>
+  <tr>
+    <td><strong>5. Structural modeling remains at the BI layer</strong> — joins and formulas are still ours to do</td>
+    <td><span class="verdict v-split">Supported, with bounds</span></td>
+    <td>Last-mile modeling demonstrably survives — but the center of gravity is moving upstream (dbt, warehouse-native semantic objects), and "data arrives already modeled" is a real segment the canvas needs a story for.</td>
+  </tr>
+  <tr>
+    <td><strong>6. Users start from business questions</strong>, not from browsing data</td>
+    <td><span class="verdict v-sup">Supported</span></td>
+    <td>Practitioner accounts uniformly describe work arriving as a reactive stream of stakeholder questions; business users want known KPIs on filtered slices, not exploration.</td>
+  </tr>
+  <tr>
+    <td><strong>7. Preview catches modeling mistakes</strong> — "they see the data, so they fix it"</td>
+    <td><span class="verdict v-under">Undercut</span></td>
+    <td>The fan-trap literature says the opposite: "Your query runs fine. The results look reasonable. But the numbers are wrong, and you might not notice."</td>
+  </tr>
+  <tr>
+    <td><strong>8. Analysts will maintain semantics over time</strong> — the decay loop closes</td>
+    <td><span class="verdict v-open">Unproven; history says no</span></td>
+    <td>"The value came after the investment, not during the work" is the documented category-killer; no study anywhere measures curation ROI; vendors now automate curation rather than rely on it.</td>
+  </tr>
+</table>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="pain"><span class="sec">Section 1</span>The pain point: real, but two-headed</h2>
+
+<p class="lede">The strongest version of the evidence: semantic and model curation genuinely hurts, has hurt for a decade, and AI has just re-legitimized it. The uncomfortable version: the loudest pains are not the ones a nicer join canvas addresses.</p>
+
+<h3>What is solidly documented</h3>
+<ul>
+  <li><strong>Definitions drift and duplicate.</strong> <span class="badge b-prac">practitioner</span> "A Tableau calculated field is only accessible in the dashboard that uses it… Metrics get recomputed in new tools. In the best case, these calculations drift apart over time; in the worst case, they never match in the first place." — <a href="https://benn.substack.com/p/metrics-layer">Benn Stancil, 2021</a>. WW (WeightWatchers) built <a href="https://ww-tech.github.io/lookml-tools/README.html">custom open-source tooling</a> purely because LookML drifted from the official business glossary.</li>
+  <li><strong>Model sprawl is the shape of the failure.</strong> <span class="badge b-prac">practitioner</span> "Report-first development quietly breeds dozens, then hundreds, of overlapping Power BI models… every one of those models encodes a private opinion about what the business measures." — <a href="https://petenicholson.co.uk/semantic-model-sprawl-is-a-symptom-not-the-disease/">Peter Nicholson, 2026</a>.</li>
+  <li><strong>The work itself is felt as brutal — even by opponents of the category.</strong> <span class="badge b-prac">practitioner</span> "Semantic layers are tedious, bordering on intractable… like bringing a label printer to a jungle." — <a href="https://jaysobel.substack.com/p/stop-trying-to-make-semantic-layer">Jay Sobel, 2025</a>. And metric logic is hard in raw SQL: "complicated time series metrics… are phenomenally difficult to write by hand in SQL" — <a href="https://news.ycombinator.com/item?id=34724207">HN, 2023</a>.</li>
+  <li><strong>ThoughtSpot's own ecosystem documented the modeling surface as the limitation.</strong> <span class="badge b-prac">practitioner</span> "Worksheets are a one-dimensional solution that cannot cope with complex data modeling requirements… more granular tasks have to be pushed back to the data warehouse." — <a href="https://interworks.com/blog/2024/10/03/introducing-models-in-thoughtspot/">InterWorks (partner consultancy), 2024</a>. This is the closest thing to direct evidence that <em>our</em> current equivalent is the felt pain.</li>
+  <li><strong>Question-first is how the work actually arrives.</strong> <span class="badge b-prac">practitioner</span> "Someone asks a question, and the team rushes to answer it… it keeps you locked in a reactive cycle." — <a href="https://seattledataguy.substack.com/p/how-to-escape-the-ad-hoc-data-request">SeattleDataGuy, 2025</a>; ad-hoc requests are "one of the biggest headaches… repetitive, with only minor differences between questions" — <a href="https://mengying.substack.com/p/can-ai-really-solve-the-pain-points">Mengying Li, 2023</a>. FOUNDATION's "they always know the questions" holds up well.</li>
+  <li><strong>The join-mechanics pain is real too.</strong> <span class="badge b-prac">practitioner</span> "You just hit the fan trap — a sneaky SQL join issue that multiplies your numbers without any warning." — <a href="https://blog.veskovujovic.me/posts/sql-fan-trap/">Vesko Vujovic, 2026</a>. Cardinality-aware visual joining targets a documented, silent failure class.</li>
+</ul>
+
+<h3>The qualifications that matter</h3>
+<ul>
+  <li><strong>The binding constraint is time and priorities, not tooling.</strong> <span class="badge b-prac">practitioner</span> "The analyst could have been building important report for director and you want them to create re-usable logic??? we'll do that later." / "The semantic layer is like a capital investment… hard to justify the initial investment." — <a href="https://news.ycombinator.com/item?id=44953575">HN, 2025</a>.</li>
+  <li><strong>The disease may be organizational.</strong> Nicholson's own diagnosis of sprawl is disagreement about definitions, with tools downstream. And a credible dissent says self-serve fails on incentives entirely: "Stakeholders don't actually want self-serve analytics, or at least not in the ways Data Teams want them to want it." — <a href="https://dsaber.substack.com/p/self-serve-analytics-and-other-corporate">Dan Saber, 2024</a>.</li>
+  <li><strong>Three generations of semantic-layer products died of deferred value, not wrongness.</strong> <span class="badge b-prac">practitioner</span> Business Objects universes, SSAS cubes, the 2021–23 metrics-layer wave: "One of the biggest failures of semantic layers was that no one, outside the data / BI team, cared about them" — <a href="https://journey.getsolid.ai/p/from-universes-to-agents-a-brief">Leitersdorf, 2026</a>. The sharpest post-mortem: <strong>"The value came after the investment, not during the work."</strong> — <a href="https://contextandchaos.substack.com/p/semantic-layers-failed-context-graphs">Prukalpa Sankar (Atlan), 2026</a>. The dbt Semantic Layer's priced-out reception (<a href="https://colrows.com/blogs/dbt-semantic-layer-pricing/">cost complaints</a>, <a href="https://news.ycombinator.com/item?id=34724207">HN</a>) is the freshest instance.</li>
+  <li><strong>The AI era changes the demand side.</strong> The historical failure was that only the data team cared about semantics. The new argument — made across the market — is that the agent is a full-time consumer that finally "cares." That re-legitimizes the work <em>and</em> raises the bar: this attempt survives only if value shows up <em>during</em> modeling, not after.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="aibet"><span class="sec">Section 2</span>The AI bet: the direction is proven, the durability and the "who" are not</h2>
+
+<p class="lede">FOUNDATION calls the AI part "the biggest unknown and the biggest lever." The evidence sharpens that: curated context is the dominant accuracy lever in every paired test ever run — and both halves of "humans curate it, once, by hand" are under active attack.</p>
+
+<h3>For the bet</h3>
+<ul>
+  <li><span class="badge b-ind">independent</span> <strong>Raw enterprise schemas break frontier models.</strong> Spider 2.0 (real BigQuery/Snowflake warehouses, 1,000+ columns): best 2024 model solved <span class="num">21.3%</span> vs <span class="num">91.2%</span> on academic Spider 1.0 — <a href="https://arxiv.org/abs/2411.07763">Lei et al., ICLR 2025</a>. BEAVER (MIT; real private warehouse query logs): 2026 agentic frameworks on GPT-5.2 reach <span class="num">10.8%</span>; oracle hints only lift it to 30.1% — <a href="https://arxiv.org/abs/2409.02038">Chen, Stonebraker, Cafarella et al.</a>.</li>
+  <li><span class="badge b-ind">independent</span> <strong>The strongest clean comparison found:</strong> GSK's pharmacovigilance study — GPT-4 correct-SQL rate went from <span class="num">8.3%</span> (schema alone) to <span class="num">78.3%</span> with a business-context document — <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11806702/">Painter et al., JAMIA Open, 2025</a>. Peer-reviewed, no vendor stake, +70 points.</li>
+  <li><span class="badge b-ind">independent</span> <strong>The knowledge bottleneck binds humans too.</strong> BIRD: one sentence of curated evidence per question is worth ~<span class="num">20 points</span> to GPT-4 (34.9→54.9) — and humans show the same gap (72.4 vs 93.0) — <a href="https://bird-bench.github.io/">Li et al.</a>. The missing ingredient is knowledge, not reasoning.</li>
+  <li><span class="badge b-vend">vendor</span> <strong>The effect survives 2026 frontier models.</strong> Cube's paired benchmark: a 4KB semantic document adds <span class="num">+17 to +23 points</span> across Claude Opus 4.7, Sonnet 4.6 and GPT-5.4, and "model choice within tier does not" matter once the document is present — <a href="https://arxiv.org/pdf/2604.25149">Rumiantsau &amp; Fokeev, 2026</a>. data.world's earlier study: 16% → 54% (~3.4×) — <a href="https://arxiv.org/abs/2311.07509">Sequeda et al., 2023</a>; with ontology-based query checking, 72% — <a href="https://arxiv.org/abs/2405.11706">2024</a>.</li>
+  <li><span class="badge b-vend">vendor</span> <strong>The failure mode changes — this may matter more than the score.</strong> dbt's 2026 benchmark: semantic layer takes Claude Sonnet 4.6 from 90.0% to <span class="num">98.2%</span>, and its failures are <em>refusals</em>, where text-to-SQL "will cheerfully give you a wrong number" — <a href="https://docs.getdbt.com/blog/semantic-layer-vs-text-to-sql-2026">Ganz &amp; Perigaud, dbt Labs, 2026</a>. Refusal-over-wrong-answer is a governance property enterprises can buy.</li>
+  <li><span class="badge b-vend">vendor</span> <strong>Rivals prescribe exactly this curation.</strong> Databricks Genie best practices: "Aim for five or fewer tables… Quality table and column descriptions in Unity Catalog are critical for Genie accuracy" — <a href="https://docs.databricks.com/aws/en/genie/best-practices">docs, 2026</a>. The most agentic competitor still tells customers accuracy comes from curation.</li>
+</ul>
+
+<h3>Against it — two real prongs</h3>
+<ul>
+  <li><strong>Prong 1: the gap is closing on its own.</strong> In dbt's own three-year rerun, raw text-to-SQL <em>doubled</em> (32.7% → 64.5%); on well-modeled tables it hit 84–90% <em>before</em> any semantic layer; and on out-of-scope "too many hops" questions the semantic layer scored <span class="num">0%</span> where a raw GPT-5.3 agent scored <span class="num">100%</span> — rigidity has a price (<a href="https://docs.getdbt.com/blog/semantic-layer-vs-text-to-sql-2026">same dbt post</a>). The Spider 2.0 leaderboard went from 17% to self-reported ~97% in under two years via agentic exploration of raw schemas — <a href="https://spider2-sql.github.io/">leaderboard</a> <span class="badge b-grey">self-reported, unverified</span>. dbt's key line cuts both ways: <em>"Better modeling improves results for BOTH approaches"</em> — most of the gain came from well-modeled data, not the metadata layer.</li>
+  <li><strong>Prong 2: the metadata can be machine-written.</strong> AT&amp;T's AskData topped BIRD using <em>automatically extracted</em> metadata — profiling, query-log mining, LLM SQL-to-text: "Human-generated metadata requires the use of expensive Subject Matter Experts (SMEs), who are often not fully aware of many aspects of their databases" — <a href="https://arxiv.org/abs/2505.19988">Shkapenyuk et al., 2025</a>. Snowflake's engineers auto-generate semantic models agentically (57% → 78%) — <a href="https://www.snowflake.com/en/blog/engineering/agentic-semantic-model-text-to-sql/">Zayats, 2025</a>. Caveat that keeps the human in the loop: nobody has shown auto-curation working on BEAVER-class mess.</li>
+  <li><strong>And the honesty gap:</strong> Snowflake's "90%+ accuracy" for Cortex Analyst is an internal, leniently-scored, unreplicated marketing number (<a href="https://www.snowflake.com/en/blog/engineering/cortex-analyst-text-to-sql-accuracy-bi/">blog, 2024</a>). A two-year-old Databricks community thread asking for real-world Genie accuracy got <em>no customer data at all</em> — only an employee's "if you treat it as a living/curated asset, the impact can be immense" (<a href="https://community.databricks.com/t5/generative-ai/ai-bi-genie-real-world-experience/td-p/83582">thread</a>). <strong>No study anywhere quantifies curation hours against accuracy points.</strong> The ROI the bet depends on is unmeasured across the entire industry.</li>
+</ul>
+
+<div class="card">
+  <h4>The defensible version of the bet</h4>
+  <p>Semantic context is clearly the dominant accuracy lever, and refusal-over-wrong-answer is a real governance benefit. But the durable form of the bet assumes curation is increasingly <em>agent-drafted and human-verified</em>, validated by a usage-signal feedback loop — which Snowflake (Verified Query Repository) and Databricks (Genie benchmarks + Monitoring tab) have both productized and <em>neither has proven with numbers</em>. Vivek's vision steps 16–18 describe exactly this loop, in more detail than either competitor documents. That is the openest flank in the market.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="medium"><span class="sec">Section 3</span>The medium and the layer: the evidence splits by persona, and everyone keeps a code artifact</h2>
+
+<h3>Canvas vs code — persona decides</h3>
+<ul>
+  <li><strong>For the canvas, and specifically for BI analysts:</strong> <span class="badge b-prac">practitioner</span> Alteryx's UI had "great (really astounding) success" with BI analysts — <a href="https://news.ycombinator.com/item?id=23879599">HN, 2020</a>. Tableau's 2020 visual relationships canvas was received as "a game-changing feature… it will make Tableau easier than ever for new users" — <a href="https://www.flerlagetwins.com/2020/05/tableau-data-model.html">Ken Flerlage, 2020</a>. LookML's code medium concretely punishes analysts: "strong resistance to the learning curve" of git, and "the long feedback loop" vs Power BI where "you can instantly see the output of your modeling every step along the way" — <a href="https://www.holistics.io/blog/looker-bi-tool-review/">Holistics review, 2024</a>. <em>Instant visual feedback is a named, real advantage — it is Data Studio's preview posture, validated.</em></li>
+  <li><strong>Against the canvas, for governed work:</strong> <span class="badge b-prac">practitioner</span> "As data workflows become more complex, Alteryx lacks the modularity, documentation, and version control capabilities that these flows require" — <a href="https://docs.getdbt.com/blog/framework-refactor-alteryx-dbt">Indicium/dbt, 2023</a>. "I've never seen a low code or DSL be picked up by non-engineers… generally the people writing lookml were still engineers." — <a href="https://news.ycombinator.com/item?id=38820201">HN, 2023</a>.</li>
+  <li><strong>The AI wrinkle favors code:</strong> "AI agents read and write code. They cannot click buttons… Agents need to be audited. Code is diffable." — <a href="https://www.holistics.io/blog/bi-as-code/">Huy Nguyen (Holistics), 2026</a> <span class="badge b-vend">vendor</span>. dbt's 2026 survey: <span class="num">72%</span> of its (code-native, self-selected) community prioritizes AI-assisted coding — <a href="https://www.getdbt.com/resources/state-of-analytics-engineering-2026">survey</a>.</li>
+  <li><strong>The persona actually exists in the data:</strong> dbt's own team-composition figures name a <em>"visual analytics engineer"</em> tier — a <span class="num">3:2:1</span> ratio of analysts to analytics engineers to visual analytics engineers at larger orgs — <a href="https://www.getdbt.com/blog/state-of-analytics-engineering-2025-summary">dbt, 2025</a>. Even in dbt-centric shops, code-first modelers are a minority slice.</li>
+  <li><strong>The convergent design across the whole market:</strong> <em>no fetched implementation is visual-only.</em> Snowflake semantic views (DDL/YAML + wizard + AI autopilot), Databricks metric views (SQL/YAML + Catalog Explorer UI), Power BI (visual UI over a serializable model), Cube/Lightdash/dbt (YAML) — every one keeps a textual, diffable artifact with UI and increasingly AI-assisted authoring layered on top. The synthesis several sources independently reach: <strong>a canvas as a <em>view</em> of the model, not as its storage format.</strong></li>
+</ul>
+
+<h3>Is there modeling left at the BI layer?</h3>
+<ul>
+  <li><strong>The thin-BI-layer thesis is real:</strong> "Companies are already moving their LookML down a layer, into dbt… With the modeling layer removed, today's BI applications become little more than pivot tables and dashboards." — <a href="https://benn.substack.com/p/bi-is-dead">Stancil, 2021</a>; same argument at <a href="https://towardsdatascience.com/semantic-free-is-the-future-of-business-intelligence-27aae1d11563/">Taft, 2022</a>. dbt is at 50k weekly teams, "85% year-over-year growth in adoption among Fortune 500" — <a href="https://www.getdbt.com/blog/dbt-labs-100m-arr-milestone">dbt, 2025</a> <span class="badge b-vend">vendor</span>.</li>
+  <li><strong>But last-mile modeling survives, on the record:</strong> when stakeholders want new cuts of a dbt rollup, "you either need a) to go back to querying the raw, expensive event data… or b) add additional dimensionality… and increase the granularity" — an unsustainable cycle; the BI layer keeps joins, drilling, and "fast iteration with low commitment" — <a href="https://omni.co/blog/bi-semantic-layer-on-top-of-dbt">Omni, 2023</a> <span class="badge b-vend">vendor</span>. And Euno's founding claim: "Business logic doesn't bloom behind the scenes by data engineers; it's developed by business analysts on the front lines… within their native BI environments." — <a href="https://euno.ai/blog/semantic-layers">Sarah Levy, 2025</a>.</li>
+  <li><strong>Bound it honestly:</strong> dbt is a 50k-team phenomenon, not the whole enterprise market — Microsoft-stack shops in particular still model inside the BI tool. "dbt already did the modeling" cannot be assumed — and cannot be dismissed. Vivek's own step 4 ("data could be in final form of a single view or multiple tables") already admits both cases; the canvas currently only has a story for the second.</li>
+</ul>
+
+<h3>The market convergence signal</h3>
+<p><span class="badge b-vend">vendor / press</span> In Sept 2025, Snowflake, Salesforce/Tableau, dbt Labs and ~14 others — <strong>including ThoughtSpot</strong>, plus Cube, Omni, Sigma, Hex, BlackRock, Mistral AI — launched the <a href="https://www.snowflake.com/en/news/press-releases/snowflake-salesforce-dbt-labs-and-more-revolutionize-data-readiness-for-ai-with-open-semantic-interchange-initiative/">Open Semantic Interchange</a> initiative: a vendor-neutral semantic model spec framed explicitly as AI readiness, covering "datasets, metrics, dimensions, relationships, and context" (<a href="https://www.getdbt.com/blog/the-osi-spec-updates">dbt, Jan 2026</a>). Two readings, both true: the entire market co-signed Data Studio's premise — and the artifact itself is commoditizing, so the defensible ground is authoring UX, live feedback, and the improvement loop, not the model format.</p>
+
+<p>Divergent bets to keep in view: PromptQL ("A perfect semantic layer is neither sufficient nor operable… Make it a compiled artifact" — <a href="https://promptql.io/blog/semantic-layer-dead-long-live-wiki">Gopal, 2025</a>), MotherDuck ("the semantic layer is not a static definition problem, but rather a search problem" over query logs — <a href="https://motherduck.com/blog/who-needs-a-semantic-layer-anyway/">Matson, 2025</a>; "Good data modeling is the semantic layer… Comments made things worse" on clean schemas — <a href="https://motherduck.com/blog/bird-bench-and-data-models/">MotherDuck</a>), and Fabi ("AI Should Learn Context, Not Be Taught It Manually" — <a href="https://dataneighbor.substack.com/p/is-your-data-ready-for-ai">Lei Tang, 2025</a>). Note even the skeptics concede core KPIs need rigorous human-owned definitions; the dispute is the long tail, and who authors.</p>
+
+<!-- ============================================================ -->
+<h2 id="adversarial"><span class="sec">Section 4</span>Adversarial review — the eight strongest attacks</h2>
+<p class="lede">My analysis, armed with the evidence above. Each attack names what it would take to survive it. These are arguments to answer, not verdicts.</p>
+
+<div class="card">
+  <h4>1 · The differentiation inversion</h4>
+  <p>The MVP's center of gravity — drawing joins, adding formulas — is the <em>least</em> differentiated part of the product: Tableau has had the canvas since 2020, Power BI has the model view, and upstream tools increasingly own structural modeling anyway. The parts the evidence says are differentiating — semantics with live payoff, the monitoring/eval loop (vision 16–18), refusal-over-wrong-answer governance — are mostly deferred to later phases. dbt's own result ("better modeling improves BOTH approaches") says structural modeling helps any consumer; the metadata-and-loop layer is where a product wins or loses. <strong>Survives if:</strong> the MVP demo makes the semantic step visibly pay off, not just the join step.</p>
+</div>
+
+<div class="card">
+  <h4>2 · The artifact question — FOUNDATION's own analogy argues against the current shape</h4>
+  <p>FOUNDATION says a model is to Spotter what <em>a codebase is to a coding agent</em>. A codebase is code: diffable, reviewable, agent-writable, portable. Every serious market implementation keeps a YAML/SQL artifact under its UI, and OSI is commoditizing the schema — with ThoughtSpot as a signatory. If Data Studio's model object is a proprietary, canvas-only structure, it runs against every precedent found, and against its own founding analogy. <strong>Survives if:</strong> the model serializes to a readable, diffable, ideally OSI-compatible artifact, with the canvas as a view over it. (This also answers "what does the agent propose?" — a diff.)</p>
+</div>
+
+<div class="card">
+  <h4>3 · The deferred-value trap — the documented category-killer</h4>
+  <p>"The value came after the investment, not during the work" is why three generations of semantic layers died. The MVP journey places semantic review at step 9 and testing at step 13 — curation first, payoff later, exactly the failure shape. Query-before-save is a good instinct pointing the right way. <strong>Survives if:</strong> the loop is inverted at the design level — the user sees answer quality improve <em>as they curate</em> (e.g., Query answering better after each description added), so the payoff is during the work.</p>
+</div>
+
+<div class="card">
+  <h4>4 · Preview-as-correctness fails exactly where it matters most</h4>
+  <p>The correctness posture is "they see the data, so they fix it." The fan-trap literature says the opposite about the deadliest error class: "Your query runs fine. The results look reasonable. But the numbers are wrong, and you might not notice until someone checks the math." A 20-column, 10k-row preview of a trapped join does not read as "wrong cardinality" to a mid-skill analyst. PRD already lists chasm/fan detection as ❌ not built — this evidence upgrades it from gap to Tier-1 (it lies in a walked path). <strong>Survives if:</strong> detection (or at least row-count-change signals on join apply) is treated as load-bearing, not polish.</p>
+</div>
+
+<div class="card">
+  <h4>5 · The manual path is being automated out from under the demo</h4>
+  <p>Snowflake auto-generates semantic views from query history; Power BI and Tableau ship AI-drafted semantics; AT&amp;T topped BIRD with fully machine-generated metadata. The MVP inherits its agent, adds no agent features, and admits the integration "will be a broken experience." The risk isn't scope — it's that the demo tells a hand-crafted story in a market moving to "agent drafts, human verifies." <strong>Survives if:</strong> the narrative (and the eventual integration) positions manual authoring as the verification-and-override surface for agent drafts, not the primary path.</p>
+</div>
+
+<div class="card">
+  <h4>6 · "Data engineers/analysts" is two personas with opposite medium preferences</h4>
+  <p>The evidence splits cleanly: engineers reject canvases for governed work (version control, review, CI); BI analysts embrace them and are punished by code. dbt's own taxonomy names the canvas's natural owner — the "visual analytics engineer" — and counts code-first modelers as a minority even in dbt shops. Serving "both" usually means too little for one and too much for the other. <strong>Survives if:</strong> the persona is named and the design decisions are audited against them (and item 2's artifact gives engineers their code view).</p>
+</div>
+
+<div class="card">
+  <h4>7 · One-model-per-team compounds into the sprawl the category was invented to fix</h4>
+  <p>"A hundred tidy models that each carry their own definition of 'revenue' are not better governed than a hundred messy ones." The vision's unit — a model per team/use case — multiplies models, and nothing in the 26-step lifecycle owns inter-model consistency. Euno exists as a company because this exact drift is unsolved. <strong>Survives if:</strong> a later phase owns cross-model definitions explicitly (shared formulas/metrics as first-class, reusable objects is the natural seed).</p>
+</div>
+
+<div class="card">
+  <h4>8 · The "skip the curation" narrative is the sales objection of 2026</h4>
+  <p>MotherDuck, PromptQL, and Fabi are all telling buyers that manual curation is the pain to <em>eliminate</em>, and Spider 2.0's (self-reported) saturation gives them a talking point. The counter-position the evidence actually supports: raw agents still collapse on real private warehouses (BEAVER: 10.8%), and the loop — usage signals, evals, feedback into semantics — is what nobody has proven. Vision steps 16–18 describe that loop in more detail than any competitor's docs. <strong>Survives if:</strong> monitoring/evals is treated as the moat and eventually proven with numbers, not left as the last phase's afterthought.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="personas"><span class="sec">Section 5</span>Simulated skeptics <span class="badge b-sim">role-play — prep, not evidence</span></h2>
+<p class="note">Three composite characters built from the documented positions above. Useful as a rehearsal for real conversations; they prove nothing.</p>
+
+<div class="card">
+  <h4>The analytics engineer (dbt-native, owns the warehouse)</h4>
+  <p>"My joins already live in dbt with tests, code review and CI. Your canvas is where governance goes to die — show me the diff when someone edits a join. If your agent proposes a change, where's the pull request? And when your model drifts from my dbt model, who wins?"</p>
+</div>
+<div class="card">
+  <h4>The BI analyst (Power BI/Tableau-native, the canvas's natural user)</h4>
+  <p>"I like this. I'll have five of them by Friday — mine, my teammate's, one per stakeholder — each with its own 'revenue'. Who stops me? Also: you're asking me to confirm cardinality. I don't <em>know</em> my tables' cardinality; asking me to confirm is asking me to guess with confidence."</p>
+</div>
+<div class="card">
+  <h4>The data platform lead (writes the check)</h4>
+  <p>"Snowflake gives me semantic views inside the warehouse I already pay for, and OSI says the format is portable — your own company signed it. Why does my semantic capital live inside your tool? What's the export? And before I fund a curation program: show me one customer where the monitoring loop measurably lifted answer accuracy. Otherwise this is a dashboard graveyard for metadata."</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="implications"><span class="sec">Section 6</span>What this raises for the MVP — questions, not directives</h2>
+<p class="note">Vivek decides. These are the places where the evidence puts pressure on a current design position.</p>
+<ol>
+  <li><strong>What does a model serialize to?</strong> The single biggest structural question the evidence raises. Everything else — agent co-authoring, review, portability, the engineer persona — hangs off it. (Attack 2.)</li>
+  <li><strong>Can curation pay off live?</strong> Query exists before save; could the demo show an answer getting <em>better</em> after a semantic edit? That one moment answers the deferred-value trap and the "skip curation" narrative simultaneously. (Attacks 3, 8.)</li>
+  <li><strong>Does trap detection graduate to Tier 1?</strong> The correctness posture's load-bearing wall fails exactly on the silent-multiplication error class. PRD has it ❌; the evidence says that ❌ lies in a walked path. (Attack 4.) Related, already in the queue: auto-proposed cardinality (item 10) is directly supported — "users have questions about their own cardinality" now has external confirmation.</li>
+  <li><strong>Who is the named persona?</strong> "Visual analytics engineer" exists in the industry's own taxonomy and fits the canvas exactly. Naming them would settle several open design calls by audit. (Attack 6.)</li>
+  <li><strong>What is the single-view story?</strong> Step 4 of the vision admits data may arrive already modeled. Today the canvas's value in that case is semantics only — is that a designed path or an accident? (Section 3.)</li>
+  <li><strong>Is monitoring the moat?</strong> Steps 16–18 out-specify every competitor's documented loop, and nobody has proven theirs with numbers. Worth weighing whether the phase order (external data before monitoring, or the reverse) follows from that. (Attack 8 — and the phase-order open question already logged in PRD.)</li>
+</ol>
+
+<!-- ============================================================ -->
+<h2 id="questions"><span class="sec">Section 7</span>The five validation questions</h2>
+<p class="lede">Mom-Test construction: past behavior only, no opinions about the idea, each one able to <em>kill</em> an assumption. Ask them of any data analyst, SE, or customer-facing colleague — 15 minutes covers all five.</p>
+
+<div class="qcard">
+  <p class="q">1 · "Walk me through the last time your team built or significantly changed a data model / semantic dataset / worksheet. What triggered it, how long did it take end to end, and what was the worst part?"</p>
+  <p class="why">Locates where the pain actually lives without suggesting it. Listen for whether the "worst part" is mechanics (joins, formulas) or agreement (what does revenue mean) or time (never got to it).</p>
+  <p class="kill">Kills: assumption 2 — if nobody names the mechanics, the canvas is solving the comfortable part of their problem.</p>
+</div>
+<div class="qcard">
+  <p class="q">2 · "When a business team asks a question your current setup can't answer, what happens — step by step — and how long before they get their number?"</p>
+  <p class="why">Tests the request-driven workflow picture (question first, then tables) and what maintenance actually looks like. Listen for whether the existing model gets updated or a new one-off extract gets made — the second answer is sprawl in action.</p>
+  <p class="kill">Kills: assumption 6 if questions don't drive the work; feeds attack 7 if the answer is "we make another one."</p>
+</div>
+<div class="qcard">
+  <p class="q">3 · "Where do joins and business logic live today — dbt or warehouse views, or inside the BI tool — and what decides which side of that line work lands on?"</p>
+  <p class="why">Tests whether structural modeling is even left to do at the BI layer for this team. A Microsoft-stack shop and a dbt shop will answer oppositely — both answers are data.</p>
+  <p class="kill">Kills: assumption 5 for that segment — if "everything's a view by the time BI sees it," the MVP's center of gravity is vestigial for them and semantics is the whole product.</p>
+</div>
+<div class="qcard">
+  <p class="q">4 · "Have you tried an AI or natural-language interface on your data? What did you have to do to make its answers trustworthy, who did that work — and was it still happening a month later?"</p>
+  <p class="why">The core bet, asked of someone who lived it. Listen for what the trust work actually was (descriptions? verified queries? giving up?), whether a human wrote it or a tool generated it, and whether it survived contact with real priorities.</p>
+  <p class="kill">Kills: assumption 3's human half and assumption 8 — "we set it up once and stopped" is the deferred-value trap observed in the wild.</p>
+</div>
+<div class="qcard">
+  <p class="q">5 · "When did anyone on your team last update a column description or synonym anywhere in your stack — and what prompted it?"</p>
+  <p class="why">The decay assumption in one question. The prompt matters as much as the recency: an audit? a wrong AI answer? a new hire? Nothing?</p>
+  <p class="kill">Kills: assumption 8 — if the answer is "never," vision steps 16–18 have no existing behavior to build on, and the product must <em>generate</em> the updates rather than expect them.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="gaps"><span class="sec">Section 8</span>What the evidence doesn't cover</h2>
+<ul>
+  <li><strong>Reddit is blocked from this environment.</strong> r/dataengineering and r/BusinessIntelligence — the richest practitioner forums for this debate — are represented only secondhand (one digest) and via HN stand-ins. Worth a manual pass from a browser.</li>
+  <li><strong>No first-hand ThoughtSpot end-user complaints were fetchable</strong> — only the partner-consultant account of Worksheet limitations. Internal sources (SE/CSM channels, support tickets) remain the untapped first-hand evidence, offered and not yet approved.</li>
+  <li><strong>Curation ROI is unmeasured industry-wide.</strong> No study quantifies person-hours of curation against accuracy points gained. Every "it's worth it" claim is inferential or vendor-made.</li>
+  <li><strong>No vendor accuracy claim has independent replication</strong> (Snowflake's 90%+, Databricks' qualitative claims). Spider 2.0's leaderboard is self-reported with contamination risk.</li>
+  <li><strong>Benchmarks ≠ production.</strong> BIRD/Spider measure SQL generation, not end-to-end business trust; no public production accuracy data from real customers exists anywhere we looked.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="sources"><span class="sec">Section 9</span>Sources</h2>
+<p class="note">Every source below was fetched and read by a research agent during this evaluation (2026-08-20). Grades: <span class="badge b-ind">independent</span> <span class="badge b-prac">practitioner</span> <span class="badge b-vend">vendor</span>.</p>
+
+<h3>Benchmarks and papers</h3>
+<ul class="srcs">
+  <li><span class="badge b-ind">independent</span> Spider 2.0 — Lei et al., ICLR 2025 · <a href="https://arxiv.org/abs/2411.07763">arxiv.org/abs/2411.07763</a> · leaderboard <a href="https://spider2-sql.github.io/">spider2-sql.github.io</a></li>
+  <li><span class="badge b-ind">independent</span> BEAVER — Chen, Stonebraker, Cafarella et al. (MIT) · <a href="https://arxiv.org/abs/2409.02038">arxiv.org/abs/2409.02038</a></li>
+  <li><span class="badge b-ind">independent</span> GSK business-context study — Painter et al., JAMIA Open 2025 · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11806702/">pmc.ncbi.nlm.nih.gov/articles/PMC11806702</a></li>
+  <li><span class="badge b-ind">independent</span> BIRD benchmark — Li et al. · <a href="https://bird-bench.github.io/">bird-bench.github.io</a></li>
+  <li><span class="badge b-vend">vendor</span> data.world KG study — Sequeda et al. 2023 · <a href="https://arxiv.org/abs/2311.07509">arxiv.org/abs/2311.07509</a> · follow-up <a href="https://arxiv.org/abs/2405.11706">arxiv.org/abs/2405.11706</a></li>
+  <li><span class="badge b-vend">vendor</span> Cube semantic-layer benchmark 2026 · <a href="https://arxiv.org/pdf/2604.25149">arxiv.org/pdf/2604.25149</a></li>
+  <li><span class="badge b-vend">vendor</span> dbt Labs, "Semantic layer vs text-to-SQL" 2026 · <a href="https://docs.getdbt.com/blog/semantic-layer-vs-text-to-sql-2026">docs.getdbt.com/blog/semantic-layer-vs-text-to-sql-2026</a></li>
+  <li><span class="badge b-ind">independent</span> AskData (AT&amp;T) auto-metadata — <a href="https://arxiv.org/abs/2505.19988">arxiv.org/abs/2505.19988</a> · RoboPhD — <a href="https://arxiv.org/abs/2601.01126">arxiv.org/abs/2601.01126</a></li>
+</ul>
+
+<h3>Practitioner accounts and forums</h3>
+<ul class="srcs">
+  <li><span class="badge b-prac">practitioner</span> Benn Stancil — <a href="https://benn.substack.com/p/metrics-layer">The missing piece</a> · <a href="https://benn.substack.com/p/minerva-metrics-layer">Minerva</a> · <a href="https://benn.substack.com/p/self-serve-still-a-problem">Self-serve</a> · <a href="https://benn.substack.com/p/bi-is-dead">BI is dead</a> · <a href="https://benn.substack.com/p/the-context-layer">The context layer</a></li>
+  <li><span class="badge b-prac">practitioner</span> Jay Sobel, "Stop trying to make semantic layer happen" · <a href="https://jaysobel.substack.com/p/stop-trying-to-make-semantic-layer">jaysobel.substack.com</a></li>
+  <li><span class="badge b-prac">practitioner</span> Valentin Leister, "Semantic layer is a mess" · <a href="https://semanticlayer.substack.com/p/semantic-layer-is-a-mess">semanticlayer.substack.com</a></li>
+  <li><span class="badge b-prac">practitioner</span> Peter Nicholson, "Semantic model sprawl is a symptom" · <a href="https://petenicholson.co.uk/semantic-model-sprawl-is-a-symptom-not-the-disease/">petenicholson.co.uk</a></li>
+  <li><span class="badge b-prac">practitioner</span> Prukalpa Sankar, "Semantic layers failed…" · <a href="https://contextandchaos.substack.com/p/semantic-layers-failed-context-graphs">contextandchaos.substack.com</a></li>
+  <li><span class="badge b-prac">practitioner</span> InterWorks, "Introducing Models in ThoughtSpot" · <a href="https://interworks.com/blog/2024/10/03/introducing-models-in-thoughtspot/">interworks.com</a></li>
+  <li><span class="badge b-prac">practitioner</span> WW Tech lookml-tools · <a href="https://ww-tech.github.io/lookml-tools/README.html">ww-tech.github.io</a></li>
+  <li><span class="badge b-prac">practitioner</span> Vesko Vujovic, "SQL fan trap" · <a href="https://blog.veskovujovic.me/posts/sql-fan-trap/">blog.veskovujovic.me</a></li>
+  <li><span class="badge b-prac">practitioner</span> SeattleDataGuy, "Escape the ad-hoc data request" · <a href="https://seattledataguy.substack.com/p/how-to-escape-the-ad-hoc-data-request">seattledataguy.substack.com</a> · Mengying Li · <a href="https://mengying.substack.com/p/can-ai-really-solve-the-pain-points">mengying.substack.com</a></li>
+  <li><span class="badge b-prac">practitioner</span> Dan Saber, "Self-serve analytics and other corporate fantasies" · <a href="https://dsaber.substack.com/p/self-serve-analytics-and-other-corporate">dsaber.substack.com</a></li>
+  <li><span class="badge b-prac">practitioner</span> Ergest Xheblati, "Make data modeling fun again" · <a href="https://sqlpatterns.com/p/make-data-modeling-fun-again">sqlpatterns.com</a></li>
+  <li><span class="badge b-prac">practitioner</span> HN threads — <a href="https://news.ycombinator.com/item?id=34724207">dbt acquires Transform</a> · <a href="https://news.ycombinator.com/item?id=44953575">Why semantic layers matter</a> · <a href="https://news.ycombinator.com/item?id=35774107">Cube.js</a> · <a href="https://news.ycombinator.com/item?id=25074320">visual ETL continuum</a> · <a href="https://news.ycombinator.com/item?id=23879599">Alteryx UI success</a> · <a href="https://news.ycombinator.com/item?id=38820201">low-code skepticism</a> · <a href="https://news.ycombinator.com/item?id=28994223">LookML fan</a></li>
+  <li><span class="badge b-prac">practitioner</span> Databricks community, "Genie real-world experience" · <a href="https://community.databricks.com/t5/generative-ai/ai-bi-genie-real-world-experience/td-p/83582">community.databricks.com</a></li>
+  <li><span class="badge b-prac">practitioner</span> Ken Flerlage on Tableau's data model · <a href="https://www.flerlagetwins.com/2020/05/tableau-data-model.html">flerlagetwins.com</a> · Meg Johnson, "the noodle" · <a href="https://godatadrive.com/blog/2020/5/8/tableaus-new-data-model-aka-the-noodle">godatadrive.com</a></li>
+  <li><span class="badge b-prac">practitioner</span> Benoit Pimpaud, "How I failed to implement dbt" · <a href="https://fromanengineersight.substack.com/p/how-i-failed-to-implement-dbt-in">fromanengineersight.substack.com</a></li>
+  <li><span class="badge b-prac">practitioner</span> r/dataengineering semantic-layer thread, via digest (secondhand) · <a href="https://dataengineeringcommunity.substack.com/p/data-engineering-digest-october-2025">dataengineeringcommunity.substack.com</a></li>
+</ul>
+
+<h3>Vendor docs, essays and market signals</h3>
+<ul class="srcs">
+  <li><span class="badge b-vend">vendor</span> OSI press release (Snowflake, Salesforce, dbt, ThoughtSpot + 14) · <a href="https://www.snowflake.com/en/news/press-releases/snowflake-salesforce-dbt-labs-and-more-revolutionize-data-readiness-for-ai-with-open-semantic-interchange-initiative/">snowflake.com</a> · <a href="https://www.getdbt.com/blog/the-osi-spec-updates">dbt OSI update</a></li>
+  <li><span class="badge b-vend">vendor</span> Snowflake — Cortex Analyst accuracy blog · <a href="https://www.snowflake.com/en/blog/engineering/cortex-analyst-text-to-sql-accuracy-bi/">blog</a> · <a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-analyst">docs</a> · <a href="https://www.snowflake.com/en/blog/engineering/native-semantic-views-ai-bi/">semantic views</a> · <a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-analyst/verified-query-repository">VQR</a> · <a href="https://www.snowflake.com/en/blog/engineering/agentic-semantic-model-text-to-sql/">agentic semantic models</a></li>
+  <li><span class="badge b-vend">vendor</span> Databricks — <a href="https://docs.databricks.com/aws/en/genie/best-practices">Genie best practices</a> · <a href="https://docs.databricks.com/aws/en/uc-semantics/metric-views">metric views</a></li>
+  <li><span class="badge b-vend">vendor</span> Microsoft — "Prep data for AI" (Power BI Copilot) · <a href="https://learn.microsoft.com/en-us/power-bi/create-reports/copilot-prepare-data-ai">learn.microsoft.com</a> · Tableau data model · <a href="https://help.tableau.com/current/pro/desktop/en-us/datasource_datamodel.htm">help.tableau.com</a></li>
+  <li><span class="badge b-vend">vendor</span> Cube, "Why agentic AI needs a semantic core" · <a href="https://cube.dev/blog/why-agentic-ai-needs-a-semantic-core">cube.dev</a> · Omni — <a href="https://omni.co/blog/put-your-semantic-layer-where-the-action-happens">semantic layer placement</a> · <a href="https://omni.co/blog/bi-semantic-layer-on-top-of-dbt">on top of dbt</a> · Lightdash · <a href="https://www.lightdash.com/blogpost/why-were-building-an-open-semantic-layer">open semantic layer</a> · Euno · <a href="https://euno.ai/blog/semantic-layers">semantic layers</a> · AtScale · <a href="https://www.atscale.com/blog/semantic-layers-make-genai-more-accurate/">GenAI accuracy</a></li>
+  <li><span class="badge b-vend">vendor</span> Divergent bets — PromptQL · <a href="https://promptql.io/blog/semantic-layer-dead-long-live-wiki">semantic layer dead</a> · MotherDuck · <a href="https://motherduck.com/blog/who-needs-a-semantic-layer-anyway/">who needs one</a> · <a href="https://motherduck.com/blog/bird-bench-and-data-models/">bird bench</a> · Fabi (Lei Tang interview) · <a href="https://dataneighbor.substack.com/p/is-your-data-ready-for-ai">dataneighbor.substack.com</a> · Holistics · <a href="https://www.holistics.io/blog/bi-as-code/">BI as code</a> · <a href="https://www.holistics.io/blog/looker-bi-tool-review/">Looker review</a></li>
+  <li><span class="badge b-vend">vendor</span> dbt Labs — <a href="https://www.getdbt.com/resources/state-of-analytics-engineering-2026">State of AE 2026</a> · <a href="https://www.getdbt.com/blog/state-of-analytics-engineering-2025-summary">2025 summary</a> · <a href="https://www.getdbt.com/blog/dbt-labs-100m-arr-milestone">$100M ARR</a> · <a href="https://docs.getdbt.com/blog/framework-refactor-alteryx-dbt">Alteryx→dbt refactor</a> · Tristan Handy interview · <a href="https://dataanalysis.substack.com/p/when-ai-builds-the-data-models">dataanalysis.substack.com</a></li>
+  <li><span class="badge b-vend">vendor</span> Misc — Solid, "From universes to agents" · <a href="https://journey.getsolid.ai/p/from-universes-to-agents-a-brief">journey.getsolid.ai</a> · Count, "Why people don't trust your numbers" · <a href="https://count.co/blog/why-people-dont-trust-your-numbers-and-what-you-can-do-about-it">count.co</a> · colrows, dbt SL pricing · <a href="https://colrows.com/blogs/dbt-semantic-layer-pricing/">colrows.com</a> · Kai Waehner · <a href="https://www.kai-waehner.de/blog/2025/02/02/why-generative-ai-and-data-streaming-are-replacing-visual-coding-with-low-code-no-code-platforms/">GenAI vs visual coding</a> · Matillion · <a href="https://www.matillion.com/blog/embracing-low-code-pipeline-tools-a-data-engineers-perspective">low-code perspective</a> · Andrew Taft · <a href="https://towardsdatascience.com/semantic-free-is-the-future-of-business-intelligence-27aae1d11563/">semantic-free BI</a></li>
+</ul>
+
+<p class="note" style="margin-top:32px">Prepared 2026-08-20 in the Data Studio MVP session. This file is a deliverable, not part of the 8-file markdown working set. Companion scratch notes: assumption inventory and raw lane findings (session scratchpad).</p>
+
+</div>
+<script>
+(function () {
+  var links = document.querySelectorAll('.sidenav a[href^="#"]');
+  var map = {};
+  links.forEach(function (l) { map[l.getAttribute('href').slice(1)] = l; });
+  function setActive(id) {
+    links.forEach(function (l) { l.classList.remove('active'); });
+    if (map[id]) map[id].classList.add('active');
+  }
+  var headings = Array.prototype.slice.call(document.querySelectorAll('h2[id], .page[id]'));
+  var observer = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (e.isIntersecting) setActive(e.target.id);
+    });
+  }, { rootMargin: '-8% 0px -78% 0px' });
+  headings.forEach(function (h) { observer.observe(h); });
+  links.forEach(function (l) {
+    l.addEventListener('click', function () { setActive(l.getAttribute('href').slice(1)); });
+  });
+})();
+</script>
+</body>
+</html>

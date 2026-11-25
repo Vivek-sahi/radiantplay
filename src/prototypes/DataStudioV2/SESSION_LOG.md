@@ -58,3 +58,12 @@ deferred. `modelFormulas` turned out to already exist as an unreachable Vision-e
 Columns tab — the third instance of "the working code existed and the path in use didn't reach it" —
 and was reused rather than duplicated. Typecheck and build held at baseline throughout (ModelCanvas
 17, index 2). Next session: extract this into a new Radiant Play prototype, `Data Studio MVP`.
+
+**2026-09-02.** Locked the prototype to the **Demo cut** for a customer call: one `LOCKED_VARIANT`
+flag at the top of `variant.tsx` hides the `VariantToggle` and overrides `?v=` and `localStorage`,
+so every visitor lands on Demo with no way off it. Chosen over deleting anything — the four cuts,
+the toggle and `setVariant` are untouched, and setting the flag back to `null` restores the tabs
+exactly as they were (localStorage is never written while locked, so remembered choices survive).
+Vivek's call: Demo is closest to the vision, so it stays the public face for now; tabs return in
+about a week if needed. Typecheck held at baseline (zero errors in `variant.tsx`), build clean.
+Committed alone as `09218f1`, pushed to origin, deployed to radiantplay-nine.vercel.app.

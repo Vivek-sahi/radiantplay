@@ -53,12 +53,16 @@ documents — it already happened once, with the per-table cache badge.
 
 ---
 
-## Keep the working set at 8 files
+## Keep the working set at 9 files
 
-`FOUNDATION.md` · `CLAUDE.md` · `CONTEXT.md` · `PRD.md` · `DESIGN.md` · `SESSION_LOG.md` ·
-`reference.md` · `design-system.md`.
+`FOUNDATION.md` · `CLAUDE.md` · `CONTEXT.md` · `PRD.md` · `DESIGN.md` · `RECON.md` ·
+`SESSION_LOG.md` · `reference.md` · `design-system.md`.
 
-**Do not add a ninth.** `DataStudioV2` held 94 markdown files on 2026-08-13 and the cost was real:
+`RECON.md` (added 2026-08-20, at Vivek's request) is the working feedback doc for the
+canvas/spreadsheet/query re-examination — open calls live there until made, then land in
+PRD/DESIGN as usual.
+
+**Do not add a tenth.** `DataStudioV2` held 94 markdown files on 2026-08-13 and the cost was real:
 nobody knew which were current, and stale ones were read as authoritative. A new document is almost
 always a section in one of the above. If something genuinely needs its own file, say so and ask
 first.

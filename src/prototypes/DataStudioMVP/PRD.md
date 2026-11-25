@@ -4,7 +4,7 @@ _The journey, then every feature as the user meets it, with the expected behavio
 stands. **This doubles as the test plan.** The why, the vocabulary and the principles are in
 `FOUNDATION.md` — not repeated here._
 
-**Last updated:** 2026-08-19
+**Last updated:** 2026-08-20
 
 **Status key:** ✅ works · 🟡 partial · ❌ not built · ❓ behaviour not decided
 
@@ -79,6 +79,36 @@ This prototype is the MVP. The phases after it are where the product goes, and t
 | **Then** | **AI readiness** — the model as something an agent consumes, and how a human understands that | |
 | **Then** | **Continuous improvement and monitoring** — a model decays, so this is how it's maintained | |
 | **North star** | The full agentic experience: a model created from conversation, readiness checks, the Spotter hand-off | Built at `DataStudioV2` `?v=demo` |
+
+### The vision, as the team lives it
+
+_Stated by Vivek, 2026-08-20 — the multi-phase vision, features arriving phase by phase. Steps
+1–15 of his telling are the MVP journey above; everything after is a later phase. ⚠️ The
+narrative order below is how the team's life unfolds, **not confirmed as the phase order** — see
+open questions._
+
+**After the model is live — monitoring.** The team monitors the model's usage. They can see
+**every chat where the model was used to generate an answer**, the user's feedback on it, and
+**AI evals**: whether the agent got confused, whether the user had to clarify, whether the agent
+had to be told which metric to use. They update the model's semantic data or its instructions
+from those signals. _The richest statement of the monitoring phase to date — it lives here and
+nowhere else._
+
+**External data.** A team turns up with a CSV. It is added to the model, cleaned with
+transformations, and then **it is a table** — treated exactly as a warehouse table is. Data
+sitting in apps reachable by API comes in through **Python**, is cleaned, and gets the same
+treatment.
+
+**Caching.** The entire data is cached and refreshed rather than queried live from the
+warehouse — **to control costs**. ⚠️ That is a new reason: `FOUNDATION.md` ties canvas caching
+to multi-source joins only, and a cost rationale exists with one warehouse. Whether this step is
+the existing **model cache** (already on a saved model's Caching tab) or **canvas caching**
+returning is open.
+
+**Context, from everywhere.** Added 2026-08-20: *"gathering context from as many places as
+possible to power our AI and data models with useful context."* Sources and phase unspecified —
+open. (The 2026-08-20 evidence review found the market moving exactly here: query-log mining,
+auto-generated semantic drafts, wiki/doc context — see `critical-evaluation.html`.)
 
 ---
 
@@ -285,6 +315,13 @@ exploring the data.
 - Whether the tabs become Build / Explore
 - How much the system should claim to have checked
 - What the old-canvas card opens
+- **The vision's caching step (2026-08-20):** is "cache the entire data, refresh instead of live
+  queries, to control costs" the existing **model cache** or **canvas caching** returning? And the
+  cost rationale is new — `FOUNDATION.md` ties canvas caching to multi-source only
+- **Whether the vision's narrative order re-orders the phases** — it has monitoring before
+  external data; the table has Python/SQL first
+- **"Semantic information at column node"** (vision step 12) — the data view's Semantic toggle,
+  or a per-column surface on the canvas?
 
 **Needs validation, not a decision:** whether we ever refuse a join.
 
@@ -304,3 +341,6 @@ the formula builder. **Her POC V2 work merges into this prototype when she is do
 **Inherited:** the Spotter agent, driving the canvas through `agentAddTables`, `agentAddJoins` and
 `agentAddPythonSource`. **The agent cannot trigger caching and cannot save a model** — those are
 human-only.
+
+**Other teams (2026-08-20):** monitoring/evals · AI readiness · context gathering. They arrive as
+integrations; each one ends in an edit to a model, which happens on our surface. Seams undefined.

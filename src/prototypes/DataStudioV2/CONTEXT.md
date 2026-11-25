@@ -3,7 +3,7 @@
 _What exists right now. Requirements are in `PRD.md`; what's in flight and why is in `DESIGN.md`;
 history is in `SESSION_LOG.md`. **State only** — no changelog._
 
-**Last updated:** 2026-08-17 (session 158)
+**Last updated:** 2026-09-02
 
 ---
 
@@ -12,6 +12,11 @@ history is in `SESSION_LOG.md`. **State only** — no changelog._
 One codebase, four experiences, selected at runtime by `?v=` → `localStorage` → default. A
 `VariantToggle` sits in the header and the choice is reflected back into the URL, so each cut is
 shareable and reload-safe. `variant.tsx` owns this.
+
+⚠️ **Temporarily locked to Demo (2026-09-02, for a customer call).** `LOCKED_VARIANT` at the top of
+`variant.tsx` is set to `'demo'`: the header toggle is hidden and `?v=` / `localStorage` are
+ignored, so every visitor lands on Demo. Set it back to `null` to restore everything below —
+expected back in about a week.
 
 | Cut | `?v=` | What it is |
 |---|---|---|

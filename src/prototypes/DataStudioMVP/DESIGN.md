@@ -23,6 +23,12 @@ anyone's** — every surface it held is now a modal, so it renders nothing.
 three calls — `agentAddTables`, `agentAddJoins`, `agentAddPythonSource`. That is the entire API
 surface between a conversation and the canvas, and the feasibility question in one line.
 
+**Other teams (stated by Vivek, 2026-08-20):** **monitoring/evals**, **AI readiness**, and
+**context gathering** are each being built by other teams — not ours. Ours is the modeling
+canvas and the model object. ⚠️ Consequence: those three phases of the vision arrive as
+*integrations*, like the agent — and every one of them terminates in an edit to a model, which
+happens on our surface. The seams are undefined.
+
 ---
 
 ## The extraction — what was done, and what it left

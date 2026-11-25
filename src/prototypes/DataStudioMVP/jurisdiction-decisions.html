@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sheet Decisions</title>
+<style>
+  :root {
+    --ink:#1d232f; --ink-2:#4a5364; --ink-3:#6e7787;
+    --ground:#fff; --sunken:#f6f7f9; --line:#e3e6ea;
+    --green-bg:#e7f4ec; --green-ink:#1c6b3c;
+    --blue-bg:#e8f0fd; --blue-ink:#2456b3;
+    --amber-bg:#fdf3e0; --amber-ink:#8a5a10;
+    --red-bg:#fdeaea; --red-ink:#a03030;
+    --grey-bg:#eef0f3; --grey-ink:#5a6270;
+    --accent:#2770ef;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+         color:var(--ink); background:var(--ground); line-height:1.6; font-size:16px; padding:48px 24px 96px; }
+  .page { max-width:760px; margin:0 auto; }
+  h1 { font-size:28px; letter-spacing:-0.02em; margin-bottom:10px; }
+  .meta { color:var(--ink-3); font-size:13px; margin-bottom:28px; }
+  h2 { font-size:19px; margin:44px 0 14px; }
+  h2 .chip { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; padding:3px 10px; border-radius:12px; vertical-align:3px; margin-right:8px; }
+  .chip-r { background:var(--red-bg); color:var(--red-ink); }
+  .chip-c { background:var(--amber-bg); color:var(--amber-ink); }
+  .chip-a { background:var(--green-bg); color:var(--green-ink); }
+  p { margin:10px 0; }
+  a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
+
+  .bigidea { background:var(--sunken); border:1px solid var(--line); border-radius:14px; padding:20px 24px; margin:24px 0; }
+  .bigidea h3 { font-size:16px; margin-bottom:10px; }
+  .twobox { display:flex; gap:14px; margin:14px 0 6px; flex-wrap:wrap; }
+  .twobox .box { flex:1; min-width:240px; background:var(--ground); border:1px solid var(--line); border-radius:10px; padding:14px 16px; font-size:14px; }
+  .twobox .box b { display:block; margin-bottom:4px; font-size:14.5px; }
+  .twobox .box.q { border-color:#bcd3fa; background:var(--blue-bg); }
+
+  .card { border:1px solid var(--line); border-radius:14px; padding:18px 20px 14px; margin:16px 0; }
+  .card h3 { font-size:16.5px; margin-bottom:4px; }
+  .card .id { color:var(--ink-3); font-weight:700; margin-right:6px; font-size:14px; }
+  .card .one { color:var(--ink-2); font-size:14.5px; margin:2px 0 10px; }
+  .rec { display:inline-block; font-size:12px; font-weight:700; padding:2px 10px; border-radius:6px; margin-top:10px; }
+  .rec-mvp { background:var(--green-bg); color:var(--green-ink); }
+  .rec-later { background:var(--amber-bg); color:var(--amber-ink); }
+  .rec-docs { background:var(--blue-bg); color:var(--blue-ink); }
+  details { margin-top:10px; }
+  summary { cursor:pointer; font-size:13.5px; color:var(--accent); user-select:none; }
+  details p { font-size:14px; color:var(--ink-2); }
+
+  /* --- little pictures --- */
+  .mock { background:var(--sunken); border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin:10px 0; font-size:13px; overflow-x:auto; }
+  .mock .cap { font-size:11px; text-transform:uppercase; letter-spacing:0.07em; color:var(--ink-3); font-weight:600; margin-bottom:8px; }
+  .mt { border-collapse:collapse; background:var(--ground); border:1px solid var(--line); border-radius:6px; }
+  .mt th { background:#eef1f5; font-size:12px; padding:4px 12px; text-align:left; border-bottom:1px solid var(--line); font-weight:600; color:var(--ink-2); }
+  .mt td { padding:4px 12px; border-bottom:1px solid var(--line); font-size:12.5px; }
+  .mt tr:last-child td { border-bottom:none; }
+  .bad { background:var(--red-bg); color:var(--red-ink); font-weight:600; }
+  .warnchip { display:inline-block; background:var(--amber-bg); color:var(--amber-ink); font-size:10.5px; font-weight:700; border-radius:8px; padding:0 6px; margin-left:6px; }
+  .banner { background:var(--ground); border:1px solid var(--line); border-left:4px solid var(--amber-ink); border-radius:8px; padding:10px 14px; font-size:13px; }
+  .banner .act { display:inline-block; margin-top:6px; background:var(--blue-bg); color:var(--blue-ink); font-weight:600; border-radius:6px; padding:2px 10px; font-size:12.5px; }
+  .menu { background:var(--ground); border:1px solid var(--line); border-radius:8px; width:220px; padding:4px 0; box-shadow:0 2px 8px rgba(0,0,0,0.06); }
+  .menu .mi { padding:6px 14px; font-size:13px; }
+  .menu .mi.off { color:#b3bac4; }
+  .menu .hint { font-size:11.5px; color:var(--ink-3); padding:2px 14px 8px; }
+  .fbar { background:var(--ground); border:1px solid var(--line); border-radius:8px; padding:8px 12px; font-family:ui-monospace,Menlo,monospace; font-size:12.5px; }
+  .fmsg { font-size:12.5px; color:var(--ink-2); margin-top:6px; font-family:-apple-system,BlinkMacSystemFont,sans-serif; }
+  .fmsg .act { color:var(--blue-ink); font-weight:600; }
+  .slider { display:flex; align-items:center; gap:10px; background:var(--ground); border:1px solid var(--line); border-radius:8px; padding:8px 14px; font-size:12.5px; width:fit-content; }
+  .track { position:relative; width:120px; height:4px; background:var(--line); border-radius:2px; }
+  .knob { position:absolute; left:60%; top:-4px; width:12px; height:12px; border-radius:50%; background:var(--accent); }
+
+  table.sheet-sum { border-collapse:collapse; width:100%; margin:14px 0; font-size:14px; }
+  table.sheet-sum th { text-align:left; font-size:11.5px; text-transform:uppercase; letter-spacing:0.06em; color:var(--ink-3); padding:7px 10px 7px 0; border-bottom:2px solid var(--line); }
+  table.sheet-sum td { padding:9px 10px 9px 0; border-bottom:1px solid var(--line); vertical-align:top; }
+  @media (max-width:640px){ body{padding:24px 14px 64px;} }
+</style>
+</head>
+<body>
+<div class="page">
+
+<h1>What to add, change and remove — after the "Modelling Basics" doc</h1>
+<p class="meta">2026-08-20 · 10 decisions, each with a picture of what you'd see · my recommendation on each, calls are yours</p>
+
+<div class="bigidea">
+  <h3>The whole thing is one idea</h3>
+  <p style="font-size:14.5px">The other PM's point, boiled down: <strong>some things in a model are rows, and some things are answers to questions.</strong> A spreadsheet can only show rows. Today our sheet shows <em>everything</em> as rows — so for the question-shaped things it quietly shows wrong numbers.</p>
+  <div class="twobox">
+    <div class="box">
+      <b>Rows → the Spreadsheet</b>
+      One table, clean joins, per-row formulas, renames.
+      The sheet is honest here. <em>Keep exactly as is.</em>
+    </div>
+    <div class="box q">
+      <b>Answers → Query</b>
+      Averages, running totals, parameters, tricky table shapes.
+      These only get a value once a question is asked — so the honest preview is a question. <em>We already built Query; we just point to it.</em>
+    </div>
+  </div>
+  <p style="font-size:14px; color:var(--ink-2)">Every item below is just this rule applied somewhere. Nothing touches where formulas and filters are created — that stays the spreadsheet. And we already follow this rule once: "Model" is disabled in the scope menu until every table is joined. We're extending a pattern we have, not inventing one.</p>
+</div>
+
+<h2>Start here — the 10 calls</h2>
+<table class="sheet-sum">
+  <tr><th style="width:36px">#</th><th>In plain words</th><th style="width:110px">My take</th></tr>
+  <tr><td><b>R1</b></td><td>Stop letting people filter an average — show why instead</td><td><span class="rec rec-mvp" style="margin:0">MVP</span></td></tr>
+  <tr><td><b>C1</b></td><td>When the flat table would be wrong, say so instead of showing it</td><td><span class="rec rec-mvp" style="margin:0">MVP</span></td></tr>
+  <tr><td><b>C2</b></td><td>Warn when a number repeats and totals go wrong</td><td><span class="rec rec-mvp" style="margin:0">MVP</span></td></tr>
+  <tr><td><b>C3</b></td><td>When a formula can't show in the sheet, say why + open Query</td><td><span class="rec rec-mvp" style="margin:0">MVP</span></td></tr>
+  <tr><td><b>C4</b></td><td>Treat Query as the second preview, not just a test step</td><td><span class="rec rec-mvp" style="margin:0">MVP</span></td></tr>
+  <tr><td><b>C5</b></td><td>Make outer-join blanks look intentional, not broken</td><td><span class="rec rec-later" style="margin:0">Later</span></td></tr>
+  <tr><td><b>A1</b></td><td>Build the shared checklist with the other PM</td><td><span class="rec rec-docs" style="margin:0">Now, docs</span></td></tr>
+  <tr><td><b>A2</b></td><td>Detect the two dangerous table shapes (powers C1)</td><td><span class="rec rec-mvp" style="margin:0">MVP</span></td></tr>
+  <tr><td><b>A3</b></td><td>Joining the same two tables twice: give a clear answer, not silence</td><td><span class="rec rec-mvp" style="margin:0">MVP (msg)</span></td></tr>
+  <tr><td><b>A4</b></td><td>Parameter preview = a control you move, numbers update</td><td><span class="rec rec-later" style="margin:0">Later</span></td></tr>
+</table>
+
+<!-- ================= REMOVE ================= -->
+<h2><span class="chip chip-r">Remove</span>One thing to take away</h2>
+
+<div class="card">
+  <h3><span class="id">R1</span>Stop letting people filter an average</h3>
+  <p class="one">"avg deal = 350" is <em>one number</em>. "Only regions where avg &gt; 350" isn't a row filter — it's a question. The real product blocks this; our sheet allows it today, which demos something impossible.</p>
+  <div class="mock">
+    <p class="cap">What you'd see — column menu on an average column</p>
+    <div class="menu">
+      <div class="mi">Rename</div>
+      <div class="mi off">Filter</div>
+      <div class="hint">Averages don't have rows to filter.<br>Ask it in Query instead →</div>
+    </div>
+  </div>
+  <span class="rec rec-mvp">MVP — small, removes a lie</span>
+  <details><summary>More</summary>
+    <p>Only aggregate columns lose the filter — normal columns and per-row formula columns keep theirs. The menu item stays visible but disabled with the reason, same pattern as Query on an unsaved model: never a mystery-grey button.</p>
+  </details>
+</div>
+
+<!-- ================= CHANGE ================= -->
+<h2><span class="chip chip-c">Change</span>Five changes to the sheet</h2>
+
+<div class="card">
+  <h3><span class="id">C1</span>When the flat table would be wrong, say so instead of showing it</h3>
+  <p class="one">Some table combinations have <em>no</em> correct flat version — every number would double-count. The real product refuses to show these. We currently show them, wrong. The fix: the sheet says what's going on and offers the honest route.</p>
+  <div class="mock">
+    <p class="cap">What you'd see — in the sheet, where the rows would be</p>
+    <div class="banner">
+      <b>This model can't be shown as one flat table.</b><br>
+      Sales and Deliveries both count things, and joining them repeats every row — totals would double-count.<br>
+      <span class="act">Preview with a question →</span>
+    </div>
+  </div>
+  <span class="rec rec-mvp">MVP — the heart of the whole doc</span>
+  <details><summary>More</summary>
+    <p>The header, toolbar and formula bar stay put — only the rows area shows the message (same slot as the existing "orphan table" error). The canvas is never blocked: you can still draw any join. Only the preview changes. This extends the existing rule "Model is disabled until every table is joined." Needs A2 (the detector) and one deliberately tricky pair of tables in the demo data.</p>
+  </details>
+</div>
+
+<div class="card">
+  <h3><span class="id">C2</span>Warn when a number repeats and totals go wrong</h3>
+  <p class="one">Join Customers (with MRR) to their Tickets and MRR repeats on every ticket row. It <em>looks</em> fine — and every total is now wrong. Today we say nothing. Their doc proved our "users will notice the repetition" assumption false: this repetition doesn't look like repetition.</p>
+  <div class="mock">
+    <p class="cap">What you'd see — a small marker on the repeating column</p>
+    <table class="mt">
+      <tr><th>Ticket</th><th>Customer</th><th>MRR <span class="warnchip">repeats ×3</span></th></tr>
+      <tr><td>T-1</td><td>Acme</td><td>1,000</td></tr>
+      <tr><td>T-2</td><td>Acme</td><td>1,000</td></tr>
+      <tr><td>T-3</td><td>Acme</td><td>1,000</td></tr>
+      <tr><td class="bad">SUM</td><td></td><td class="bad">3,000 — real MRR: 1,000</td></tr>
+    </table>
+    <p class="fmsg">Hover the marker: "MRR belongs to Customers. Here it repeats per ticket, so totals overcount."</p>
+  </div>
+  <span class="rec rec-mvp">MVP — repairs our correctness story</span>
+  <details><summary>More</summary>
+    <p>Second, smaller signal: the moment a join applies, the toast states the row change — "2 customers → 4 rows." Nothing is blocked; the marker just tells the truth. ⚠️ Dependency: this only works if cardinality is real — today every join is hardcoded many-to-one, so queue item #10 (auto-propose cardinality) becomes required, not nice-to-have.</p>
+  </details>
+</div>
+
+<div class="card">
+  <h3><span class="id">C3</span>When a formula can't show in the sheet, say why — and open Query</h3>
+  <p class="one">Running totals, ranks and "% of region" formulas literally have no value until someone asks a question — the grouping in the question changes the numbers. We already refuse them (right instinct!) but the message reads like "not implemented." Give it the real reason and a way forward.</p>
+  <div class="mock">
+    <p class="cap">What you'd see — formula bar</p>
+    <div class="fbar">=cumulative_sum ( sales )</div>
+    <p class="fmsg">Running totals change with the question being asked — there's no single column to show here. <span class="act">Preview it in Query →</span></p>
+  </div>
+  <span class="rec rec-mvp">MVP for the message + link</span> <span class="rec rec-later">Later: show averages as one big value instead of a repeated column</span>
+  <details><summary>More</summary>
+    <p>Three formula kinds, three behaviours: per-row formulas (if/then, text, math) keep today's live column — that part their doc explicitly endorses. Simple aggregates (avg, sum) should eventually render as a single value object, not a column of identical cells — that's the "Later" half. Question-time formulas stay out of the sheet with the honest message.</p>
+  </details>
+</div>
+
+<div class="card">
+  <h3><span class="id">C4</span>Treat Query as the second preview, not just a test step</h3>
+  <p class="one">Their doc's best suggestion is something we already built. Query <em>is</em> the honest preview for everything question-shaped. The change is mostly wiring: every "can't show this here" message links straight into Query, pre-filled with the thing you were looking at.</p>
+  <span class="rec rec-mvp">MVP — cheap, Query already exists</span>
+  <details><summary>More</summary>
+    <p>No new surface, no new chrome. R1's hint, C1's banner and C3's message all get the same one-click route into Query, seeded with the relevant columns. Vocabulary shift in how we talk about it: the sheet previews rows, Query previews answers — together that's "preview."</p>
+  </details>
+</div>
+
+<div class="card">
+  <h3><span class="id">C5</span>Make outer-join blanks look intentional, not broken</h3>
+  <p class="one">Budget vs Actuals joined with a full outer join produces blank cells <em>on purpose</em> — Marketing has budget but no spend yet. In a plain grid those blanks read as missing data.</p>
+  <div class="mock">
+    <p class="cap">What you'd see</p>
+    <table class="mt">
+      <tr><th>Department</th><th>Budget</th><th>Actuals</th></tr>
+      <tr><td>Sales</td><td>50,000</td><td>48,000</td></tr>
+      <tr><td>Marketing</td><td>30,000</td><td style="color:#8a93a3">— no spend yet</td></tr>
+      <tr><td>Support</td><td style="color:#8a93a3">— not budgeted</td><td>12,000</td></tr>
+    </table>
+  </div>
+  <span class="rec rec-later">Later — blocked anyway</span>
+  <details><summary>More</summary>
+    <p>Can't do this honestly yet: today three of our four join types secretly behave the same (queue #9), so there are no real outer-join blanks to explain. Fix #9 first; this rides along after.</p>
+  </details>
+</div>
+
+<!-- ================= ADD ================= -->
+<h2><span class="chip chip-a">Add</span>Four additions — two are paper, not pixels</h2>
+
+<div class="card">
+  <h3><span class="id">A1</span>Build the shared checklist with the other PM</h3>
+  <p class="one">Their closing ask, and the cheapest thing here: one list of every modeling feature, graded — <em>sheet shows it fine · sheet shows it with a warning · only Query can show it</em>. It becomes the agreed contract for C1, and the place where things we're consciously skipping (row-level security, the join rule, progressive filters) are written down as decisions instead of surprises.</p>
+  <span class="rec rec-docs">Now — a PRD section, built together</span>
+  <details><summary>More</summary>
+    <p>Goes into PRD.md, which is already one-row-per-feature. Also fixes a claim their doc exposed: our PRD says the join settings are "at parity with the current product" — the real product also does multi-condition joins, non-equi joins, aliasing and a join rule. Parity gets restated honestly, with each gap marked in or out by decision. Take them up on their offer to pair on it.</p>
+  </details>
+</div>
+
+<div class="card">
+  <h3><span class="id">A2</span>Detect the two dangerous table shapes</h3>
+  <p class="one">The two shapes that make flat tables lie (two "counting" tables sharing a lookup table; a chain where both sides count things) can be spotted from what the canvas already knows — the joins and their cardinalities. This is the detector that feeds C1's message. No SQL, no query planner: a simple walk over the join graph.</p>
+  <span class="rec rec-mvp">MVP — it's C1's engine, not a separate feature</span>
+  <details><summary>More</summary>
+    <p>Chasm trap = two+ tables carrying measures, connected only through shared dimensions. Fan trap = a one-to-many chain with measures on both "many" ends. Both readable from join configs + column types at our prototype's scale. Joins are still never refused — that stays an open question deliberately.</p>
+  </details>
+</div>
+
+<div class="card">
+  <h3><span class="id">A3</span>Joining the same two tables twice: give a clear answer, not silence</h3>
+  <p class="one">Orders join to Dates twice in real life — once by order date, once by ship date — and each path gives a different (correct) answer. We can't support that yet, but today drawing the second join does something <em>undefined</em>. Undefined is a stage risk; a clear message isn't.</p>
+  <div class="mock">
+    <p class="cap">What you'd see — where the join form would open</p>
+    <div class="banner">
+      <b>These tables are already joined on order date.</b><br>
+      A second path (like ship date) means every question must pick a path — that's coming with multi-path support.
+    </div>
+  </div>
+  <span class="rec rec-mvp">MVP: the message</span> <span class="rec rec-later">Later: actually supporting two paths</span>
+  <details><summary>More</summary>
+    <p>The message appears in the same slot the join form would have. The full capability (named paths, choosing per question) belongs to a later phase — it mostly lives in Query anyway, which is where the real product resolves it.</p>
+  </details>
+</div>
+
+<div class="card">
+  <h3><span class="id">A4</span>Parameter preview = a control you move, numbers update</h3>
+  <p class="one">A parameter (like "Growth Rate") isn't a column — it's a knob. The right preview is moving the knob and watching dependent numbers change. Ours can't be used in formulas yet, so nothing lies today; this is the shape for when they can.</p>
+  <div class="mock">
+    <p class="cap">What you'd see — once formulas can use parameters</p>
+    <div class="slider">Growth Rate <span class="track"><span class="knob"></span></span> <b>5%</b> &nbsp;→&nbsp; projected revenue column recomputes live</div>
+  </div>
+  <span class="rec rec-later">Later — bundled with "make parameters usable" (queue 4d)</span>
+  <details><summary>More</summary>
+    <p>The control type follows the parameter's type (slider, dropdown, date picker), defaulting to its default value. No point building it before anything references a parameter.</p>
+  </details>
+</div>
+
+<h2>What's deliberately <em>not</em> changing</h2>
+<p>Formulas and filters are still created in the spreadsheet and nowhere else — their doc supports that instinct explicitly. The canvas never blocks a join. The one-surface data view stays one surface; it just learns when to show a message instead of rows. And nothing here adds a new screen: every fix lives inside the sheet, the formula bar, or Query.</p>
+
+<p class="meta" style="margin-top:28px">Companion: <a href="critical-evaluation.html">critical-evaluation.html</a> (the external evidence) · the PM's "Modelling Basics" PDF · Calls land in PRD.md / DESIGN.md once you make them.</p>
+
+</div>
+</body>
+</html>
