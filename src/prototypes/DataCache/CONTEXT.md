@@ -123,6 +123,12 @@ never posts. The baseline is `~/DataCache/weekly/2026-11-25-baseline.md`.
 - ❌ Which action (cache, refresh, purge or disable), model counts, default vs custom settings, rows and
   size cached, and DataCache page views. Event properties are empty in this model, and the page has no
   event. These live in Keshav's Mixpanel board or Harviish's Slack posts.
+- ⏳ **Queries served from cache:** the ThoughtSpot model "GTM Callhome Stats" (guid
+  `b052ca34-57f9-44ed-86b9-4891d3d4b1cd`) has a "Query Stats Is From Data Cache" flag, but it returned
+  no rows on 25 Nov. Once it fills in, it's the best value signal. The weekly task checks it.
+- **Models cached, rows and size: Slack only for now.** Last reported: iPipeline, 10 models, 109M rows,
+  7.5 GB (Harviish, 20 Nov). Across all clusters, about 32 models, 29 with default settings (Keshav's
+  board, 19 Nov).
 
 **Rollout so far:** controlled rollout, enabled per cluster through the waitlist. Live in us-west-2 and,
 from 25 Nov, US East 1. Internal clusters: champagne, sebe, pm-aws-v1, embed-1. Customers: iPipeline is
