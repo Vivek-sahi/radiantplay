@@ -1,0 +1,194 @@
+/* Upload CSV, matched to the flow in ThoughtSpot today. The frame (title bar, footer) is in
+   ../flow/flow.module.css. Tokens only. */
+
+/* The step, with the dimmed "uploading" layer over it. */
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.dim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: color-mix(in srgb, var(--rd-sys-color-background-base) 85%, transparent);
+}
+
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-height: 360px;
+}
+
+/* Step 1: the file and the three questions, with the guidance in a panel on the right. */
+.step1 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 296px;
+  min-height: 100%;
+}
+.left {
+  padding: var(--spacing-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-6);
+}
+/* The drop zone: a large dashed box with the file mark, the two lines and the size limit. */
+.zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-5);
+  min-height: 348px;
+  padding: var(--spacing-6);
+  box-sizing: border-box;
+  border: 1px dashed var(--rd-sys-color-border-bold);
+  border-radius: var(--radius-sm);
+  background-color: var(--rd-sys-color-background-sunken);
+  text-align: center;
+}
+.zoneOver {
+  border-color: var(--rd-sys-color-border-brand);
+  background-color: var(--rd-sys-color-background-accent-blue);
+}
+.zoneText {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-1);
+}
+.zoneLink {
+  font-weight: var(--font-weight-emphasis);
+}
+/* The file mark: a sheet with a plus before a file is picked, a CSV sheet after. Radiant has no
+   file illustration of this size, and no CSV icon. */
+.glyph {
+  display: grid;
+  place-items: center;
+  width: var(--spacing-10);
+  height: var(--spacing-12);
+  border-radius: var(--radius-sm) var(--radius-lg) var(--radius-sm) var(--radius-sm);
+  background-color: var(--rd-sys-color-background-secondary-action);
+  color: var(--rd-sys-color-content-secondary);
+}
+.glyphCsv {
+  box-sizing: border-box;
+  border: 2px solid var(--rd-sys-color-content-brand);
+  background-color: var(--rd-sys-color-background-base);
+  color: var(--rd-sys-color-content-brand);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-emphasis);
+}
+.questions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-5);
+}
+.question {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.question legend {
+  padding: 0;
+  margin-bottom: var(--spacing-2);
+}
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2) var(--spacing-3);
+}
+.right {
+  padding: var(--spacing-6) var(--spacing-5);
+  border-left: 1px solid var(--rd-sys-color-border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+.right ul {
+  margin: var(--spacing-3) 0;
+  padding-left: var(--spacing-8);
+  color: var(--rd-sys-color-content-primary);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
+}
+@media (max-width: 900px) {
+  .step1 {
+    grid-template-columns: 1fr;
+  }
+  .right {
+    border-left: 0;
+  }
+}
+
+/* Step 2: the name, then one row per column in a box that runs to the foot of the step. */
+.step2 {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-5);
+  min-height: 100%;
+  box-sizing: border-box;
+  padding: var(--spacing-5) var(--spacing-5) var(--spacing-5);
+}
+.name {
+  width: 270px;
+  max-width: 100%;
+}
+.cols {
+  flex: 1;
+  width: 87%;
+  box-sizing: border-box;
+  border: 1px solid var(--rd-sys-color-border-subtle);
+}
+/* Radiant's Table scrolls sideways, which would cut the Data type menu off under a short table. */
+.cols .colsTable {
+  overflow: visible;
+}
+@media (max-width: 900px) {
+  .cols {
+    width: 100%;
+  }
+}
+.sample {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+  color: var(--rd-sys-color-content-primary);
+}
+.lock {
+  display: inline-flex;
+  color: var(--rd-sys-color-content-tertiary);
+}
+
+/* Step 3 */
+.step3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-14);
+  height: 100%;
+  min-height: 360px;
+  padding: var(--spacing-6);
+  box-sizing: border-box;
+}
+.done {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+
+/* Exploration 2: one plain line under the colocation question. */
+.hint {
+  max-width: 560px;
+  margin-top: calc(var(--spacing-3) * -1);
+}

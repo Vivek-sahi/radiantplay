@@ -1,0 +1,63 @@
+/* The frame of a full-window flow (Load CSV, Create connection): a title bar on top and, at the
+   foot, a progress bar over Cancel (left) and Back / Next (right). Tokens only. */
+
+/* Covers the whole window, global header and nav included, as the product's flows do. */
+.full {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--rd-sys-color-background-base);
+  color: var(--rd-sys-color-content-primary);
+  font-family: var(--font-family-primary);
+}
+.header {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  padding: var(--spacing-4) var(--spacing-5);
+  border-bottom: 1px solid var(--rd-sys-color-border-subtle);
+}
+.body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.footer {
+  flex: none;
+  background-color: var(--rd-sys-color-background-sunken);
+}
+.progress {
+  display: flex;
+  gap: var(--spacing-1);
+  height: var(--spacing-1);
+  width: 100%;
+  background-color: var(--rd-sys-color-background-base);
+}
+.segment {
+  flex: 1;
+  height: 100%;
+  background-color: var(--rd-sys-color-background-secondary-action);
+}
+.segmentDone {
+  background-color: var(--rd-sys-color-background-brand);
+}
+/* Cancel on the left, the buttons on the right. The centre stays empty, which is where the
+   prototype's floating "Prototype controls" button sits. The buttons stop short of the right edge
+   (the product has them 20px from it) because Radiant Play's feedback button floats in that corner
+   while the dev server runs, and would cover Next. */
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-6);
+  padding: var(--spacing-4) var(--spacing-20) var(--spacing-4) var(--spacing-8);
+}
+.buttons {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+}

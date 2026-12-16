@@ -1,0 +1,141 @@
+/* Data workspace table page and its AgentDB properties tab. Tokens only. */
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-4);
+}
+.titles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+  min-width: 0;
+}
+
+.gridFoot {
+  margin-top: var(--spacing-3);
+}
+
+/* A tab that is as it is in ThoughtSpot today. */
+.tabNote {
+  padding: var(--spacing-16) 0;
+  text-align: center;
+}
+
+/* AgentDB properties */
+.props {
+  display: flex;
+  flex-direction: column;
+  max-width: 1100px;
+}
+.section {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  min-height: var(--spacing-12);
+  margin-top: var(--spacing-5);
+  padding-top: var(--spacing-3);
+  border-top: 1px solid var(--rd-sys-color-border-subtle);
+}
+.sectionGrow {
+  flex: 1;
+  display: flex;
+  justify-content: flex-start;
+}
+.ddl {
+  margin-top: var(--spacing-3);
+  max-width: 900px;
+}
+/* The DDL shows whole here, however long. */
+.ddl :global(pre) {
+  max-height: none;
+}
+
+.semIntro {
+  max-width: 720px;
+  margin-top: var(--spacing-1);
+}
+/* Full width, on the same left and right edges as the facts and the DDL above (designer's ruling,
+   16 Dec, all variants). The intro keeps a readable line length. */
+.semBox {
+  margin-top: var(--spacing-4);
+}
+/* A limit message (a Radiant Alert) runs the same width. */
+.semBox > div[role='alert'] {
+  max-width: none;
+}
+.semState {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-3);
+}
+.semAct {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-4);
+  margin-top: var(--spacing-4);
+}
+
+/* ---------- Exploration 2: fixes from the blind test, round 1 ---------- */
+
+/* Under the Columns grid: the count on the left, Add a column on the right. */
+.gridFootRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-4);
+}
+/* Dependents: what they are, the models, the count. */
+.deps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
+.deps > :first-child {
+  max-width: 720px;
+}
+/* The status keeps its width, so Turn off does not move when Building index becomes On. */
+.semStatus {
+  display: inline-flex;
+  min-width: 132px;
+}
+
+/* Exploration 2: the tab holds semantic search only, so its heading starts the tab. */
+.semOnly {
+  display: flex;
+  align-items: center;
+  min-height: var(--spacing-8);
+}
+
+/* ---------- Exploration 3: fixes from the blind test, round 2 ---------- */
+
+/* The Columns tab: the count and Add a column, then the grid. */
+.gridStack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
+/* "Click to edit" shows on the row being pointed at or tabbed into, not on every row. */
+.descHint {
+  opacity: 0;
+  transition: opacity var(--duration-fast) var(--easing-standard);
+}
+tr:hover .descHint,
+tr:focus-within .descHint {
+  opacity: 1;
+}
+/* In Dependents the long cell wraps, so a model that uses many columns is never cut off. */
+.depsWrap :global(td) {
+  white-space: normal;
+}
+/* The tab runs the width of the page, on the same edges as the tabs above it. */
+.propsFull {
+  max-width: none;
+}
+/* The one action of a semantic search row, in a column that keeps its width. */
+.semAction {
+  display: inline-flex;
+  justify-content: flex-end;
+}

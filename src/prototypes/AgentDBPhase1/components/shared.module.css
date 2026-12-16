@@ -1,0 +1,667 @@
+/* Shared by every AgentDB Phase 1 screen. Tokens only. */
+
+/* A full-width page: 24px padding, as Data objects in the product. */
+.page {
+  padding: var(--spacing-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-6);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-3);
+}
+.search {
+  width: 280px;
+}
+.grow {
+  flex: 1;
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}
+.mono {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+}
+.oneLine {
+  display: block;
+  max-width: 520px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Tables keep each cell on one line and scroll sideways when the window is narrow. */
+.tableWrap {
+  overflow-x: auto;
+}
+.tableWrap :global(th),
+.tableWrap :global(td) {
+  white-space: nowrap;
+}
+
+/* Status: a dot and a label, coloured by outcome. */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  white-space: nowrap;
+}
+.dot {
+  width: var(--spacing-2);
+  height: var(--spacing-2);
+  border-radius: var(--radius-full);
+  flex-shrink: 0;
+}
+.success { background-color: var(--rd-sys-color-content-success); }
+.failure { background-color: var(--rd-sys-color-content-failure); }
+.info { background-color: var(--rd-sys-color-content-information); }
+.neutral { background-color: var(--rd-sys-color-content-tertiary); }
+
+/* Label over value. */
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--spacing-4) var(--spacing-6);
+}
+.fact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+  min-width: 0;
+}
+
+/* Code: SQL, DDL, load commands. */
+.codeCard {
+  position: relative;
+}
+.codeCopy {
+  position: absolute;
+  top: var(--spacing-2);
+  right: var(--spacing-2);
+}
+.codeBlock {
+  margin: 0;
+  padding: var(--spacing-4);
+  padding-right: var(--spacing-20);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--rd-sys-color-border-subtle);
+  background-color: var(--rd-sys-color-background-sunken);
+  color: var(--rd-sys-color-content-primary);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
+  white-space: pre;
+  overflow-x: auto;
+  max-height: 360px;
+}
+
+/* SQL syntax colours. */
+.kw { color: var(--rd-sys-color-content-accent-blue); }
+.ty { color: var(--rd-sys-color-content-accent-purple); }
+.fn { color: var(--rd-sys-color-content-accent-yellow); }
+.str { color: var(--rd-sys-color-content-accent-green); }
+.numLit { color: var(--rd-sys-color-content-accent-red); }
+.cmt { color: var(--rd-sys-color-content-tertiary); font-style: italic; }
+
+/* AgentDB page: the four totals and their range picker. */
+.kpiRow {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-4);
+}
+.kpis {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--spacing-4);
+}
+/* A Radiant Card; only its inner spacing is set here. */
+.kpi {
+  gap: var(--spacing-1);
+  padding: var(--spacing-4);
+  min-width: 0;
+}
+.kpiValue {
+  font-size: var(--font-size-2xl);
+  line-height: var(--line-height-2xl);
+  font-weight: var(--font-weight-semibold);
+  color: var(--rd-sys-color-content-primary);
+  font-variant-numeric: tabular-nums;
+}
+.kpiUnit {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-regular);
+  color: var(--rd-sys-color-content-secondary);
+  margin-left: var(--spacing-1);
+}
+
+/* Tables list, review of 16 Dec: a source with its logo, and the row's actions. */
+.source {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
+}
+.sourceLogo {
+  width: var(--spacing-4);
+  height: var(--spacing-4);
+  object-fit: contain;
+  flex: none;
+}
+.sourceTile {
+  width: var(--spacing-4);
+  height: var(--spacing-4);
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-xs);
+  background-color: var(--rd-sys-color-background-accent-gray);
+  color: var(--rd-sys-color-content-accent-gray);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+}
+.rowActions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-3);
+}
+
+/* The AgentDB page when it is not turned on, or has no table yet (exploration only). */
+.stateFill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 420px;
+}
+.stateStart {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-8);
+  padding: var(--spacing-8) 0;
+}
+.stateIntro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-3);
+  max-width: 520px;
+  text-align: center;
+}
+/* The ways to add a first table: Radiant Cards, as many across as fit. */
+.ways {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--spacing-4);
+  width: 100%;
+  max-width: 1040px;
+}
+.way {
+  gap: var(--spacing-2);
+  padding: var(--spacing-5);
+}
+.wayIcon {
+  display: grid;
+  place-items: center;
+  width: var(--spacing-8);
+  height: var(--spacing-8);
+  margin-bottom: var(--spacing-2);
+  border-radius: var(--radius-md);
+  background-color: var(--rd-sys-color-background-accent-blue);
+  color: var(--rd-sys-color-content-accent-blue);
+}
+
+/* ---------- Exploration 2: fixes from the blind test, round 1 ---------- */
+
+/* Wraps the prototype's pages and dialogs without adding a box. */
+.noBox {
+  display: contents;
+}
+/* A click that lands on the glyph of an icon button was lost: Radiant's icons redraw their paths
+   when the button shows its pressed state, so the browser never sent the click (the "…" on the
+   table page did nothing). With this the click always lands on the button itself. */
+.fixes button svg {
+  pointer-events: none;
+}
+
+/* Messages after an action: always at the foot of the window, over pages, flows and dialogs.
+   Radiant's Toast has no position of its own, so it used to sit wherever the page ended. */
+.toastDock {
+  position: fixed;
+  left: 50%;
+  bottom: var(--spacing-16);
+  transform: translateX(-50%);
+  z-index: 1100;
+  display: flex;
+  justify-content: center;
+  width: max-content;
+  max-width: calc(100vw - var(--spacing-8));
+  pointer-events: none;
+}
+.toastDock > * {
+  pointer-events: auto;
+}
+
+/* Two lines in one cell: the value, and a quieter line under it. */
+.twoLine {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0;
+  white-space: nowrap;
+}
+.twoLineEnd {
+  align-items: flex-end;
+}
+
+/* The Tables list lets its row menu hang outside the table, so no row's menu is ever cut off. */
+.tableOpen,
+.tableOpen > div {
+  overflow: visible;
+}
+
+/* The row that was just added or changed: tinted, then back to normal. */
+@keyframes flashRow {
+  0%,
+  60% {
+    background-color: var(--rd-sys-color-background-accent-blue);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+.tableWrap tr:has([data-flash='true']) {
+  animation: flashRow 3.2s var(--easing-standard) 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tableWrap tr:has([data-flash='true']) {
+    animation: none;
+    background-color: var(--rd-sys-color-background-accent-blue);
+  }
+}
+.nameCell {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
+}
+
+/* Copy that says "Copied": one width, so nothing moves when the word changes. */
+.copySmall,
+.copyBasic {
+  display: inline-flex;
+  flex: none;
+}
+.copySmall {
+  width: var(--spacing-20);
+}
+.copyBasic {
+  width: calc(var(--spacing-24) + var(--spacing-2));
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Code under its own heading row, with Copy on that row. */
+.codeStack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  min-width: 0;
+}
+.codeHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+  min-height: var(--spacing-6);
+}
+.codeLabel {
+  min-width: 0;
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-md);
+  font-weight: var(--font-weight-medium);
+  color: var(--rd-sys-color-content-primary);
+}
+.codePlain {
+  padding-right: var(--spacing-4);
+}
+.codePlain:focus-visible {
+  outline: 2px solid var(--rd-sys-color-border-focus);
+  outline-offset: 2px;
+}
+.codeWrap {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* One mark for a source: a logo, or a quiet tile with an icon or a letter. Three sizes. */
+.markS {
+  width: var(--spacing-4);
+  height: var(--spacing-4);
+  border-radius: var(--radius-xs);
+  font-size: var(--font-size-xs);
+}
+.markM {
+  width: var(--spacing-6);
+  height: var(--spacing-6);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-sm);
+}
+.markL {
+  width: var(--spacing-10);
+  height: var(--spacing-10);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-lg);
+}
+.markLogo {
+  flex: none;
+  object-fit: contain;
+}
+.markTile {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  background-color: var(--rd-sys-color-background-accent-gray);
+  color: var(--rd-sys-color-content-accent-gray);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Filters in one style: the tables filter (a Radiant Button, since Select picks one value only)
+   takes the look of the Radiant Selects beside it. */
+button.filterLike.filterLike {
+  height: var(--spacing-8);
+  padding: 0 var(--spacing-3) 0 var(--spacing-4);
+  border: 1px solid var(--rd-sys-color-border-default);
+  border-radius: var(--radius-md);
+  background-color: var(--rd-sys-color-background-base);
+  color: var(--rd-sys-color-content-primary);
+  font-weight: var(--font-weight-regular);
+}
+button.filterLike.filterLike:hover {
+  border-color: var(--rd-sys-color-border-bold-hover);
+  background-color: var(--rd-sys-color-background-base);
+}
+button.filterLike.filterLike[aria-expanded='true'] {
+  border-color: var(--rd-sys-color-border-brand);
+}
+button.filterLike.filterLike svg {
+  color: var(--rd-sys-color-content-tertiary);
+}
+/* Wide enough for the longest choice, so no choice wraps in the open menu. */
+.filterSelect {
+  display: inline-flex;
+  min-width: calc(var(--spacing-24) * 2 - var(--spacing-5));
+}
+
+/* A plain line of help under a control or a heading. */
+.lede {
+  max-width: 720px;
+}
+
+/* The empty AgentDB page: each way to add a table says where it leads. */
+.wayGo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-1);
+  margin-top: auto;
+  padding-top: var(--spacing-2);
+  color: var(--rd-sys-color-content-brand);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
+.wayFull {
+  height: 100%;
+  box-sizing: border-box;
+}
+
+/* Details of one load or one stop question: label over value, two across. */
+.detailFacts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--spacing-4) var(--spacing-5);
+}
+.nextStep {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+}
+
+/* ---------- Exploration 3: fixes from the blind test, round 2 ---------- */
+
+/* Room at the foot of every page, so the last row is never under a message, the prototype's
+   controls or Radiant Play's feedback button. */
+.fixes3 .page {
+  padding-bottom: var(--spacing-24);
+}
+
+/* A tab that is only pointed at keeps its own colour and gets a quiet fill. Radiant's Tabs draw a
+   hovered tab in the selected tab's blue, so two tabs looked selected at once. */
+.fixes3 [role='tab']:hover:not([aria-selected='true']):not(:disabled) {
+  color: var(--rd-sys-color-content-primary);
+  background-color: var(--rd-sys-color-background-subtle);
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+}
+
+/* Columns that stay put. The list takes the widths its columns are given and nothing else, so a
+   longer value, a sort, a filter or a new status cannot move a column sideways. The one column
+   with no width takes the room that is left. Each list sets its own smallest width. */
+.colsFixed :global(table) {
+  table-layout: fixed;
+}
+.colsTables :global(table) { min-width: 1080px; }
+.colsQueries :global(table) { min-width: 1000px; }
+.colsLoads :global(table) { min-width: 1080px; }
+.colsGrid :global(table) { min-width: 1040px; }
+.colsDeps :global(table) { min-width: 760px; }
+.colsConns :global(table) { min-width: 1080px; }
+.colsConn :global(table) { min-width: 820px; }
+.colsSem :global(table) { min-width: 720px; }
+
+/* Narrow lists. Tables, Queries and Loads give up cell padding and spare column width when the list
+   has less room than its full widths need, so the last column (the row's menu or action) stays in
+   view. No column is hidden. The widths are measured: each is its longest content plus the padding.
+   They answer to the list's own width, not the window's. !important, because Radiant sets a heading's
+   padding with a selector of four classes, and headings must stay level with their values. */
+.colsTables,
+.colsQueries,
+.colsLoads {
+  container-type: inline-size;
+}
+@container (max-width: 1079px) {
+  .colsTables :global(table) {
+    --w-author: 96px;
+    --w-source: 136px;
+    --w-semantic: 136px;
+    --w-rowsN: 80px;
+    --w-gb: 80px;
+    --w-modifiedMs: 136px;
+    --w-load: 120px;
+    min-width: 900px;
+  }
+  .colsLoads :global(table) {
+    --w-age: 156px;
+    --w-status: 140px;
+    --w-source: 128px;
+    --w-rows: 116px;
+    --w-bytes: 80px;
+    --w-ms: 104px;
+    --w-act: 124px;
+    min-width: 960px;
+  }
+  .colsTables :global(th),
+  .colsTables :global(td),
+  .colsLoads :global(th),
+  .colsLoads :global(td) {
+    padding-left: var(--spacing-2) !important;
+    padding-right: var(--spacing-2) !important;
+  }
+}
+@container (max-width: 999px) {
+  .colsQueries :global(table) {
+    --w-age: 156px;
+    --w-status: 128px;
+    --w-user: 112px;
+    --w-ms: 140px;
+    --w-act: 124px;
+    min-width: 860px;
+  }
+  .colsQueries :global(th),
+  .colsQueries :global(td) {
+    padding-left: var(--spacing-2) !important;
+    padding-right: var(--spacing-2) !important;
+  }
+}
+
+/* Text of any length (a typed source label, a long table name) in a column of fixed width: it
+   ends in an ellipsis and the full text shows in a tooltip. */
+.fit {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sourceFit {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* A name with a quieter line that hangs under it. The name stays on the row's centre line, level
+   with the other cells, whether or not the row has a second line. */
+.hang {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  max-width: 100%;
+  white-space: nowrap;
+}
+.hangLine {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  white-space: nowrap;
+}
+/* A table added a moment ago. It stays for as long as the list stays open. */
+.newTag {
+  flex: none;
+  padding: 0 var(--spacing-2);
+  border-radius: var(--radius-full);
+  background-color: var(--rd-sys-color-background-information);
+  color: var(--rd-sys-color-content-information);
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-xs);
+  font-weight: var(--font-weight-medium);
+}
+
+/* The row a menu belongs to, for as long as the menu is open: Radiant's selected-row fill. */
+.tableWrap tr:has([data-menu='true']),
+.tableWrap tr:has([data-menu='true']):hover {
+  background-color: var(--rd-sys-color-background-information);
+}
+
+/* A status that explains itself on hover and on keyboard focus. */
+.statusFocus {
+  border-radius: var(--radius-sm);
+  cursor: default;
+}
+.statusFocus:focus-visible {
+  outline: 2px solid var(--rd-sys-color-border-focus);
+  outline-offset: 2px;
+}
+
+/* The four totals: one quiet strip, not four boxes that look like buttons. */
+.totals {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: var(--spacing-4) 0;
+}
+.total {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+  min-width: 0;
+  padding: 0 var(--spacing-5);
+  border-left: 1px solid var(--rd-sys-color-border-divider);
+}
+.total:first-child {
+  border-left: 0;
+}
+
+/* The AgentDB page header: Radiant's PageHeader for the title and the description, with the
+   buttons laid over its title row, so a button can carry a Radiant Tooltip (PageHeader's own
+   actions cannot). Same buttons, same gap and same place as PageHeader gives them. */
+.head {
+  position: relative;
+}
+.headActions {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: var(--line-height-2xl);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+}
+
+/* A statement that destroys data: a Radiant Button in Radiant's failure colour. */
+button.danger.danger {
+  background-color: var(--rd-sys-color-content-failure);
+  color: var(--rd-sys-color-content-inverse);
+}
+button.danger.danger:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--rd-sys-color-content-failure) 86%, var(--rd-sys-color-content-primary));
+}
+button.danger.danger:active:not(:disabled) {
+  background-color: color-mix(in srgb, var(--rd-sys-color-content-failure) 72%, var(--rd-sys-color-content-primary));
+}
+button.danger.danger:focus-visible {
+  outline: 2px solid var(--rd-sys-color-border-focus);
+  outline-offset: 2px;
+}
+
+/* Code in a dialog: one size down, so an address fits on its line and is not broken mid-word. */
+.codeSmall {
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-sm);
+  overflow-wrap: break-word;
+}
+
+/* A Radiant Alert, let run the width of its dialog or panel. */
+.wideAlert > div {
+  max-width: none;
+}
+
+/* The count beside a list's filters, at the right. */
+.tally {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+/* The foot of a list: the pager, in a row that keeps its height when there is nothing to page. */
+.listFoot {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  min-height: var(--spacing-8);
+}
+
+/* Exploration 3: a number column's heading sits over its numbers. Table's heading is a flex row that
+   ignores align: 'right'. Reversed, so the sort arrow falls on the left and the label meets the edge. */
+.colsTables :global(th[style*='text-align: right']) > div {
+  flex-direction: row-reverse;
+  justify-content: flex-start;
+}
