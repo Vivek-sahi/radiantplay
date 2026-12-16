@@ -1,0 +1,445 @@
+/* Queries, the query view, the query profile and Loads. Tokens only. */
+
+/* The Query profile rule above the list: a Radiant Alert, let run the width of the page so the sentence is never cut. */
+.rule > div {
+  max-width: none;
+}
+
+/* A statement in the list: one line, opens the query view. */
+.stmt {
+  display: block;
+  max-width: 520px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A column heading that sorts. */
+.sortHead {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.sortHead:focus-visible {
+  outline: 2px solid var(--rd-sys-color-border-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+.sortOn,
+.sortOff {
+  display: inline-flex;
+  color: var(--rd-sys-color-content-primary);
+}
+.sortOff {
+  color: var(--rd-sys-color-content-tertiary);
+}
+
+.stopIcon {
+  width: var(--spacing-4);
+  height: var(--spacing-4);
+  color: var(--rd-sys-color-content-failure);
+}
+
+.pager {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--spacing-3);
+}
+
+/* The tables filter. */
+.pop {
+  width: 280px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  padding: var(--spacing-3);
+}
+.popList {
+  max-height: 228px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  padding: var(--spacing-1) 0;
+}
+.popFoot {
+  display: flex;
+  justify-content: space-between;
+  padding-top: var(--spacing-2);
+  border-top: 1px solid var(--rd-sys-color-border-divider);
+}
+
+/* The query view. */
+.viewHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--spacing-3);
+}
+.qid {
+  color: var(--rd-sys-color-content-secondary);
+}
+.viewFacts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--spacing-4) var(--spacing-5);
+}
+/* In the query view and the profile, a statement wraps so all of it can be read. */
+.wrapCode pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.why pre {
+  font-family: inherit;
+  color: var(--rd-sys-color-content-failure);
+}
+
+/* The threshold dialog. */
+.secs {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+}
+.secsInput {
+  width: 110px;
+}
+
+/* ---------- Query profile ---------- */
+.profPage {
+  gap: var(--spacing-4);
+}
+.profHead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+}
+.profSql {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+.tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-3);
+}
+/* A Radiant Card; only its size and padding are set here. */
+.tile {
+  min-width: 104px;
+  padding: var(--spacing-2) var(--spacing-4);
+}
+.tileValue {
+  font-size: var(--font-size-lg);
+  line-height: var(--line-height-lg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--rd-sys-color-content-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--spacing-3);
+}
+
+.profGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: var(--spacing-4);
+  align-items: start;
+}
+.profGridOne {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 1100px) {
+  .profGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.graphWrap {
+  position: relative;
+  border: 1px solid var(--rd-sys-color-border-subtle);
+  border-radius: var(--radius-lg);
+  background-color: var(--rd-sys-color-background-surface);
+}
+.graphScroll {
+  height: 560px;
+  overflow: auto;
+  border-radius: var(--radius-lg);
+}
+.graphScroll:focus-visible {
+  outline: 2px solid var(--rd-sys-color-border-focus);
+  outline-offset: 2px;
+}
+.graphInner {
+  position: relative;
+}
+.graphSvg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+.edgeFlow {
+  stroke: var(--rd-sys-color-content-secondary);
+  stroke-width: 2;
+}
+.edgeDep {
+  stroke: var(--rd-sys-color-content-warning);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+.headFlow {
+  fill: var(--rd-sys-color-content-secondary);
+}
+.headDep {
+  fill: var(--rd-sys-color-content-warning);
+}
+
+/* An operator. */
+.node {
+  position: absolute;
+  box-sizing: border-box;
+  width: 250px;
+  height: 76px;
+  padding: var(--spacing-2) var(--spacing-3);
+  border: 1px solid var(--rd-sys-color-border-default);
+  border-radius: var(--radius-lg);
+  background-color: var(--rd-sys-color-background-base);
+  color: var(--rd-sys-color-content-primary);
+  font: inherit;
+  line-height: var(--line-height-sm);
+  text-align: left;
+  cursor: pointer;
+}
+.node:hover {
+  border-color: var(--rd-sys-color-border-hover);
+}
+/* Longer execution. */
+.nodeHot,
+.nodeHot:hover {
+  background-color: var(--rd-sys-color-background-failure);
+  border-color: var(--rd-sys-color-border-failure);
+}
+/* The slowest operator. */
+.nodeBottleneck,
+.nodeBottleneck:hover {
+  border: 2px solid var(--rd-sys-color-content-failure);
+  padding: calc(var(--spacing-2) - 1px) calc(var(--spacing-3) - 1px);
+}
+.nodeSelected,
+.node:focus-visible {
+  outline: 2px solid var(--rd-sys-color-border-focus);
+  outline-offset: 2px;
+}
+.nodeName {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+.nodeName small {
+  margin-left: var(--spacing-2);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-regular);
+  color: var(--rd-sys-color-content-secondary);
+}
+.badge {
+  position: absolute;
+  right: var(--spacing-3);
+  top: calc(var(--spacing-2) * -1);
+  padding: 0 var(--spacing-1);
+  border-radius: var(--radius-xs);
+  background-color: var(--rd-sys-color-content-failure);
+  color: var(--rd-sys-color-background-base);
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-xs);
+  font-weight: var(--font-weight-semibold);
+}
+.nodeStats {
+  display: flex;
+  gap: var(--spacing-4);
+  margin-top: var(--spacing-2);
+}
+.nodeStats > span > span {
+  display: block;
+  font-size: var(--font-size-xs);
+  color: var(--rd-sys-color-content-secondary);
+}
+.nodeStats b {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* Longer wait: a corner mark. */
+.waitMark {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: var(--spacing-2);
+  height: var(--spacing-2);
+  background-color: var(--rd-sys-color-content-warning);
+  border-radius: 0 var(--radius-xs) 0 var(--radius-md);
+}
+
+/* Operator details. */
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+  padding: var(--spacing-3) var(--spacing-4);
+  border: 1px solid var(--rd-sys-color-border-subtle);
+  border-radius: var(--radius-lg);
+  background-color: var(--rd-sys-color-background-surface);
+}
+.detailsCap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.detailsList {
+  margin: 0;
+}
+.detailsList dt {
+  margin-top: var(--spacing-2);
+  font-size: var(--font-size-xs);
+  color: var(--rd-sys-color-content-secondary);
+}
+.detailsList dd {
+  margin: var(--spacing-1) 0 0;
+  padding-bottom: var(--spacing-2);
+  border-bottom: 1px solid var(--rd-sys-color-border-divider);
+  font-size: var(--font-size-sm);
+  color: var(--rd-sys-color-content-primary);
+  overflow-wrap: anywhere;
+}
+
+/* Number columns: the heading sits over the right-aligned values. */
+.list :global(th[style*='right']) > div {
+  justify-content: flex-end;
+}
+
+/* ---------- Exploration 2: fixes from the blind test, round 1 ---------- */
+
+/* The stop question: one sentence, then the statement. */
+.stopBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  text-align: left;
+}
+.stopSql {
+  display: block;
+  padding: var(--spacing-2) var(--spacing-3);
+  border: 1px solid var(--rd-sys-color-border-subtle);
+  border-radius: var(--radius-md);
+  background-color: var(--rd-sys-color-background-sunken);
+  color: var(--rd-sys-color-content-primary);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+/* Why a load or query failed: text to read, select and copy, then what to try. */
+.reason {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  padding: var(--spacing-4);
+  border: 1px solid var(--rd-sys-color-border-failure);
+  border-radius: var(--radius-md);
+  background-color: var(--rd-sys-color-background-failure);
+}
+.reasonHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+}
+.reasonText {
+  user-select: text;
+  overflow-wrap: anywhere;
+  margin-bottom: var(--spacing-2);
+}
+
+/* The row's one action sits at the right edge, in a column that keeps its width. */
+.rowAct {
+  display: inline-flex;
+  justify-content: flex-end;
+  min-width: 108px;
+}
+
+/* An empty Queries or Loads tab. */
+.none {
+  display: flex;
+  justify-content: center;
+  padding: var(--spacing-16) 0;
+}
+
+/* Query profile: where the time went, in one sentence. */
+.profWhy > div {
+  max-width: none;
+}
+
+/* The statement gives way before the row's action does, so the last column is never cut off. */
+.stmtFit {
+  max-width: clamp(200px, 26vw, 520px);
+}
+
+/* ---------- Exploration 3: fixes from the blind test, round 2 ---------- */
+
+/* A statement in a list whose columns have fixed widths: it takes its column and no more. */
+.stmtFull {
+  max-width: 100%;
+}
+/* The quieter line under a status, level with the status text and not with its icon. */
+.under {
+  padding-left: var(--spacing-6);
+}
+
+/* Query profile: the graph is as tall as the window allows, so the selected step is on screen when
+   the page opens. A soft edge at the top and the foot shows where more of it is out of view. */
+.graphFit {
+  height: clamp(320px, calc(100vh - 500px), 720px);
+  background:
+    linear-gradient(var(--rd-sys-color-background-surface) 40%, transparent) top / 100% var(--spacing-8) no-repeat local,
+    linear-gradient(transparent, var(--rd-sys-color-background-surface) 60%) bottom / 100% var(--spacing-8) no-repeat local,
+    linear-gradient(color-mix(in srgb, var(--rd-sys-color-content-primary) 16%, transparent), transparent) top / 100% var(--spacing-3) no-repeat scroll,
+    linear-gradient(transparent, color-mix(in srgb, var(--rd-sys-color-content-primary) 16%, transparent)) bottom / 100% var(--spacing-3) no-repeat scroll;
+}
+/* The Bottleneck tag sits above the box, clear of its border and of the arrow in the middle. */
+.badgeOut {
+  top: auto;
+  right: 0;
+  bottom: calc(100% + var(--spacing-2));
+}
+/* Longer wait: the legend's square, beside the wait it is about. */
+.nodeStats > span > span > .waitDot {
+  display: inline-block;
+  width: var(--spacing-2);
+  height: var(--spacing-2);
+  margin-right: var(--spacing-1);
+  border-radius: var(--radius-xs);
+  background-color: var(--rd-sys-color-content-warning);
+}
+
+/* The Query profile in a modal: the same parts, one under the other. The modal scrolls. */
+.profInModal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+.profInModal .graphFit {
+  height: clamp(280px, calc(100vh - 552px), 720px);
+}

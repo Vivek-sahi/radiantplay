@@ -1,0 +1,87 @@
+/* The prototype's control panel. Not product UI: it floats over the page, bottom centre. */
+.fab {
+  position: fixed;
+  /* Bottom centre: the one spot no page or full-window flow puts a button (Cancel sits left, Next right). */
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: var(--spacing-5);
+  z-index: 900;
+}
+.panel {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: var(--spacing-16);
+  z-index: 900;
+  width: 380px;
+  max-height: min(640px, calc(100vh - var(--spacing-24)));
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--rd-sys-color-border-default);
+  background-color: var(--rd-sys-color-background-raised);
+  box-shadow: var(--rd-sys-color-shadow-menu);
+  overflow: hidden;
+}
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+  padding: var(--spacing-4) var(--spacing-4) var(--spacing-2);
+}
+.tabs {
+  padding: 0 var(--spacing-4);
+  border-bottom: 1px solid var(--rd-sys-color-border-subtle);
+}
+.body {
+  overflow-y: auto;
+  padding: var(--spacing-3) var(--spacing-2) var(--spacing-4);
+}
+.group {
+  padding: var(--spacing-2) var(--spacing-2) var(--spacing-1);
+}
+/* Rows are Radiant Menu items. Here the hint sits under the label and long text wraps. */
+.item {
+  border-radius: var(--radius-sm);
+}
+.item > span > span {
+  display: block;
+  white-space: normal;
+}
+/* A screen's number, in the icon slot of a Radiant Menu item. */
+.n {
+  color: var(--rd-sys-color-content-tertiary);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--font-size-sm);
+}
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+  padding: var(--spacing-3) var(--spacing-4);
+  border-top: 1px solid var(--rd-sys-color-border-subtle);
+}
+/* Where the user flow lives: a path to copy, since a file: link cannot be opened from here. */
+.flow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+  padding: var(--spacing-3) var(--spacing-4);
+  border-top: 1px solid var(--rd-sys-color-border-subtle);
+}
+.flowText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+  min-width: 0;
+}
+.path {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  color: var(--rd-sys-color-content-primary);
+  overflow-wrap: anywhere;
+  user-select: all;
+}

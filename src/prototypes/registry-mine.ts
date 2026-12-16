@@ -43,6 +43,7 @@ const DataCache = React.lazy(() => import('./DataCache'));
 const WorkbookInThoughtSpot = React.lazy(() => import('./WorkbookInThoughtSpot'));
 const WorkbookInThoughtSpotHome = React.lazy(() => import('./WorkbookInThoughtSpot/Home'));
 const AgentDBMVP = React.lazy(() => import('./AgentDBMVP'));
+const AgentDBPhase1 = React.lazy(() => import('./AgentDBPhase1'));
 const AgentDBMVPHome = React.lazy(() => import('./AgentDBMVP/Home'));
 const SearchDataOnDataModelexplorations = React.lazy(() => import('./SearchDataOnDataModelexplorations'));
 const SearchDataOnDataModelFinal = React.lazy(() => import('./SearchDataOnDataModelFinal'));
@@ -69,6 +70,17 @@ export const myRegistry: ProjectMeta[] = [
     // Follows light and dark (Vivek, 3 Nov): scan:dark finds nothing outside vendor/agentic-ds, whose
     // findings are connector brand colours in screens this prototype doesn't use.
     theme: 'global',
+  },
+  {
+    id: 'AgentDBPhase1',
+    name: 'AgentDB Phase 1',
+    description: 'The PM\'s AgentDB design (v7, 11 Dec) rebuilt screen for screen in Radiant: the AgentDB page with Tables, Queries and Loads, Table DDL, Load data, Use via MCP, Load CSV, the table page with AgentDB properties and semantic search, Iceberg connections, query view and query profile. A faithful baseline; nothing is improved.',
+    author: 'Vivek Sahi',
+    lastModified: '2026-12-16',
+    component: AgentDBPhase1,
+    section: 'mine',
+    theme: 'global',
+    look: 'radiant-3',
   },
   {
     id: 'AgentDBMVPHome',

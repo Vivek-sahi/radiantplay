@@ -1,0 +1,267 @@
+/* Table DDL, Load data and Use via MCP dialogs. Tokens only. */
+
+/* The statement box: a see-through text box over the highlighted statement. */
+.editor {
+  position: relative;
+  height: 250px;
+  border: 1px solid var(--rd-sys-color-border-default);
+  border-radius: var(--radius-md);
+  background-color: var(--rd-sys-color-background-sunken);
+  overflow: hidden;
+}
+.editor:focus-within {
+  outline: 2px solid var(--rd-sys-color-border-focus);
+  outline-offset: 2px;
+}
+.editor pre,
+.editor textarea {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: var(--spacing-3) var(--spacing-4);
+  border: 0;
+  box-sizing: border-box;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-md);
+  letter-spacing: 0;
+  white-space: pre;
+  overflow-wrap: normal;
+  tab-size: 2;
+}
+.editor pre {
+  color: var(--rd-sys-color-content-primary);
+  pointer-events: none;
+  overflow: hidden;
+}
+.editor textarea {
+  background: transparent;
+  color: transparent;
+  caret-color: var(--rd-sys-color-content-primary);
+  resize: none;
+  outline: 0;
+  overflow: auto;
+}
+.editor textarea::placeholder {
+  color: var(--rd-sys-color-content-tertiary);
+}
+
+/* A selection (a blank picked for you) tints the statement and leaves its colours showing. */
+.editor textarea::selection {
+  background-color: color-mix(in srgb, var(--rd-sys-color-content-brand) 28%, transparent);
+  color: transparent;
+}
+/* Start from the table: a blank still to fill, marked in the coloured copy. */
+.blank {
+  border-radius: var(--radius-xs);
+  background-color: color-mix(in srgb, var(--rd-sys-color-content-brand) 10%, transparent);
+  box-shadow: 0 1px 0 0 var(--rd-sys-color-border-brand);
+}
+/* While blanks remain: how to reach the next one. Sits in the box's corner, out of the way of typing. */
+.tabHint {
+  position: absolute;
+  right: var(--spacing-3);
+  bottom: var(--spacing-2);
+  pointer-events: none;
+}
+/* Start from the table: an action on the Statement label's row, at the right. */
+.field {
+  position: relative;
+}
+.fieldAction {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: var(--line-height-md);
+  display: flex;
+  align-items: center;
+}
+
+/* Start from the table: the table the statement acts on. */
+.subject {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  padding: var(--spacing-3) var(--spacing-4);
+  border-radius: var(--radius-md);
+  background-color: var(--rd-sys-color-background-sunken);
+  color: var(--rd-sys-color-content-secondary);
+}
+.subjectName {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--rd-sys-color-content-primary);
+}
+
+/* What Run will do, or why it cannot. */
+.check {
+  min-height: var(--line-height-md);
+  margin-top: var(--spacing-1);
+}
+
+.templates {
+  display: inline-flex;
+  gap: var(--spacing-3);
+  margin-left: var(--spacing-1);
+}
+.source {
+  max-width: 280px;
+}
+
+/* Load data: the five values, three across. */
+.values {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--spacing-4) var(--spacing-5);
+}
+.mono {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+/* Use via MCP: the address and its Copy. */
+.keyRow {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--spacing-3);
+}
+.keyBox {
+  flex: 1;
+  min-width: 0;
+}
+.keyBox input {
+  font-family: var(--font-family-mono);
+}
+/* Example prompts. Text only. */
+.prompt {
+  padding: var(--spacing-2) var(--spacing-3);
+  border: 1px solid var(--rd-sys-color-border-subtle);
+  border-radius: var(--radius-md);
+  background-color: var(--rd-sys-color-background-sunken);
+}
+
+/* ---------- Exploration 2: fixes from the blind test, round 1 ---------- */
+
+/* A statement about a table that exists is a line or two, so its box is shorter. */
+.editorShort {
+  height: 112px;
+}
+/* Room for two lines, so the dialog keeps its height as the message changes. */
+.checkTall {
+  min-height: calc(var(--line-height-md) * 2);
+}
+.sourceWide {
+  max-width: 420px;
+}
+
+/* A change that is refused: the reason, every model, and what to do next. */
+.blocked {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  margin-top: var(--spacing-2);
+}
+.blocked > div:first-child {
+  max-width: none;
+}
+.blockedHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+  min-height: var(--spacing-6);
+}
+.models {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--spacing-2) var(--spacing-5);
+  margin: 0;
+  padding: var(--spacing-3) var(--spacing-4);
+  list-style: none;
+  border: 1px solid var(--rd-sys-color-border-subtle);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-md);
+}
+
+/* How to load: the first line, then the values. */
+.loadNote {
+  max-width: 640px;
+}
+
+.sourceHelp {
+  margin-top: var(--spacing-1);
+}
+
+/* A Radiant Alert, let run the width of the dialog. */
+.wide > div {
+  max-width: none;
+}
+
+/* View DDL: the whole statement shows, however long. */
+.viewDdl pre {
+  max-height: none;
+}
+
+/* ---------- Exploration 3: fixes from the blind test, round 2 ---------- */
+
+/* Room for a one-line warning (a Radiant Alert), so the dialog keeps its height whether the line
+   under the box is plain text or a warning. */
+.checkRoom {
+  min-height: var(--spacing-12);
+  margin-bottom: var(--spacing-1);
+}
+
+/* A change that is refused: every model at once, each with its author, in a box that keeps its
+   height. Beyond twelve models it scrolls inside. */
+.modelsAll {
+  max-height: calc(var(--spacing-24) * 2 + var(--spacing-6));
+  overflow-y: auto;
+  gap: var(--spacing-3) var(--spacing-5);
+}
+.modelsAll:focus-visible {
+  outline: 2px solid var(--rd-sys-color-border-focus);
+  outline-offset: 2px;
+}
+.model {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Load data: the host takes two of the three columns, so it stays on one line. */
+.valueWide {
+  grid-column: span 2;
+}
+
+/* View DDL: how to read the clauses under the column list. */
+.reads {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.reads li {
+  display: grid;
+  grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
+  gap: var(--spacing-4);
+  align-items: baseline;
+}
+.readsTerm {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-sm);
+  color: var(--rd-sys-color-content-primary);
+  overflow-wrap: anywhere;
+}
+.readsBox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+}

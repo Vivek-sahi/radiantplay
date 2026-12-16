@@ -1,0 +1,11 @@
+.shell {
+  height: 100vh;
+}
+.content {
+  height: 100%;
+  overflow-y: auto;
+}
+/* Exploration 3: room for the scrollbar is always kept, so nothing shifts when it comes and goes. */
+.steady {
+  scrollbar-gutter: stable;
+}
