@@ -5,12 +5,14 @@ import { spacing } from '@tokens/spacing';
 import { sysVar } from '@tokens/colors';
 import type { Store } from '../store';
 import type { AgentTable } from '../types';
-import { agoStamp, exact, isTextType, parseRows, RANGES, SEM_MAX, stampMs, type Range } from '../lib/format';
-import { ddlOf } from '../data/tables';
-import { ddlOptionOf, hasFixes, hasReview, hasRound2 } from '../explorations';
+import { agoStamp, exact, isTextType, PAGE, parseRows, RANGES, SEM_MAX, stampMs, type Range } from '../lib/format';
+import { ListFoot } from './queries/listBits';
+import { ddlOf, isPointer, MADE_LABEL, madeOf } from '../data/tables';
+import { canLoad, ddlOptionOf, hasDataView, hasFixes, hasReview, hasRound2, hasSystem, hasTypes, hasUnified, hasV2, showsDdl } from '../explorations';
 import { copyText, Hint, SourceMark, Status } from './bits';
 import { FlipMenu } from './FlipMenu';
 import { NoTables } from './PageStates';
+import { cacheTotals } from './unified/CachedModelsTab';
 import styles from './shared.module.css';
 
 /** Queries and Data read for each range, as the PM prototype shows them. */
@@ -25,10 +27,16 @@ const Kpi: React.FC<{ label: string; value: React.ReactNode; unit?: string; sub?
     <Typography variant="footnote" color="gray-light" noMargin>
       {label}
     </Typography>
-    <div className={styles.kpiValue}>
+    {/* 23 Dec (Radiant check): the number and its unit render through Typography, not CSS-sized text. */}
+    <Typography variant="page-title" as="div" noMargin>
       {value}
-      {unit && <span className={styles.kpiUnit}>{unit}</span>}
-    </div>
+      {unit && (
+        <Typography variant="body-normal" color="gray" as="span" noMargin>
+          {' '}
+          {unit}
+        </Typography>
+      )}
+    </Typography>
     {sub && (
       <Typography variant="footnote" color="gray-light" noMargin>
         {sub}
@@ -121,16 +129,16 @@ const SemanticFixed: React.FC<{ t: AgentTable }> = ({ t }) => {
  * shows in a Radiant Tooltip on hover and on keyboard focus, and is read out with the value. The
  * tooltip also says where the setting is, because the list has no control for it.
  */
-const SemanticR2: React.FC<{ t: AgentTable }> = ({ t }) => {
+const SemanticR2: React.FC<{ t: AgentTable; /** Exploration 10: one rule everywhere, so Iceberg tables have semantic search. */ v2?: boolean }> = ({ t, v2: hasV2Ex }) => {
   const off = (why: string) => <Status tone="neutral" icon="info-circle" label="Unavailable" tip={why} quiet focusable />;
-  if (t.iceberg) return off('Iceberg tables are queried in place. Semantic search is not available for them.');
-  if (parseRows(t.rows) > SEM_MAX) return off(`${t.id} has ${t.rows} rows. Semantic search works on tables of up to 1 million rows.`);
+  if (t.iceberg && !hasV2Ex) return off('Iceberg tables are queried in place. Semantic search is not available for them.');
+  if (!t.iceberg && parseRows(t.rows) > SEM_MAX) return off(`${t.id} has ${t.rows} rows. Semantic search works on tables of up to 1 million rows.`);
   const text = t.cols.filter((c) => isTextType(c.type));
   if (!text.length) return off(`${t.id} has no text columns. Semantic search works on text columns.`);
   const on = text.filter((c) => c.semantic === 'on').length;
   const building = text.filter((c) => c.semantic === 'building').length;
   const of = `${text.length} text ${text.length === 1 ? 'column' : 'columns'}`;
-  const where = 'in the table’s AgentDB properties tab';
+  const where = hasV2Ex ? 'in the table’s Columns grid' : 'in the table’s AgentDB properties tab';
   if (on || building)
     return <Status tone="success" label="On" focusable tip={`${building ? `On for ${on} of ${of}. Building the index for ${building} more.` : `On for ${on} of ${of}.`} Change it ${where}.`} />;
   return <Status tone="neutral" icon="cross-circle" label="Off" quiet focusable tip={`Off for ${text.length === 1 ? 'its 1 text column' : `all ${of}`}. Turn it on ${where}.`} />;
@@ -155,12 +163,16 @@ export const TablesTab: React.FC<{ store: Store }> = ({ store }) => {
   const review = hasReview(store.exploration);
   const fixes = hasFixes(store.exploration);
   const r2 = hasRound2(store.exploration);
+  const types = hasTypes(store.exploration);
+  // Exploration 7: this is the Storage page's list, so it holds only the tables ThoughtSpot stores.
+  // Exploration 9 (designer's ruling, 18 Dec): Storage holds what came in through AgentDB, Iceberg included; nothing from a warehouse.
+  const all = hasDataView(store.exploration) ? store.tables.filter((t) => !t.warehouse) : hasUnified(store.exploration) ? store.tables.filter((t) => !isPointer(t)) : store.tables;
   const flash = fixes ? store.flash : null;
   const { setFlash } = store;
   /** Exploration 3: the row whose menu is open. It is marked for as long as the menu shows. */
   const [menuFor, setMenuFor] = useState<string | null>(null);
   /** Exploration 3: tables added since the list opened. They keep a "New" tag while the list stays open. */
-  const [recent, setRecent] = useState<string[]>([]);
+  const [, setRecent] = useState<string[]>([]);
   const flashed = flash ? (flash.ids ?? [flash.id]) : [];
 
   // Exploration 2: a table that was just added or changed is scrolled to and tinted for a moment,
@@ -187,12 +199,18 @@ export const TablesTab: React.FC<{ store: Store }> = ({ store }) => {
   const q = query.trim().toLowerCase();
   const shown: Row[] = useMemo(
     () =>
-      store.tables
+      all
         .filter((t) => !q || t.id.toLowerCase().includes(q) || t.author.toLowerCase().includes(q))
-        .map((t) => ({ ...t, rowsN: parseRows(t.rows), modifiedMs: stampMs(t.modified) })),
-    [store.tables, q],
+        .map((t) => ({ ...t, rowsN: parseRows(t.rows), modifiedMs: store.exploration === 'phase1' ? stampMs(t.modified) : t.iceberg ? 0 : stampMs(t.loaded) || 0 })),
+    [all, q],
   );
-  const gb = store.tables.reduce((a, t) => a + t.gb, 0);
+  const gb = all.reduce((a, t) => a + t.gb, 0);
+  // Designer's feedback, 23 Dec: the list pages with Radiant's Pagination, as Queries and Loads do.
+  const paged = store.exploration !== 'phase1';
+  const [page, setPage] = useState(0);
+  const pageCount = Math.max(1, Math.ceil(shown.length / PAGE));
+  const onPage = Math.min(page, pageCount - 1);
+  const visible = paged ? shown.slice(onPage * PAGE, onPage * PAGE + PAGE) : shown;
 
   const columns: TableColumn<Row>[] = [
     {
@@ -206,7 +224,8 @@ export const TablesTab: React.FC<{ store: Store }> = ({ store }) => {
             title={`Open ${t.id} in Data workspace`}
             onClick={(e) => {
               e.preventDefault();
-              store.go({ kind: 'table', id: t.id, tab: 'columns' });
+              // Exploration 9: from Storage, a table opens as data, not as the logical table.
+              store.go(hasDataView(store.exploration) ? { kind: 'storageTable', id: t.id } : { kind: 'table', id: t.id, tab: 'columns' });
             }}
           >
             {t.id}
@@ -220,7 +239,6 @@ export const TablesTab: React.FC<{ store: Store }> = ({ store }) => {
           return (
             <span className={styles.hang} data-flash={flashed.includes(t.id)}>
               {name}
-              {recent.includes(t.id) && <span className={styles.newTag}>New</span>}
               {t.iceberg && (
                 <Typography variant="footnote" color="gray-light" as="span" noMargin className={styles.hangLine}>
                   {t.iceberg.table} in {store.conns.find((c) => c.id === t.iceberg!.connId)?.name ?? 'Iceberg'}
@@ -268,13 +286,31 @@ export const TablesTab: React.FC<{ store: Store }> = ({ store }) => {
           t.source
         ),
     },
+    // Exploration 4: how the table was made, beside where its data comes from. A CSV upload says on
+    // hover why it has no Load data.
+    // Designer's feedback, 23 Dec: no Type column; Source already says Table DDL, CSV or Iceberg.
+    ...(types && false
+      ? [
+          {
+            key: 'made',
+            label: 'Type',
+            width: 'var(--w-made, 120px)',
+            render: (_v: unknown, t: Row) =>
+              madeOf(t) === 'csv' ? (
+                <Hint tip={hasUnified(store.exploration) ? 'Made from a CSV file. Upload a new file to add rows or replace them.' : 'Made from a CSV file. A CSV always makes a new table, so new data is a new upload under a new name.'}>{MADE_LABEL.csv}</Hint>
+              ) : (
+                hasUnified(store.exploration) && madeOf(t) === 'mcp' ? MADE_LABEL.ddl : MADE_LABEL[madeOf(t)]
+              ),
+          } as TableColumn<Row>,
+        ]
+      : []),
     ...(review
       ? [
           {
             key: 'semantic',
             label: 'Semantic search',
             width: r2 ? 'var(--w-semantic, 148px)' : undefined,
-            render: (_v: unknown, t: Row) => (r2 ? <SemanticR2 t={t} /> : fixes ? <SemanticFixed t={t} /> : <Semantic t={t} />),
+            render: (_v: unknown, t: Row) => (r2 ? <SemanticR2 t={t} v2={hasV2(store.exploration)} /> : fixes ? <SemanticFixed t={t} /> : <Semantic t={t} />),
           } as TableColumn<Row>,
         ]
       : []),
@@ -282,11 +318,17 @@ export const TablesTab: React.FC<{ store: Store }> = ({ store }) => {
     { key: 'gb', label: 'Size', align: 'right', sortable: true, width: r2 ? 'var(--w-gb, 96px)' : undefined, render: (_v, t) => (fixes && t.iceberg ? <External /> : <span className={styles.num}>{t.size}</span>) },
     {
       key: 'modifiedMs',
-      label: 'Table modified',
+      // Designer's feedback, 23 Dec (every exploration): Last loaded, not Table modified. Iceberg is read in place, so it has none.
+      label: store.exploration === 'phase1' ? 'Table modified' : 'Last loaded',
       sortable: true,
       width: r2 ? 'var(--w-modifiedMs, 148px)' : undefined,
       // Exploration 3: the exact time behind "6 days ago" names the month, so it cannot be misread.
-      render: (_v, t) => <Hint tip={r2 ? exact(stampMs(t.modified)) : t.modified}>{agoStamp(t.modified)}</Hint>,
+      render: (_v, t) => {
+        if (store.exploration === 'phase1') return <Hint tip={t.modified}>{agoStamp(t.modified)}</Hint>;
+        if (t.iceberg) return '—';
+        if (!t.loaded || Number.isNaN(stampMs(t.loaded))) return 'Not loaded yet';
+        return <Hint tip={r2 ? exact(stampMs(t.loaded)) : t.loaded}>{agoStamp(t.loaded)}</Hint>;
+      },
     },
     {
       key: 'load',
@@ -294,7 +336,12 @@ export const TablesTab: React.FC<{ store: Store }> = ({ store }) => {
       align: 'right',
       width: r2 ? 'var(--w-load, 136px)' : undefined,
       render: (_v, t) => {
-        const loadLink = t.iceberg ? null : (
+        const loadLink = !canLoad(t, store.exploration) ? null : hasSystem(store.exploration) ? (
+          // Exploration 5: Load data opens a dialog, so it is a Radiant Button, not a link.
+          <Button variant="tertiary" size="small" aria-label={`Load data into ${t.id}`} onClick={(e) => { e.stopPropagation(); store.setDialog({ kind: 'load', table: t.id }); }}>
+            Load data
+          </Button>
+        ) : (
           <Link
             href="#"
             onClick={(e) => {
@@ -308,7 +355,25 @@ export const TablesTab: React.FC<{ store: Store }> = ({ store }) => {
         );
         // Exploration 3: the name stays (designer's ruling). A Radiant Tooltip says it opens
         // instructions, on hover and on keyboard focus (round 2: it read as an action that loads).
-        const load =
+        // Designer's feedback, 23 Dec (every exploration): Load data on every row. A CSV table opens the
+        // Upload CSV workflow (append or override), a Table DDL table its load instructions; Iceberg is disabled.
+        const made = madeOf(t);
+        const every = store.exploration !== 'phase1' && (
+          <Button
+            variant="tertiary"
+            size="small"
+            disabled={made === 'iceberg'}
+            aria-label={`Load data into ${t.id}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (made === 'csv') store.go({ kind: 'csv', into: t.id });
+              else store.setDialog({ kind: 'load', table: t.id });
+            }}
+          >
+            Load data
+          </Button>
+        );
+        const load = every ? every :
           r2 && loadLink ? (
             <Tooltip content="Opens load instructions">
               <span>{loadLink}</span>
@@ -317,6 +382,10 @@ export const TablesTab: React.FC<{ store: Store }> = ({ store }) => {
             loadLink
           );
         if (!review) return load;
+        // Designer's feedback, 23 Dec (every exploration): no row "…" menu on the tables list; Load data only.
+        if (store.exploration !== 'phase1') return load;
+        // Core rule: only pipeline tables have DDL.
+        const ddlOk = showsDdl(madeOf(t), store.exploration);
         if (fixes) {
           // Exploration 2: the menu opens on the side that has room (FlipMenu). Designer's ruling,
           // 16 Dec: the DDL and Alter left the AgentDB properties tab and live here. Look first
@@ -324,7 +393,8 @@ export const TablesTab: React.FC<{ store: Store }> = ({ store }) => {
           const editable = !t.iceberg;
           // Exploration 3 (designer's rulings on reviewing it): no Open table or AgentDB properties,
           // because the table's name opens it, and one Alter table for every change.
-          const count = r2 ? (editable ? 4 : 2) : (editable ? 4 : 3) + (editable ? (fromTable ? 2 : 1) : 0) + 1;
+          const cut = ddlOk ? 0 : 1 + (editable ? (r2 ? 1 : fromTable ? 2 : 1) : 0);
+          const count = (r2 ? (editable ? 4 : 2) : (editable ? 4 : 3) + (editable ? (fromTable ? 2 : 1) : 0) + 1) - cut;
           return (
             <span className={styles.rowActions} data-menu={r2 && menuFor === t.id}>
               {load}
@@ -342,10 +412,10 @@ export const TablesTab: React.FC<{ store: Store }> = ({ store }) => {
                 <ActionMenuItemGroup>
                   {!r2 && <ActionMenuItem label="Open table" onClick={() => store.go({ kind: 'table', id: t.id, tab: 'columns' })} />}
                   {!r2 && <ActionMenuItem label="AgentDB properties" onClick={() => store.go({ kind: 'table', id: t.id, tab: 'agentdb' })} />}
-                  <ActionMenuItem label="View DDL" onClick={() => store.setDialog({ kind: 'viewDdl', table: t.id })} />
+                  {ddlOk && <ActionMenuItem label="View DDL" onClick={() => store.setDialog({ kind: 'viewDdl', table: t.id })} />}
                   {editable && <ActionMenuItem label="View loads" onClick={() => store.go({ kind: 'agentdb', tab: 'loads', loadsTable: t.id })} />}
                 </ActionMenuItemGroup>
-                {editable && (
+                {editable && ddlOk && (
                   <ActionMenuItemGroup>
                     {!fromTable && <ActionMenuItem label="Alter table" onClick={() => store.setDialog({ kind: 'ddl', preset: `ALTER TABLE ${t.id} ADD COLUMN ` })} />}
                     {r2 && <ActionMenuItem label="Alter table" onClick={() => store.setDialog({ kind: 'ddl', table: t.id, start: 'alter' })} />}
@@ -353,9 +423,12 @@ export const TablesTab: React.FC<{ store: Store }> = ({ store }) => {
                     {fromTable && !r2 && <ActionMenuItem label="Add an index" onClick={() => store.setDialog({ kind: 'ddl', table: t.id, start: 'idx' })} />}
                   </ActionMenuItemGroup>
                 )}
+                {/* Unified options (designer's ruling, 18 Dec): an Iceberg table is removed in its connection, nowhere else. */}
+                {!(t.iceberg && hasUnified(store.exploration)) && (
                 <ActionMenuItemGroup>
                   <ActionMenuItem label={t.iceberg ? 'Disconnect table' : 'Drop table'} destructive onClick={() => store.setDialog({ kind: 'ddl', preset: `DROP TABLE ${t.id}`, table: t.id, start: 'drop' })} />
                 </ActionMenuItemGroup>
+                )}
               </FlipMenu>
             </span>
           );
@@ -377,6 +450,7 @@ export const TablesTab: React.FC<{ store: Store }> = ({ store }) => {
                 <ActionMenuItem label="AgentDB properties" onClick={() => store.go({ kind: 'table', id: t.id, tab: 'agentdb' })} />
                 <ActionMenuItem label="View loads" onClick={() => store.go({ kind: 'agentdb', tab: 'loads', loadsTable: t.id })} />
               </ActionMenuItemGroup>
+              {ddlOk && (
               <ActionMenuItemGroup>
                 <ActionMenuItem
                   label="Copy DDL"
@@ -389,6 +463,7 @@ export const TablesTab: React.FC<{ store: Store }> = ({ store }) => {
                 {!t.iceberg && fromTable && <ActionMenuItem label="Add a column" onClick={() => store.setDialog({ kind: 'ddl', table: t.id, start: 'col' })} />}
                 {!t.iceberg && fromTable && <ActionMenuItem label="Add an index" onClick={() => store.setDialog({ kind: 'ddl', table: t.id, start: 'idx' })} />}
               </ActionMenuItemGroup>
+              )}
               <ActionMenuItemGroup>
                 <ActionMenuItem label="Drop table" destructive onClick={() => store.setDialog({ kind: 'ddl', preset: `DROP TABLE ${t.id}`, table: t.id, start: 'drop' })} />
               </ActionMenuItemGroup>
@@ -406,36 +481,50 @@ export const TablesTab: React.FC<{ store: Store }> = ({ store }) => {
   return (
     <Vertical gap={spacing.D}>
       {r2 ? (
-        // Exploration 3: one quiet strip of four totals in a single Radiant Card. Four separate
-        // cards read as four buttons (round 2: a click on "Queries" did nothing).
-        <Card className={styles.totals}>
+        // Designer's feedback, 23 Dec (every exploration): each metric is its own tile.
+        <div className={styles.kpis}>
           {(
             [
-              ['Storage', gb < 1 ? '<1' : String(Math.round(gb)), 'GB', undefined],
-              ['Tables', String(store.tables.length), undefined, undefined],
-              ['Queries', u.queries, u.queriesUnit, rangeLabel],
-              ['Data read', u.read, u.readUnit, `By queries, ${rangeLabel.toLowerCase()}`],
+              ...(hasV2(store.exploration)
+                ? // Exploration 10 (blind test, round 3): count and size only what ThoughtSpot stores; caches and lake tables have their own figures.
+                  ([
+                    ['Tables stored', String(all.filter((t) => !t.iceberg).length), undefined, 'CSV uploads and Table DDL'],
+                    ['Table storage', gb < 1 ? '<1' : String(Math.round(gb)), 'GB', undefined],
+                    ['Model caches', cacheTotals().gb.toFixed(1), 'GB', `${cacheTotals().models} models`],
+                    ['Iceberg tables', String(store.tables.filter((t) => t.iceberg).length), undefined, 'In your lake, not stored'],
+                  ] as [string, string, string | undefined, string | undefined][])
+                : ([
+                    ['Storage', gb < 1 ? '<1' : String(Math.round(gb)), 'GB', undefined],
+                    ['Tables', String(all.length), undefined, undefined],
+                    ['Queries', u.queries, u.queriesUnit, rangeLabel],
+                    ['Data read', u.read, u.readUnit, `By queries, ${rangeLabel.toLowerCase()}`],
+                  ] as [string, string, string | undefined, string | undefined][])),
             ] as [string, string, string | undefined, string | undefined][]
           ).map(([label, value, unit, sub]) => (
-            <div key={label} className={styles.total}>
+            <Card key={label} className={styles.kpi}>
               <Typography variant="footnote" color="gray-light" noMargin>
                 {label}
               </Typography>
-              <div className={styles.kpiValue}>
+              <Typography variant="page-title" as="div" noMargin>
                 {value}
-                {unit && <span className={styles.kpiUnit}>{unit}</span>}
-              </div>
+                {unit && (
+                  <Typography variant="body-normal" color="gray" as="span" noMargin>
+                    {' '}
+                    {unit}
+                  </Typography>
+                )}
+              </Typography>
               <Typography variant="footnote" color="gray-light" noMargin>
                 {sub ?? '\u00a0'}
               </Typography>
-            </div>
+            </Card>
           ))}
-        </Card>
+        </div>
       ) : (
       <div className={styles.kpiRow}>
         <div className={styles.kpis}>
           <Kpi label="Storage" value={gb < 1 ? '<1' : Math.round(gb)} unit="GB" />
-          <Kpi label="Tables" value={store.tables.length} />
+          <Kpi label="Tables" value={all.length} />
           <Kpi label="Queries" value={u.queries} unit={u.queriesUnit} sub={rangeLabel} />
           <Kpi label="Data read" value={u.read} unit={u.readUnit} sub={`By queries, ${rangeLabel.toLowerCase()}`} />
         </div>
@@ -466,11 +555,13 @@ export const TablesTab: React.FC<{ store: Store }> = ({ store }) => {
         <Table
           hoverable
           rowKey="id"
-          data={shown as unknown as Record<string, unknown>[]}
-          columns={columns as unknown as TableColumn<Record<string, unknown>>[]}
+          data={visible as unknown as Record<string, unknown>[]}
+          // Exploration 9: no free-text Source label in Storage; it read like a warehouse connection.
+          columns={(hasUnified(store.exploration) ? columns.filter((c) => c.key !== 'source') : columns) as unknown as TableColumn<Record<string, unknown>>[]}
           emptyMessage="No tables match."
         />
       </div>
+      {paged && <ListFoot page={onPage} total={shown.length} onPage={setPage} />}
     </Vertical>
   );
 };

@@ -1,17 +1,21 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
-import { seedTables, type AgentTable } from './data/tables';
+import { madeOf, newTable, seedTables, UNIFIED_ICEBERG_CONN, type AgentTable } from './data/tables';
+import { ICE_EX } from './data/connections';
 import { seedQueries, seedLoads, type Query, type Load } from './data/queries';
 import { seedConns, type Conn } from './data/connections';
-import { hasFixes, LATEST } from './explorations';
+import { hasFixes, hasSystem, hasUnified, LATEST } from './explorations';
 
-export type AgentDBTab = 'tables' | 'queries' | 'loads';
+/** 'cached' is Exploration 7's Storage page only. */
+export type AgentDBTab = 'tables' | 'queries' | 'loads' | 'cached';
 /** Tabs of the Data workspace table page. `agentdb` is the one AgentDB adds. */
 export type TableTab = 'columns' | 'joins' | 'samples' | 'dependents' | 'agentdb';
 
 /** Which page is showing. One at a time. */
 export type View =
-  | { kind: 'agentdb'; tab: AgentDBTab; /** Loads filtered to one table (from "Last data load"). */ loadsTable?: string }
+  | { kind: 'agentdb'; tab: AgentDBTab; /** Loads filtered to one table (from "Last data load"). */ loadsTable?: string; /** Exploration 7: the Storage page's own Tables tab, asked for by name. Other ways to the AgentDB tables list land on Data objects. */ stay?: boolean }
+  /** Exploration 7: Data objects, Tables. */
+  | { kind: 'objects' }
   | { kind: 'table'; id: string; tab: TableTab }
   | { kind: 'profile'; queryId: number }
   | { kind: 'connections' }
@@ -23,8 +27,12 @@ export type View =
       /** Exploration 2: opened from AgentDB's Connect Iceberg. Iceberg is picked already and Cancel goes back to AgentDB. Exploration 3 opens on the Iceberg form and ends in AgentDB. */
       from?: 'agentdb';
     }
-  | { kind: 'csv' }
-  | { kind: 'other'; nav: string };
+  | { kind: 'csv'; into?: string; /** Prototype controls only: start with the sample file picked. */ sample?: boolean }
+  /** Exploration 9: a table opened from Storage, as data (loads, actions, DDL), not as the logical table. */
+  | { kind: 'storageTable'; id: string }
+  | { kind: 'other'; nav: string }
+  /** Round 4 test start (?start=home): a neutral ThoughtSpot home in Insights, nothing from the Data workspace. */
+  | { kind: 'home' };
 
 /**
  * The three states of the AgentDB page. Only the explorations design 'disabled' and 'empty';
@@ -63,7 +71,12 @@ export type Dialog =
   /** Exploration 2: one load, with its reason if it failed. */
   | { kind: 'loadDetails'; id: number }
   /** Exploration 2: the question before a running query is stopped. `back` returns to the query view after. */
-  | { kind: 'stopQuery'; id: number; back?: boolean };
+  | { kind: 'stopQuery'; id: number; back?: boolean }
+  /** Exploration 7: empty a pipeline table, keeping the table and every model on it. */
+  | { kind: 'empty'; table: string }
+  | { kind: 'deleteTable'; table: string }
+  /** Exploration 7: load a CSV into a table that came from a CSV, adding rows or replacing them. */
+  | { kind: 'csvInto'; table: string };
 
 /** A message at the foot of the window. `type` and `action` show in Exploration 2 only. */
 export type ToastType = 'success' | 'info' | 'warning' | 'error';
@@ -71,7 +84,7 @@ export type SayOptions = { type?: ToastType; action?: { label: string; run: () =
 export type ToastState = { id: number; message: string } & SayOptions;
 
 /** Exploration 2: the table to scroll to and mark in the Tables list, after it was added or changed. */
-export type Flash = { id: string; kind: 'new' | 'changed'; /** Exploration 3: every table added together (an Iceberg connection adds several). `id` is the one to scroll to. */ ids?: string[] };
+export type Flash = { id: string; kind: 'new' | 'changed'; /** Exploration 3: every table added together (an Iceberg connection adds several). `id` is the one to scroll to. */ ids?: string[]; /** Exploration 5: a column just added, marked where the columns show. */ col?: string };
 
 export type Store = {
   tables: AgentTable[];
@@ -118,25 +131,83 @@ const byName = (a: AgentTable, b: AgentTable) => (a.id < b.id ? -1 : 1);
 const urlState = (): string | null => new URLSearchParams(window.location.search).get('state');
 
 // Exploration 3 (the default) shows unless ?exploration=x2, x1 or phase1 asks for another.
-const urlExploration = (): string => new URLSearchParams(window.location.search).get('exploration') ?? LATEST;
+/**
+ * The build for engineering (/playground/AgentDBBuild, 23 Dec) locks the prototype to one exploration:
+ * no picker, no ?exploration. Set by the component on every render, so the full prototype is never locked.
+ */
+let LOCK: string | null = null;
+export const setLock = (id: string | null): void => {
+  LOCK = id;
+};
+export const isLocked = (): boolean => LOCK !== null;
+const urlExploration = (): string => LOCK ?? new URLSearchParams(window.location.search).get('exploration') ?? LATEST;
 
 // Exploration 2: a page with no tables has no queries or loads either (blind test, round 1, task 12).
 const startsEmpty = (): boolean => urlState() === 'empty' && hasFixes(urlExploration());
 
 let toastId = 0;
 
+/** The sample tables for an exploration: Exploration 5 on are smaller, Exploration 7 adds pointers. */
+// Designer's feedback, 23 Dec: outside Phase 1 a stored table's source is its type, Table DDL or CSV, never a warehouse name.
+const seedFor = (exploration: string): AgentTable[] => {
+  const base = seedTables(hasSystem(exploration), hasUnified(exploration)).map((t) =>
+    exploration === 'phase1' || t.iceberg || t.warehouse ? t : { ...t, source: madeOf(t) === 'csv' ? 'CSV' : 'Table DDL' },
+  );
+  if (exploration === 'phase1') return base;
+  // Designer's feedback, 23 Dec: every exploration shows Iceberg tables, and two long names that truncate.
+  const iceberg = hasUnified(exploration) ? [] : seedTables(true, true).filter((t) => t.iceberg);
+  const at = '12/08/2026, 4:12:09 PM';
+  const col = (name: string, type: string) => ({ name, type, notNull: false, semantic: '' as const });
+  const long = [
+    newTable({ id: 'customer_lifetime_value_by_acquisition_channel_and_region_monthly', author: 'Arjun Mehta', source: 'Table DDL', made: 'ddl', rows: '18.4K', gb: 0.004, size: '4.1 MB', created: at, modified: at, loaded: at, cols: [col('month', 'DATE'), col('channel', 'VARCHAR(80)'), col('region', 'VARCHAR(80)'), col('ltv', 'DOUBLE')], tail: 'DUPLICATE KEY (month)\nDISTRIBUTED BY HASH (month) BUCKETS AUTO' }),
+    newTable({ id: 'marketing_campaign_attribution_q4_2026_final_export', author: 'Priya Nair', source: 'CSV', made: 'csv', deps: ['Q4 marketing attribution'], rows: '2.3K', gb: 0.0005, size: '512 KB', created: at, modified: at, loaded: at, cols: [col('campaign_id', 'VARCHAR(255)'), col('touchpoint', 'VARCHAR(255)'), col('revenue', 'DOUBLE')], tail: 'DUPLICATE KEY (campaign_id)\nDISTRIBUTED BY HASH (campaign_id) BUCKETS AUTO' }),
+  ];
+  return [...base, ...iceberg, ...long];
+};
+/** Which set of sample tables an exploration uses. Moving to another set puts its tables in place. */
+const seedKey = (exploration: string): string => (hasUnified(exploration) ? 'unified' : hasSystem(exploration) ? 'small' : 'base');
+/** Exploration 7 starts with an Iceberg connection, for its sample Iceberg table. */
+const connsFor = (exploration: string): Conn[] =>
+  exploration !== 'phase1'
+    ? seedConns().concat({ id: UNIFIED_ICEBERG_CONN, type: 'Iceberg', name: 'iceberg_lake', desc: '', csv: 'Disabled', policy: 'Default', age: 3 * 86400, author: 'Arjun Mehta', cat: ICE_EX })
+    : seedConns();
+/** Where an exploration opens: Data objects in Exploration 7, the AgentDB page before it. */
+const homeOf = (exploration: string): View => (hasUnified(exploration) ? { kind: 'objects' } : { kind: 'agentdb', tab: 'tables' });
+
 export function useStore(): Store {
-  const [tables, setTablesRaw] = useState<AgentTable[]>(() => (urlState() === 'empty' ? [] : seedTables()));
+  const [tables, setTablesRaw] = useState<AgentTable[]>(() => (urlState() === 'empty' ? [] : seedFor(urlExploration())));
   const [enabled, setEnabled] = useState(() => urlState() !== 'disabled');
   const [queries, setQueries] = useState<Query[]>(() => (startsEmpty() ? [] : seedQueries()));
-  const [loads, setLoads] = useState<Load[]>(() => (startsEmpty() ? [] : seedLoads()));
-  const [conns, setConns] = useState<Conn[]>(seedConns);
+  const [loads, setLoads] = useState<Load[]>(() => (startsEmpty() ? [] : seedLoads(hasSystem(urlExploration()))));
+  const [conns, setConns] = useState<Conn[]>(() => connsFor(urlExploration()));
   const [profMin, setProfMinRaw] = useState(10);
-  const [view, setView] = useState<View>({ kind: 'agentdb', tab: 'tables' });
+  // ?start=connections opens on the Data workspace's Connections page in any exploration, so blind
+  // testers start from the same neutral page and find the rest themselves.
+  // ?start=home opens a neutral ThoughtSpot home (Insights), for testers who begin in Spotter.
+  const [view, setView] = useState<View>(() => {
+    const start = new URLSearchParams(window.location.search).get('start');
+    return start === 'connections' ? { kind: 'connections' } : start === 'home' ? { kind: 'home' } : homeOf(urlExploration());
+  });
   const [dialog, setDialog] = useState<Dialog>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [flash, setFlash] = useState<Flash | null>(null);
-  const [exploration, setExploration] = useState(urlExploration);
+  const [exploration, setExplorationRaw] = useState(urlExploration);
+  // Exploration 5 on uses smaller sample tables. Moving between the two sets of explorations puts the
+  // matching tables in place; moving within a set keeps what the person changed.
+  const explorationRef = useRef(exploration);
+  explorationRef.current = exploration;
+  const setExploration = useCallback((id: string) => {
+    if (LOCK) return;
+    if (seedKey(explorationRef.current) !== seedKey(id)) {
+      setTablesRaw((ts) => (ts.length ? seedFor(id) : ts));
+      setConns(connsFor(id));
+      setLoads((ls) => (ls.length ? seedLoads(hasSystem(id)) : ls));
+    }
+    // Exploration 7 has no AgentDB page and other explorations no Data objects: switching in or out goes home.
+    if (hasUnified(explorationRef.current) !== hasUnified(id)) setView(homeOf(id));
+    explorationRef.current = id;
+    setExplorationRaw(id);
+  }, []);
 
   // Tables stay sorted by name, as the product lists them.
   const setTables: Dispatch<SetStateAction<AgentTable[]>> = useCallback(
@@ -144,7 +215,8 @@ export function useStore(): Store {
     [],
   );
   const go = useCallback((v: View) => {
-    setView(v);
+    // Exploration 7: the AgentDB tables list is Data objects now. Only the Storage page asks for its own Tables tab.
+    setView(hasUnified(explorationRef.current) && v.kind === 'agentdb' && v.tab === 'tables' && !v.stay ? { kind: 'objects' } : v);
     window.scrollTo(0, 0);
     document.querySelector('[data-agentdb-scroll]')?.scrollTo(0, 0);
   }, []);
@@ -153,15 +225,15 @@ export function useStore(): Store {
   const clearToast = useCallback((id?: number) => setToast((t) => (id === undefined || t?.id === id ? null : t)), []);
   const say = useCallback((message: string, options?: SayOptions) => setToast({ id: ++toastId, message, ...options }), []);
   const reset = useCallback(() => {
-    setTablesRaw(seedTables());
+    setTablesRaw(seedFor(explorationRef.current));
     setQueries(seedQueries());
-    setLoads(seedLoads());
-    setConns(seedConns());
+    setLoads(seedLoads(hasSystem(explorationRef.current)));
+    setConns(connsFor(explorationRef.current));
     setProfMinRaw(10);
     setEnabled(true);
     setFlash(null);
     setDialog(null);
-    setView({ kind: 'agentdb', tab: 'tables' });
+    setView(homeOf(explorationRef.current));
   }, []);
 
   const pageState: AgentDBState = !enabled ? 'disabled' : tables.length === 0 ? 'empty' : 'active';

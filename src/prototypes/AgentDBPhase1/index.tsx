@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { NoData, Toast } from '@/components';
-import { useStore } from './store';
+import { setLock, useStore } from './store';
 import type { View } from './store';
 import { Shell, NAV_LABELS } from './components/Shell';
 import { AgentDBPage } from './components/AgentDBPage';
@@ -17,7 +17,13 @@ import { ConnectionWizard } from './components/connections/ConnectionWizard';
 import { CsvFlow } from './components/csv/CsvFlow';
 import { ControlPanel } from './components/ControlPanel';
 import { SCREENS } from './screens';
-import { ddlOptionOf, hasFixes, hasReview, hasRound2 } from './explorations';
+import { ddlOptionOf, hasFixes, hasNoPropsTab, hasReview, hasRound2, hasUnified } from './explorations';
+import { DataObjectsPage } from './components/unified/DataObjectsPage';
+import { StorageTablePage } from './components/unified/StorageTablePage';
+import { HomePage } from './components/HomePage';
+import { INSIGHTS_IDS } from './components/Shell';
+import { AddDataMenu } from './components/unified/AddDataMenu';
+import { DeleteTable, EmptyTable, LoadCsvIntoTable } from './components/unified/TableDialogs';
 import { LoadDetailsModal } from './components/queries/LoadDetailsModal';
 import { ViewDdlModal } from './components/ddl/ViewDdlModal';
 import { StopQueryDialog } from './components/queries/StopQueryDialog';
@@ -40,22 +46,29 @@ import shared from './components/shared.module.css';
  */
 
 /** Which nav item is lit for each view. */
-const navOf = (v: View, review: boolean): string => {
+const navOf = (v: View, review: boolean, unified: boolean): string => {
   switch (v.kind) {
+    case 'objects':
+      return 'objects';
     case 'agentdb':
     case 'profile':
-      return 'agentdb';
+      // Exploration 7: the AgentDB page is Storage.
+      return unified ? 'storage' : 'agentdb';
     case 'table':
-      // Phase 1 sends you to Data objects. The review keeps you in AgentDB.
-      return review ? 'agentdb' : 'objects';
+      // Phase 1 sends you to Data objects. The review keeps you in AgentDB. Exploration 7 is Data objects again.
+      return review && !unified ? 'agentdb' : 'objects';
     case 'connections':
     case 'connection':
     case 'connectionWizard':
       return 'connections';
+    case 'storageTable':
+      return 'storage';
     case 'csv':
       return 'utilities';
     case 'other':
       return v.nav;
+    case 'home':
+      return 'home';
   }
 };
 
@@ -63,7 +76,8 @@ const navOf = (v: View, review: boolean): string => {
 // twice (?screen=8 ended on Success, ?screen=17 stayed on step 1). This makes it run once per page load.
 let deepLinkDone = false;
 
-export const AgentDBPhase1: React.FC = () => {
+export const AgentDBPhase1: React.FC<{ lock?: string }> = ({ lock }) => {
+  setLock(lock ?? null);
   const store = useStore();
   const { view, dialog } = store;
   const fixes = hasFixes(store.exploration);
@@ -104,14 +118,20 @@ export const AgentDBPhase1: React.FC = () => {
     return () => window.removeEventListener('keydown', onKey, true);
   }, [r2, dialogOpen, setDialog]);
 
+  const unified = hasUnified(store.exploration);
   const onNavigate = (id: string) => {
+    if (id === 'home') return store.go({ kind: 'home' });
     if (id === 'agentdb') store.go({ kind: 'agentdb', tab: 'tables' });
+    else if (id === 'storage') store.go({ kind: 'agentdb', tab: 'tables', stay: true });
+    else if (id === 'objects' && unified) store.go({ kind: 'objects' });
     else if (id === 'connections') store.go({ kind: 'connections' });
     else store.go({ kind: 'other', nav: id });
   };
 
   const content = () => {
     switch (view.kind) {
+      case 'objects':
+        return <DataObjectsPage store={store} />;
       case 'agentdb':
         return <AgentDBPage store={store} tab={view.tab} loadsTable={view.loadsTable} />;
       case 'table':
@@ -124,15 +144,19 @@ export const AgentDBPhase1: React.FC = () => {
         return <ConnectionPage store={store} id={view.id} />;
       case 'connectionWizard':
         return <ConnectionWizard store={store} connId={view.connId} from={view.from} />;
+      case 'storageTable':
+        return <StorageTablePage store={store} id={view.id} />;
       case 'csv':
-        return <CsvFlow store={store} />;
+        return <CsvFlow store={store} into={view.into} sample={view.sample} />;
       case 'other':
         return <NoData title={NAV_LABELS[view.nav] ?? view.nav} description="Not part of this prototype." />;
+      case 'home':
+        return <HomePage store={store} />;
     }
   };
 
   return (
-    <Shell active={navOf(view, hasReview(store.exploration))} onNavigate={onNavigate} steady={r2}>
+    <Shell active={navOf(view, hasReview(store.exploration), unified)} onNavigate={onNavigate} steady={r2} unified={unified} noCache={hasNoPropsTab(store.exploration)} area={view.kind === 'home' || (view.kind === 'other' && INSIGHTS_IDS.includes(view.nav)) ? 'insights' : 'data'} onArea={(a) => (a === 'insights' ? store.go({ kind: 'home' }) : store.go(unified ? { kind: 'objects' } : { kind: 'other', nav: 'objects' }))} addMenu={(close) => <AddDataMenu store={store} close={close} />}>
      {/* Exploration 2 only: a wrapper with no box of its own, for the fixes that are plain CSS. */}
      <div className={[shared.noBox, fixes && shared.fixes, r2 && shared.fixes3].filter(Boolean).join(' ')}>
       {content()}
@@ -147,6 +171,9 @@ export const AgentDBPhase1: React.FC = () => {
       {dialog?.kind === 'viewDdl' && <ViewDdlModal store={store} tableId={dialog.table} />}
       {dialog?.kind === 'loadDetails' && <LoadDetailsModal store={store} id={dialog.id} />}
       {dialog?.kind === 'stopQuery' && <StopQueryDialog store={store} id={dialog.id} back={dialog.back} />}
+      {dialog?.kind === 'empty' && <EmptyTable store={store} tableId={dialog.table} />}
+      {dialog?.kind === 'deleteTable' && <DeleteTable store={store} tableId={dialog.table} />}
+      {dialog?.kind === 'csvInto' && <LoadCsvIntoTable store={store} tableId={dialog.table} />}
 
       {fixes ? (
         // Exploration 2: Radiant's Toast has no position of its own, so in Exploration 1 it sat

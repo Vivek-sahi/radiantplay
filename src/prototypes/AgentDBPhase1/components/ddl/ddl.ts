@@ -1,6 +1,6 @@
 // The Table DDL statement checker and runner, ported from the PM prototype (v7: runDdl and its helpers).
 // CREATE TABLE, ALTER TABLE and DROP TABLE only, one statement at a time. Messages are v7's, word for word.
-import { newTable, type AgentTable, type Col, type Idx } from '../../data/tables';
+import { madeOf, newTable, type AgentTable, type Col, type Idx } from '../../data/tables';
 import { NOW, stamp } from '../../lib/format';
 
 /** What the Source field offers. Any other name can be typed. */
@@ -106,6 +106,15 @@ export function runDdl(tables: AgentTable[], text: string, src: string): DdlResu
   const tn = '`?(?:\\w+`?\\.`?)?(\\w+)`?';
   const T = (id: string) => tables.find((t) => t.id === id);
   let m: RegExpExecArray | null;
+  /** PRD 4.4: the SQL editor is only for Table DDL tables. */
+  const notDdl = (t: AgentTable): string | null =>
+    t.warehouse
+      ? `${t.id} is a warehouse table. Change it in the warehouse.`
+      : madeOf(t) === 'iceberg'
+        ? `${t.id} is an Iceberg table. It is managed in its connection.`
+        : madeOf(t) === 'csv'
+          ? `${t.id} is a CSV table. Its structure comes from its file; load a new file, or delete it from its page.`
+          : null;
 
   if (/;/.test(v)) return { err: 'One statement at a time.' };
 
@@ -135,7 +144,7 @@ export function runDdl(tables: AgentTable[], text: string, src: string): DdlResu
       .filter(Boolean)
       .join('\n');
     const at = stamp(NOW);
-    const t = newTable({ id: name, source: src, rows: '0', size: '0 B', created: at, modified: at, loaded: 'Never', cols, idx, tail });
+    const t = newTable({ id: name, source: src, made: 'ddl', rows: '0', size: '0 B', created: at, modified: at, loaded: '', cols, idx, tail });
     return {
       msg: `${name} created. Use Load data to fill it.`,
       pre:
@@ -153,7 +162,7 @@ export function runDdl(tables: AgentTable[], text: string, src: string): DdlResu
     const t = T(name);
     const c = (m[2] || '').trim();
     if (!t) return { err: `Table ${name} does not exist.` };
-    if (t.iceberg) return { err: `${name} is an Iceberg table queried in place. Change it at the source.` };
+    if (notDdl(t)) return { err: notDdl(t)! };
     /** The table with the change applied and its modified time moved to now. */
     const done = (change: Partial<AgentTable>, msg: string, pre: string, rename?: { from: string; to: string }): DdlResult => ({
       msg,
@@ -211,6 +220,7 @@ export function runDdl(tables: AgentTable[], text: string, src: string): DdlResu
     const name = m[1].toLowerCase();
     const t = T(name);
     if (!t) return { err: `Table ${name} does not exist.` };
+    if (notDdl(t)) return { err: notDdl(t)! };
     if (t.deps.length) return { err: used(t) };
     const ext = !!t.iceberg;
     return {

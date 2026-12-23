@@ -59,6 +59,7 @@
 }
 .success { background-color: var(--rd-sys-color-content-success); }
 .failure { background-color: var(--rd-sys-color-content-failure); }
+.warning { background-color: var(--rd-sys-color-content-warning); }
 .info { background-color: var(--rd-sys-color-content-information); }
 .neutral { background-color: var(--rd-sys-color-content-tertiary); }
 
@@ -461,6 +462,8 @@ button.filterLike.filterLike svg {
 .colsQueries :global(table) { min-width: 1000px; }
 .colsLoads :global(table) { min-width: 1080px; }
 .colsGrid :global(table) { min-width: 1040px; }
+/* Exploration 10: room for every column of the Columns grid, the name included; the grid scrolls sideways when the window is narrower. */
+.colsGridWide :global(table) { min-width: 1340px; }
 .colsDeps :global(table) { min-width: 760px; }
 .colsConns :global(table) { min-width: 1080px; }
 .colsConn :global(table) { min-width: 820px; }
@@ -480,6 +483,7 @@ button.filterLike.filterLike svg {
   .colsTables :global(table) {
     --w-author: 96px;
     --w-source: 136px;
+    --w-made: 108px;
     --w-semantic: 136px;
     --w-rowsN: 80px;
     --w-gb: 80px;

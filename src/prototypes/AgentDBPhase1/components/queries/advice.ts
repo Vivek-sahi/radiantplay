@@ -15,6 +15,7 @@ export function queryAdvice(why: string): string {
 export function loadAdvice(why: string): string {
   let m: RegExpExecArray | null;
   if (/timed out/i.test(why)) return 'Send the data as several smaller files. Then run the load again from your pipeline. No rows were written, so there is nothing to clean up.';
+  if ((m = /column (\w+), value '([^']*)' is not a number/i.exec(why))) return `Fix the rejected rows in the source (the ${m[1]} column has '${m[2]}' where a number belongs), then send just those rows again. The other rows are already in the table.`;
   if ((m = /does not fit (\w+)/i.exec(why))) return `Fix that row in the source file, or change the type of ${m[1]}. Then run the load again from your pipeline.`;
   return 'Fix the cause, then run the load again from your pipeline.';
 }

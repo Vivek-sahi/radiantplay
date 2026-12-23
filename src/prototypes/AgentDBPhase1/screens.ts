@@ -1,7 +1,10 @@
 // Every screen and state of AgentDB Phase 1, for the control panel. The numbers follow the PM's
 // dev walkthrough (26 screens). `open` takes the prototype there.
 import type { Store } from './store';
-import { hasFixes, hasReview, hasRound2, LATEST } from './explorations';
+import { hasFixes, hasReview, hasRound2, hasSystem, LATEST } from './explorations';
+import { newTable } from './data/tables';
+import { ICE_CAT, ICE_EX } from './data/connections';
+import { ME } from './lib/format';
 
 /** The two page states exist in the explorations only. From Phase 1 they open in the latest one. */
 const toExploration = (s: Store) => {
@@ -71,8 +74,8 @@ export const SCREENS: JumpGroup[] = [
     title: 'Load CSV',
     items: [
       { n: 7, label: 'Add a file', open: (s) => s.go({ kind: 'csv' }) },
-      { n: 8, label: 'Review and upload', hint: 'With the sample file', open: (s) => { s.go({ kind: 'csv' }); clickThrough(['Use a sample file', 'Next']); } },
-      { n: 9, label: 'Success', hint: 'Uploads the sample file', open: (s) => { s.go({ kind: 'csv' }); clickThrough(['Use a sample file', 'Next', 'Next']); } },
+      { n: 8, label: 'Review and upload', hint: 'With the sample file', open: (s) => { s.go({ kind: 'csv', sample: true }); clickThrough(['Next']); } },
+      { n: 9, label: 'Success', hint: 'Uploads the sample file', open: (s) => { s.go({ kind: 'csv', sample: true }); clickThrough(['Next', 'Next']); } },
     ],
   },
   {
@@ -123,7 +126,7 @@ export const SCREENS: JumpGroup[] = [
       { n: 21, label: 'Query view: completed', open: (s) => openQuery(s, 'Completed') },
       { n: 22, label: 'Query view: failed', open: (s) => openQuery(s, 'Failed') },
       { n: 23, label: 'Query view: running', open: (s) => openQuery(s, 'Running') },
-      { n: 24, label: 'Query profile threshold', open: (s) => { s.go({ kind: 'agentdb', tab: 'queries' }); if (hasRound2(s.exploration)) s.say('Exploration 3 has no threshold setting. It is fixed at 10 seconds.'); else s.setDialog({ kind: 'threshold' }); } },
+      { n: 24, label: 'Query profile threshold', open: (s) => { s.go({ kind: 'agentdb', tab: 'queries' }); if (hasRound2(s.exploration)) s.say('The threshold is fixed at 10 seconds.'); else s.setDialog({ kind: 'threshold' }); } },
       {
         n: 25,
         label: 'Query profile',
@@ -143,18 +146,63 @@ export const SCREENS: JumpGroup[] = [
 ];
 
 /** States that are not a numbered screen in the walkthrough, but exist in the design. */
+/** AgentDB properties by type exist from Exploration 5 on. From an earlier one they open in the latest. */
+const toSystem = (s: Store) => {
+  if (!hasSystem(s.exploration)) s.setExploration(LATEST);
+};
+
+/**
+ * An Iceberg table to open: the first one there is, or price_book from the sample catalog, with an
+ * Iceberg connection made for it, as if the person had connected it.
+ */
+const icebergTable = (s: Store): string => {
+  const have = first(s.tables, (t) => !!t.iceberg);
+  if (have) return have.id;
+  const connId = Math.max(0, ...s.conns.map((c) => c.id)) + 1;
+  const name = 'iceberg_lake';
+  s.setConns((prev) => [{ id: connId, type: 'Iceberg', name, desc: '', csv: 'Disabled', policy: 'Default', age: 0, author: ME, cat: ICE_EX }, ...prev]);
+  const cols = ICE_CAT[0][1].find((t) => t[0] === 'price_book')![1];
+  const at = '12/17/2026, 10:12:40 AM';
+  s.setTables((prev) =>
+    prev.concat(
+      newTable({
+        id: 'price_book',
+        source: 'Iceberg',
+        made: 'iceberg',
+        rows: '',
+        size: '',
+        created: at,
+        modified: at,
+        loaded: 'Queried in place',
+        iceberg: { connId, table: 'sales.price_book' },
+        cols: cols.map((c) => ({ name: c[0], type: c[1], notNull: false, semantic: '' as const })),
+        tail: `-- Iceberg table, queried in place\n-- connection: ${name}\n-- table: sales.price_book`,
+      }),
+    ),
+  );
+  return 'price_book';
+};
+
 export const STATES: JumpGroup[] = [
+  {
+    title: 'AgentDB properties, by type',
+    items: [
+      { label: 'Table DDL', hint: 'orders', open: (s) => { toSystem(s); s.go({ kind: 'table', id: 'orders', tab: 'agentdb' }); } },
+      { label: 'CSV upload', hint: 'campaigns', open: (s) => { toSystem(s); s.go({ kind: 'table', id: 'campaigns', tab: 'agentdb' }); } },
+      { label: 'Iceberg', hint: 'price_book', open: (s) => { toSystem(s); s.go({ kind: 'table', id: icebergTable(s), tab: 'agentdb' }); } },
+    ],
+  },
   {
     title: 'AgentDB page',
     items: [
       {
         label: 'Not turned on for the org',
-        hint: 'Explorations only. No actions or tabs until an administrator turns it on',
+        hint: 'No actions or tabs until an administrator turns it on',
         open: (s) => { toExploration(s); s.setEnabled(false); s.go({ kind: 'agentdb', tab: 'tables' }); },
       },
       {
         label: 'Turned on, no tables yet',
-        hint: 'Explorations only. Empties the sample tables. v7 does not design this state',
+        hint: 'Empties the sample tables',
         open: (s) => {
           toExploration(s);
           s.setEnabled(true);
@@ -174,31 +222,48 @@ export const STATES: JumpGroup[] = [
     items: [
       {
         label: 'Alter a table',
-        hint: 'Add a column to campaigns. From the table’s menu in Exploration 2, from its properties before',
+        hint: 'orders, from Alter table on its AgentDB properties',
         open: (s) => {
-          if (hasFixes(s.exploration)) {
+          if (hasSystem(s.exploration)) {
+            s.go({ kind: 'table', id: 'orders', tab: 'agentdb' });
+            s.setDialog({ kind: 'ddl', table: 'orders', start: 'alter' });
+          } else if (hasFixes(s.exploration)) {
             s.go({ kind: 'agentdb', tab: 'tables' });
-            s.setDialog({ kind: 'ddl', table: 'campaigns', start: 'col' });
+            s.setDialog({ kind: 'ddl', table: 'orders', start: 'col' });
           } else {
-            s.go({ kind: 'table', id: 'campaigns', tab: 'agentdb' });
-            s.setDialog({ kind: 'ddl', preset: 'ALTER TABLE campaigns ADD COLUMN ' });
+            s.go({ kind: 'table', id: 'orders', tab: 'agentdb' });
+            s.setDialog({ kind: 'ddl', preset: 'ALTER TABLE orders ADD COLUMN ' });
           }
         },
       },
+      { label: 'Empty a table', hint: 'charges', open: (s) => { s.go({ kind: 'table', id: 'charges', tab: 'agentdb' }); s.setDialog({ kind: 'empty', table: 'charges' }); } },
+      { label: 'The SQL editor refuses a CSV table', hint: 'ALTER on campaigns', open: (s) => { s.go({ kind: 'agentdb', tab: 'tables' }); s.setDialog({ kind: 'ddl', preset: 'ALTER TABLE campaigns ADD COLUMN notes VARCHAR(255)' }); } },
+      { label: 'A new table, not loaded yet', hint: 'Create a table, then open it from the list', open: (s) => { s.go({ kind: 'agentdb', tab: 'tables' }); s.setDialog({ kind: 'ddl' }); } },
       { label: 'A change that is allowed on a table with models', hint: 'Adding a column to orders', open: (s) => { s.go({ kind: 'agentdb', tab: 'tables' }); s.setDialog({ kind: 'ddl', preset: 'ALTER TABLE orders ADD COLUMN discount DOUBLE' }); } },
+    ],
+  },
+  {
+    title: 'CSV tables',
+    items: [
+      { label: 'Load data: Append or Override', hint: 'campaigns, with the sample file', open: (s) => s.go({ kind: 'csv', into: 'campaigns', sample: true }) },
+      { label: 'Load data: review with column differences', hint: 'campaigns; the sample file has other columns', open: (s) => { s.go({ kind: 'csv', into: 'campaigns', sample: true }); clickThrough(['Next']); } },
+      { label: 'Delete a CSV table', hint: 'campaigns', open: (s) => { s.go({ kind: 'table', id: 'campaigns', tab: 'agentdb' }); s.setDialog({ kind: 'deleteTable', table: 'campaigns' }); } },
+      { label: 'Delete blocked by a model', hint: 'marketing_campaign_attribution…', open: (s) => { s.go({ kind: 'table', id: 'marketing_campaign_attribution_q4_2026_final_export', tab: 'agentdb' }); s.setDialog({ kind: 'deleteTable', table: 'marketing_campaign_attribution_q4_2026_final_export' }); } },
     ],
   },
   {
     title: 'Semantic search',
     items: [
       { label: 'On for one column', hint: 'account, name', open: (s) => s.go({ kind: 'table', id: 'account', tab: 'agentdb' }) },
-      { label: 'Nothing on yet', hint: 'dim_customers… too big; use campaigns after Reset', open: (s) => { s.reset(); s.go({ kind: 'table', id: 'campaigns', tab: 'agentdb' }); } },
+      { label: 'Nothing on yet', hint: 'campaigns', open: (s) => { s.reset(); s.go({ kind: 'table', id: 'campaigns', tab: 'agentdb' }); } },
     ],
   },
   {
     title: 'Loads',
     items: [
-      { label: 'Loads for one table', hint: 'From View loads in the menu of orders (“Last data load” before Exploration 2)', open: (s) => s.go({ kind: 'agentdb', tab: 'loads', loadsTable: 'orders' }) },
+      { label: 'Loads for one table', hint: 'orders', open: (s) => s.go({ kind: 'agentdb', tab: 'loads', loadsTable: 'orders' }) },
+      { label: 'A failed load', hint: 'orders', open: (s) => { s.go({ kind: 'agentdb', tab: 'loads' }); const l = s.loads.find((x) => x.status === 'Failed'); if (l) s.setDialog({ kind: 'loadDetails', id: l.id }); } },
+      { label: 'A partly loaded load', hint: 'charges, 37 rows rejected', open: (s) => { s.go({ kind: 'agentdb', tab: 'loads' }); const l = s.loads.find((x) => x.status === 'Partly loaded'); if (l) s.setDialog({ kind: 'loadDetails', id: l.id }); } },
     ],
   },
   {

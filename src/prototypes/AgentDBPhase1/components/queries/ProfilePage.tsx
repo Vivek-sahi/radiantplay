@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Alert, Button, Card, Legend, Link, Modal, NoData, Typography } from '@/components';
+import { Alert, Breadcrumb, Button, Card, Legend, Link, Modal, NoData, PageHeader, Typography } from '@/components';
 import { sysVar } from '@tokens/colors';
 import type { Store } from '../../store';
 import { fmtDur, fmtRows, fmtSize, friendly, NOW } from '../../lib/format';
@@ -83,24 +83,38 @@ export const ProfilePage: React.FC<{ store: Store; queryId: number; /** Explorat
 
   return (
     <div className={inModal ? styles.profInModal : `${shared.page} ${styles.profPage}`} ref={top}>
-      <div>
-        <Link
-          href="#"
-          onClick={(e) => {
-            e.preventDefault();
-            back();
-          }}
-        >
-          {inModal ? '‹ Back to query' : '‹ Queries'}
-        </Link>
-      </div>
+      {/* Exploration 2 on: the way back is a Radiant Breadcrumb (in the modal) or PageHeader
+          breadcrumbs (on the page). Phase 1 keeps the PM's link. */}
+      {!fixes && (
+        <div>
+          <Link
+            href="#"
+            onClick={(e) => {
+              e.preventDefault();
+              back();
+            }}
+          >
+            {inModal ? '‹ Back to query' : '‹ Queries'}
+          </Link>
+        </div>
+      )}
+      {fixes && inModal && <Breadcrumb items={[{ label: 'Query', onClick: back }, { label: 'Query profile' }]} showCurrent={false} />}
       <div className={styles.profHead}>
-        {!inModal && (
-          <Typography variant="page-title" color="base" as="h1" noMargin>
-            Query profile
+        {!inModal &&
+          (fixes ? (
+            <PageHeader title="Query profile" breadcrumbs={[{ label: 'Queries', onClick: back }]} />
+          ) : (
+            <Typography variant="page-title" color="base" as="h1" noMargin>
+              Query profile
+            </Typography>
+          ))}
+        {fixes ? (
+          <Typography variant="body-normal" color="gray-light" as="span" noMargin>
+            Query {q.qid}
           </Typography>
+        ) : (
+          <span className={`${shared.mono} ${styles.qid}`}>Query {q.qid}</span>
         )}
-        <span className={`${shared.mono} ${styles.qid}`}>Query {q.qid}</span>
         {/* Exploration 2: who ran it and when, so the profile can be matched to the list. */}
         {fixes && (
           <Typography variant="body-normal" color="gray" noMargin>
@@ -148,7 +162,9 @@ export const ProfilePage: React.FC<{ store: Store; queryId: number; /** Explorat
             <Typography variant="footnote" color="gray-light" as="span" noMargin>
               {label}
             </Typography>
-            <span className={styles.tileValue}>{value}</span>
+            <Typography variant="section-label" color="base" as="span" noMargin className={styles.tileValue}>
+              {value}
+            </Typography>
           </Card>
         ))}
       </div>
@@ -203,6 +219,9 @@ export const ProfilePage: React.FC<{ store: Store; queryId: number; /** Explorat
                 })}
               </svg>
               {N.map((n) => (
+                // A raw button: an operator is a box placed on the graph that selects itself. No Radiant
+                // component is a positioned, pressable box (Card has no pressed state), so the text inside
+                // is Typography and only the box is styled here.
                 <button
                   key={n.i}
                   type="button"
@@ -212,27 +231,47 @@ export const ProfilePage: React.FC<{ store: Store; queryId: number; /** Explorat
                   onClick={() => setSelIndex(n.i)}
                 >
                   <span className={styles.nodeName}>
-                    {n.name}
-                    {n.sub && <small>{n.sub}</small>}
+                    <Typography variant="content-label-subhead" color="base" as="span" noMargin>
+                      {n.name}
+                    </Typography>
+                    {n.sub && (
+                      <Typography variant="footnote" color="gray-light" as="span" noMargin className={styles.nodeSub}>
+                        {n.sub}
+                      </Typography>
+                    )}
                   </span>
                   {/* Exploration 3: the Bottleneck tag sits just above the box, clear of its border. */}
-                  {n.bn && <span className={r2 ? `${styles.badge} ${styles.badgeOut}` : styles.badge}>Bottleneck</span>}
+                  {n.bn && (
+                    <Typography variant="caption" color="white" as="span" noMargin className={r2 ? `${styles.badge} ${styles.badgeOut}` : styles.badge}>
+                      Bottleneck
+                    </Typography>
+                  )}
                   <span className={styles.nodeStats}>
                     <span>
-                      <span>Exec max</span>
-                      <b>{fmtT(n.max)}</b>
+                      <Typography variant="footnote" color="gray-light" as="span" noMargin className={styles.statLabel}>
+                        Exec max
+                      </Typography>
+                      <Typography variant="content-label-subhead" color="base" as="span" noMargin className={styles.statValue}>
+                        {fmtT(n.max)}
+                      </Typography>
                     </span>
                     <span>
-                      <span>
+                      <Typography variant="footnote" color="gray-light" as="span" noMargin className={styles.statLabel}>
                         {/* Exploration 3: the "Longer wait" mark sits beside the number it is about, at the legend's size. */}
                         {r2 && n.late && <i className={styles.waitDot} aria-label="Longer wait" role="img" />}
                         Wait max
-                      </span>
-                      <b>{fmtT(n.wait)}</b>
+                      </Typography>
+                      <Typography variant="content-label-subhead" color="base" as="span" noMargin className={styles.statValue}>
+                        {fmtT(n.wait)}
+                      </Typography>
                     </span>
                     <span>
-                      <span>Rows</span>
-                      <b>{n.rows}</b>
+                      <Typography variant="footnote" color="gray-light" as="span" noMargin className={styles.statLabel}>
+                        Rows
+                      </Typography>
+                      <Typography variant="content-label-subhead" color="base" as="span" noMargin className={styles.statValue}>
+                        {n.rows}
+                      </Typography>
                     </span>
                   </span>
                   {!r2 && n.late && <i className={styles.waitMark} title="Longer wait" />}
@@ -268,8 +307,12 @@ export const ProfilePage: React.FC<{ store: Store; queryId: number; /** Explorat
             <dl className={styles.detailsList}>
               {details.map(([label, value]) => (
                 <React.Fragment key={label}>
-                  <dt>{label}</dt>
-                  <dd>{value}</dd>
+                  <Typography variant="footnote" color="gray-light" as="dt" noMargin>
+                    {label}
+                  </Typography>
+                  <Typography variant="body-normal" color="base" as="dd" noMargin>
+                    {value}
+                  </Typography>
                 </React.Fragment>
               ))}
             </dl>

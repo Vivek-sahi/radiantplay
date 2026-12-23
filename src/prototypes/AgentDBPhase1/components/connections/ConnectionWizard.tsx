@@ -8,7 +8,7 @@ import { FlowFooter, FlowHeader } from '../flow/FlowFrame';
 import flow from '../flow/flow.module.css';
 import { SourceTile } from './SourceTile';
 import { wizardStartStep } from './wizardStart';
-import { hasFixes, hasRound2 } from '../../explorations';
+import { hasFixes, hasRound2, hasUnified, hasV2 } from '../../explorations';
 import { Dialog } from '../bits';
 import shared from '../shared.module.css';
 import styles from './connections.module.css';
@@ -71,6 +71,9 @@ export const ConnectionWizard: React.FC<{ store: Store; connId?: number; /** Exp
   /** Exploration 3: opened from AgentDB, the flow has two steps (the form, the tables) and ends in AgentDB. */
   const direct = r2 && from === 'agentdb' && connId == null;
   const [confirm, setConfirm] = useState(false);
+  /** Unified options (designer's ruling, 18 Dec): Iceberg tables are removed here, in the connection, by unticking them. */
+  const [unpick, setUnpick] = useState<string[]>([]);
+  const unified = hasUnified(store.exploration);
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
@@ -92,6 +95,7 @@ export const ConnectionWizard: React.FC<{ store: Store; connId?: number; /** Exp
     } else {
       store.setConns((prev) => prev.map((c) => (c.id === id ? { ...c, name, desc: w.desc.trim(), age: 0, cat } : c)));
     }
+    if (unified && unpick.length) store.setTables((prev) => prev.filter((t) => !(t.iceberg?.connId === id && unpick.includes(t.iceberg.table))));
     // A table takes its catalog name; if that is taken, namespace_table, then table_2, table_3…
     const taken = new Set(store.tables.map((t) => t.id));
     const added = w.pick.map((key) => {
@@ -105,6 +109,7 @@ export const ConnectionWizard: React.FC<{ store: Store; connId?: number; /** Exp
       return newTable({
         id: tn,
         source: 'Iceberg',
+        made: 'iceberg',
         rows: '',
         size: '',
         created: at,
@@ -134,6 +139,22 @@ export const ConnectionWizard: React.FC<{ store: Store; connId?: number; /** Exp
       return;
     }
     store.go({ kind: 'connection', id });
+    if (hasV2(store.exploration)) {
+      // Exploration 10 (blind test, round 3): ThoughtSpot, never AgentDB, and the message leads to Data objects.
+      store.say(n ? `${nw ? `${name} created. ` : ''}${n} table${n === 1 ? '' : 's'} added to ThoughtSpot.` : `${name} updated`, {
+        type: 'success',
+        action: newIds.length
+          ? {
+              label: 'View in Data objects',
+              run: () => {
+                store.go({ kind: 'objects' });
+                store.setFlash({ id: newIds[0], kind: 'new', ids: newIds });
+              },
+            }
+          : undefined,
+      });
+      return;
+    }
     if (r2) {
       // Exploration 3: started from Connections, the flow still ends on the connection. The message
       // leads to AgentDB, where every new table is marked, not only the first.
@@ -187,7 +208,7 @@ export const ConnectionWizard: React.FC<{ store: Store; connId?: number; /** Exp
       timer.current = window.setTimeout(() => set({ busy: false, step: 3 }), 700);
       return;
     }
-    if (!w.pick.length) {
+    if (!w.pick.length && !(unified && unpick.length)) {
       save();
       return;
     }
@@ -236,7 +257,8 @@ export const ConnectionWizard: React.FC<{ store: Store; connId?: number; /** Exp
   if (w.step === 1) {
     title = 'Select a data source';
     const q = w.q.trim().toLowerCase();
-    const groups = DSRC.map(([g, l]) => [g, l.filter((n) => !q || n.toLowerCase().includes(q))] as const).filter(([, l]) => l.length);
+    // Exploration 10: no "AgentDB" tile among the sources (blind test, round 3).
+    const groups = DSRC.map(([g, l]) => [g, l.filter((n) => (!q || n.toLowerCase().includes(q)) && !(hasV2(store.exploration) && n === 'AgentDB'))] as const).filter(([, l]) => l.length);
     body = (
       <div className={styles.step1}>
         <div className={styles.sourceSearch}>
@@ -383,7 +405,7 @@ export const ConnectionWizard: React.FC<{ store: Store; connId?: number; /** Exp
                             // Exploration 2: the box ticks, the name shows the columns. Before, a click
                             // on the name unticked the table (blind test, round 1, task 7).
                             <>
-                              <Checkbox label={`Add ${t[0]}`} showLabel={false} checked={got || on} disabled={got} onChange={(v) => pickKeys([k], v)} />
+                              <Checkbox label={got ? `Keep ${t[0]}` : `Add ${t[0]}`} showLabel={false} checked={got ? !unpick.includes(k) : on} disabled={got && !unified} onChange={(v) => (got ? setUnpick((u) => (v ? u.filter((x) => x !== k) : u.concat(k))) : pickKeys([k], v))} />
                               <Button variant="tertiary" aria-pressed={w.cur === k} aria-label={`Show the columns of ${t[0]}`} onClick={() => set({ cur: k })}>
                                 {t[0]}
                               </Button>
@@ -393,7 +415,7 @@ export const ConnectionWizard: React.FC<{ store: Store; connId?: number; /** Exp
                           )}
                           {got && (
                             <Typography variant="footnote" color="gray-light" as="span" noMargin>
-                              Added
+                              {unified && unpick.includes(k) ? 'Will be removed' : 'Added'}
                             </Typography>
                           )}
                         </span>
@@ -461,8 +483,18 @@ export const ConnectionWizard: React.FC<{ store: Store; connId?: number; /** Exp
   const colCount = w.pick.reduce((a, k) => a + wizColsOf(k).length - (w.off[k] || []).length, 0);
   // Exploration 2: three steps, three segments. Four made the last step look like one more was coming.
   const segs = direct ? 2 : nw && !fixes ? 4 : 3;
+  // Unified options: removing tables says plainly what happens. Placeholder words.
+  const removing = unified ? unpick.map((k) => k.split('.')[1]) : [];
+  const removingDeps = unified ? store.tables.filter((t) => t.iceberg?.connId === w.id && unpick.includes(t.iceberg.table)).reduce((a, t) => a + t.deps.length, 0) : 0;
   const confirmText = (
     <>
+      {removing.length > 0 && (
+        <Typography variant="body-normal" color="gray" noMargin>
+          Remove {removing.join(', ')} from ThoughtSpot? {removing.length === 1 ? 'It stays' : 'They stay'} in your lake; ThoughtSpot stops querying {removing.length === 1 ? 'it' : 'them'}.{' '}
+          {removingDeps ? `Models using ${removing.length === 1 ? 'it' : 'them'} will break.` : 'No model uses them.'}
+        </Typography>
+      )}
+      {n > 0 && (
       <Typography variant="body-normal" color="gray" noMargin>
         {n} table{n === 1 ? '' : 's'} and {colCount} columns will be added to{' '}
         <Typography variant="body-normal" color="base" as="strong" noMargin>
@@ -470,8 +502,9 @@ export const ConnectionWizard: React.FC<{ store: Store; connId?: number; /** Exp
         </Typography>
         .
       </Typography>
+      )}
       <Typography variant="footnote" color="gray-light" noMargin>
-        The tables are queried in place and show up under AgentDB.
+        {unified ? 'Iceberg tables are queried in place and show up in Data objects.' : 'The tables are queried in place and show up under AgentDB.'}
       </Typography>
     </>
   );

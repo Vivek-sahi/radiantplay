@@ -1,0 +1,11 @@
+/* Round 4: the neutral home start. Tokens only. */
+.ask {
+  max-width: 760px;
+  padding: var(--spacing-5);
+}
+.actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--spacing-3);
+}

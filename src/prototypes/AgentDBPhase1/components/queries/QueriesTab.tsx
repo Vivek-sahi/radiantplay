@@ -4,9 +4,9 @@ import type { TableColumn } from '@/components';
 import { spacing } from '@tokens/spacing';
 import type { Store } from '../../store';
 import type { Query } from '../../types';
-import { ago, fmtDur, fmtSize, PAGE, RANGES, when, type Range } from '../../lib/format';
-import { hasFixes, hasRound2 } from '../../explorations';
-import { Hint, StatusText, When } from '../bits';
+import { ago, fmtDur, friendly, NOW, fmtSize, PAGE, RANGES, when, type Range } from '../../lib/format';
+import { hasFixes, hasRound2, hasSystem, hasV2 } from '../../explorations';
+import { exactAt, Hint, StatusText } from '../bits';
 import shared from '../shared.module.css';
 import { clampPage, ListFoot, nextSort, Pager, runningNow, sortBy, sortHead, StopIcon, TableFilter, useTick, type Sort } from './listBits';
 import { hasProf } from './profile';
@@ -86,8 +86,9 @@ export const QueriesTab: React.FC<{ store: Store }> = ({ store }) => {
   };
 
   const columns: TableColumn<Query>[] = [
-    // Exploration 2: the clock time first, how long ago under it ("this morning" can be checked).
-    { key: 'age', label: sortHead('Time', 't', sort, onSort), width: wide(176, 'age'), render: (_v, q) => (fixes ? <When age={q.age} /> : <Hint tip={when(q.age)}>{ago(q.age)}</Hint>) },
+    // Exploration 2: the clock time ("this morning" can be checked), one line at the table's size;
+    // the exact time, to the second, on hover.
+    { key: 'age', label: sortHead('Time', 't', sort, onSort), width: wide(176, 'age'), render: (_v, q) => (fixes ? <Hint tip={exactAt(q.age)}>{friendly(NOW - q.age * 1000)}</Hint> : <Hint tip={when(q.age)}>{ago(q.age)}</Hint>) },
     { key: 'status', label: 'Status', width: wide(148, 'status'), render: (_v, q) => <StatusText status={q.status} title={q.why || undefined} fixes={fixes} /> },
     { key: 'user', label: 'User', width: wide(144, 'user') },
     {
@@ -140,6 +141,12 @@ export const QueriesTab: React.FC<{ store: Store }> = ({ store }) => {
         if (r2) {
           return (
             <span className={styles.rowAct}>
+              {hasSystem(store.exploration) ? (
+                // Exploration 5: it opens a dialog, so it is a Radiant Button, not a link.
+                <Button variant="tertiary" size="small" aria-label={`View details of query ${q.qid}, run by ${q.user}`} onClick={() => open(q)}>
+                  View details
+                </Button>
+              ) : (
               <Link
                 href="#"
                 aria-label={`View details of query ${q.qid}, run by ${q.user}`}
@@ -150,6 +157,7 @@ export const QueriesTab: React.FC<{ store: Store }> = ({ store }) => {
               >
                 View details
               </Link>
+              )}
             </span>
           );
         }
@@ -217,7 +225,7 @@ export const QueriesTab: React.FC<{ store: Store }> = ({ store }) => {
   if (fixes && store.queries.length === 0) {
     return (
       <div className={styles.none}>
-        <NoData illustration={r2 ? <Illustration id="no-data" size="md" /> : undefined} title="No queries yet" description="Queries on AgentDB tables show here once a table has data and someone asks a question of it." />
+        <NoData illustration={r2 ? <Illustration id="no-data" size="md" /> : undefined} title="No queries yet" description={hasV2(store.exploration) ? 'Queries on the tables ThoughtSpot stores show here once a table has data and someone asks a question of it.' : 'Queries on AgentDB tables show here once a table has data and someone asks a question of it.'} />
       </div>
     );
   }

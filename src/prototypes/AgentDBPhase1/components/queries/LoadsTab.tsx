@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { Illustration, Link, NoData, SearchBar, Select, Table, Tooltip, Typography, Vertical } from '@/components';
+import { Button, Illustration, Link, NoData, SearchBar, Select, Table, Tooltip, Typography, Vertical } from '@/components';
 import type { TableColumn } from '@/components';
 import { spacing } from '@tokens/spacing';
 import type { Store } from '../../store';
 import type { Load } from '../../types';
-import { ago, fmtDur, fmtRows, fmtSize, PAGE, RANGES, when, type Range } from '../../lib/format';
-import { hasFixes, hasRound2 } from '../../explorations';
-import { Hint, SourceMark, StatusText, When } from '../bits';
+import { ago, fmtDur, friendly, NOW, fmtRows, fmtSize, PAGE, RANGES, when, type Range } from '../../lib/format';
+import { hasDataView, hasFixes, hasRound2, hasSystem, hasUnified, hasV2 } from '../../explorations';
+import { exactAt, Hint, SourceMark, StatusText } from '../bits';
 import shared from '../shared.module.css';
 import { clampPage, ListFoot, nextSort, Pager, sortBy, sortHead, TableFilter, type Sort } from './listBits';
 import { laterSuccess } from './loadLinks';
@@ -19,6 +19,7 @@ const STATUS = [
   { id: 'any', label: 'Any status' },
   { id: 'Completed', label: 'Completed' },
   { id: 'Failed', label: 'Failed' },
+  { id: 'Partly loaded', label: 'Partly loaded' },
 ];
 
 /**
@@ -29,7 +30,8 @@ const STATUS = [
 export const LoadsTab: React.FC<{ store: Store; tableFilter?: string }> = ({ store, tableFilter }) => {
   const [status, setStatus] = useState('any');
   const [tables, setTables] = useState<string[]>(tableFilter ? [tableFilter] : []);
-  const [range, setRange] = useState<Range>(tableFilter ? '7d' : '24h');
+  // Exploration 9: one table's data view shows its whole history in the sample (30 days).
+  const [range, setRange] = useState<Range>(tableFilter ? (hasDataView(store.exploration) ? '30d' : '7d') : '24h');
   const [sort, setSort] = useState<Sort<SortKey>>({ k: 't', d: -1 });
   const [pageRaw, setPage] = useState(0);
   const [search, setSearch] = useState('');
@@ -70,6 +72,7 @@ export const LoadsTab: React.FC<{ store: Store; tableFilter?: string }> = ({ sto
   // the status filter says (round 2: there was no count of failures anywhere).
   const inScope = store.loads.filter((l) => (!tables.length || tables.includes(l.table)) && l.age <= minutes * 60 && (!w || l.table.toLowerCase().includes(w) || l.user.toLowerCase().includes(w)));
   const failedN = inScope.filter((l) => l.status === 'Failed').length;
+  const partlyN = inScope.filter((l) => l.status === 'Partly loaded').length;
   const page = clampPage(pageRaw, list.length);
   const rows = sortBy(list, sort, SORTS).slice(page * PAGE, page * PAGE + PAGE);
   const onSort = (k: SortKey) => {
@@ -78,9 +81,9 @@ export const LoadsTab: React.FC<{ store: Store; tableFilter?: string }> = ({ sto
   };
 
   const columns: TableColumn<Load>[] = [
-    // Exploration 2: the clock time first, how long ago under it ("last night" can be checked, and
-    // two loads of the same hour can be told apart).
-    { key: 'age', label: sortHead('Time', 't', sort, onSort), width: wide(168, 'age'), render: (_v, l) => (fixes ? <When age={l.age} /> : <Hint tip={when(l.age)}>{ago(l.age)}</Hint>) },
+    // Exploration 2: the clock time ("last night" can be checked, and two loads of the same hour
+    // can be told apart), one line at the table's size; the exact time, to the second, on hover.
+    { key: 'age', label: sortHead('Time', 't', sort, onSort), width: wide(168, 'age'), render: (_v, l) => (fixes ? <Hint tip={exactAt(l.age)}>{friendly(NOW - l.age * 1000)}</Hint> : <Hint tip={when(l.age)}>{ago(l.age)}</Hint>) },
     {
       key: 'status',
       label: 'Status',
@@ -110,7 +113,7 @@ export const LoadsTab: React.FC<{ store: Store; tableFilter?: string }> = ({ sto
             e.preventDefault();
             // A table name, anywhere, opens the table in Data workspace.
             if (!store.table(l.table)) store.say(`${l.table} no longer exists`);
-            else store.go({ kind: 'table', id: l.table, tab: 'columns' });
+            else store.go(hasDataView(store.exploration) ? { kind: 'storageTable', id: l.table } : { kind: 'table', id: l.table, tab: 'columns' });
           }}
         >
           {l.table}
@@ -142,7 +145,13 @@ export const LoadsTab: React.FC<{ store: Store; tableFilter?: string }> = ({ sto
         );
       },
     },
-    { key: 'rows', label: sortHead('Rows loaded', 'rows', sort, onSort), align: 'right', width: wide(120, 'rows'), render: (_v, l) => <span className={shared.num}>{fmtRows(l.rows)}</span> },
+    { key: 'rows', label: sortHead('Rows loaded', 'rows', sort, onSort), align: 'right', width: wide(120, 'rows'), render: (_v, l) => (
+        // Exploration 10 (blind test, round 3): a CSV upload says whether it added rows or replaced them.
+        <span className={shared.num}>
+          {hasV2(store.exploration) && l.mode ? `${l.mode === 'replaced' ? 'Replaced' : l.mode === 'added' ? 'Added' : 'Created'} · ` : ''}
+          {fmtRows(l.rows)}
+        </span>
+      ) },
     {
       key: 'bytes',
       label: sortHead('Size', 'bytes', sort, onSort),
@@ -173,6 +182,12 @@ export const LoadsTab: React.FC<{ store: Store; tableFilter?: string }> = ({ sto
             width: wide(140, 'act'),
             render: (_v: unknown, l: Load) => (
               <span className={styles.rowAct}>
+                {hasSystem(store.exploration) ? (
+                  // Exploration 5: it opens a dialog, so it is a Radiant Button, not a link.
+                  <Button variant="tertiary" size="small" aria-label={`View details of the load into ${l.table}, ${when(l.age)}`} onClick={() => store.setDialog({ kind: 'loadDetails', id: l.id })}>
+                    View details
+                  </Button>
+                ) : (
                 <Link
                   href="#"
                   aria-label={r2 ? `View details of the load into ${l.table}, ${when(l.age)}` : l.status === 'Failed' ? `See why the load into ${l.table} failed` : `Details of the load into ${l.table}`}
@@ -184,6 +199,7 @@ export const LoadsTab: React.FC<{ store: Store; tableFilter?: string }> = ({ sto
                   {/* Exploration 3 (designer's ruling, 16 Dec): the same words on every row, as in Queries. */}
                   {r2 ? 'View details' : l.status === 'Failed' ? 'See why' : 'Details'}
                 </Link>
+                )}
               </span>
             ),
           } as TableColumn<Load>,
@@ -195,7 +211,7 @@ export const LoadsTab: React.FC<{ store: Store; tableFilter?: string }> = ({ sto
   if (fixes && store.loads.length === 0) {
     return (
       <div className={styles.none}>
-        <NoData illustration={r2 ? <Illustration id="no-data" size="md" /> : undefined} title="No loads yet" description="Each load into an AgentDB table shows here, with its time, size and outcome." />
+        <NoData illustration={r2 ? <Illustration id="no-data" size="md" /> : undefined} title="No loads yet" description={hasV2(store.exploration) ? 'Each load into a table ThoughtSpot stores shows here, with its time, size and outcome.' : 'Each load into an AgentDB table shows here, with its time, size and outcome.'} />
       </div>
     );
   }
@@ -223,7 +239,7 @@ export const LoadsTab: React.FC<{ store: Store; tableFilter?: string }> = ({ sto
         )}
         {r2 && (
           <Typography variant="body-normal" color="gray" as="span" noMargin className={`${shared.tally} ${shared.num}`} aria-live="polite">
-            {inScope.length} {inScope.length === 1 ? 'load' : 'loads'}, {failedN} failed
+            {inScope.length} {inScope.length === 1 ? 'load' : 'loads'}, {failedN} failed{partlyN ? `, ${partlyN} partly loaded` : ''}
           </Typography>
         )}
       </div>
@@ -232,7 +248,8 @@ export const LoadsTab: React.FC<{ store: Store; tableFilter?: string }> = ({ sto
           hoverable
           rowKey="id"
           data={rows as unknown as Record<string, unknown>[]}
-          columns={columns as unknown as TableColumn<Record<string, unknown>>[]}
+          // Exploration 9: the load's sender (the pipeline or person that sent it), not the table's free-text Source label.
+          columns={(hasUnified(store.exploration) ? columns.map((c) => (c.key === 'source' ? { ...c, label: 'Sent by', render: (_v: unknown, l: Load) => l.user } : c)) : columns) as unknown as TableColumn<Record<string, unknown>>[]}
           emptyMessage="Nothing matches these filters."
         />
       </div>

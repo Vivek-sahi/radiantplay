@@ -192,3 +192,8 @@
   max-width: 560px;
   margin-top: calc(var(--spacing-3) * -1);
 }
+
+/* Exploration 10: the line that says where the file is stored. */
+.whereLine {
+  margin-bottom: var(--spacing-3);
+}

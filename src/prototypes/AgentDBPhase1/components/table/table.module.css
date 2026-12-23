@@ -139,3 +139,31 @@ tr:focus-within .descHint {
   display: inline-flex;
   justify-content: flex-end;
 }
+
+/* Exploration 5 and 6: a column name with its "New" tag, and the heads of the AgentDB properties sections. */
+.colName {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
+}
+.propHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+  margin-top: var(--spacing-6);
+}
+.propHead:first-child {
+  margin-top: 0;
+}
+.propHeadActions {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+}
+.propText {
+  margin-top: var(--spacing-2);
+}
+.propGrid {
+  margin-top: var(--spacing-3);
+}

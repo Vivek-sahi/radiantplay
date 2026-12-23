@@ -1,6 +1,10 @@
 import React, { useState } from 'react';
-import { ActionMenu, ActionMenuItem, ActionMenuItemGroup, Button, Link, NoData, Select, Table, Tabs, Toggle, Typography, Vertical } from '@/components';
-import { ddlOptionOf, hasFixes, hasReview, hasRound2 } from '../../explorations';
+import { ActionMenu, ActionMenuItem, Alert, ActionMenuItemGroup, Breadcrumb, Button, Link, NoData, Select, Table, Tabs, Toggle, Typography, Vertical } from '@/components';
+import { ddlOptionOf, hasDataView, hasFixes, hasNoPropsTab, hasOneGrid, hasReview, hasRound2, hasUnified, hasV2 } from '../../explorations';
+import { agoStamp } from '../../lib/format';
+import { livesIn, madeOf } from '../../data/tables';
+import { ColName, semColumns, semReason, useNewCols, useSemantic } from './semantic';
+import { isPointer } from '../../data/tables';
 import type { TableColumn } from '@/components';
 import { spacing } from '@tokens/spacing';
 import type { Store, TableTab } from '../../store';
@@ -9,6 +13,9 @@ import { AgentDBProperties } from './AgentDBProperties';
 import { AGGS, defRole, depRows, tsType, type Role } from './columns';
 import shared from '../shared.module.css';
 import css from './table.module.css';
+
+/** Exploration 7: the kind of table, above its name. */
+const KIND_LABEL: Record<string, string> = { warehouse: 'Warehouse table', lake: 'Iceberg table', csv: 'CSV table', ddl: 'Table DDL', mcp: 'Table DDL' };
 
 const TABS: { id: TableTab; label: string }[] = [
   { id: 'columns', label: 'Columns' },
@@ -35,11 +42,20 @@ const ColumnsGrid: React.FC<{
   // Exploration 3: each column has a width and each menu fills its cell, so the two columns of
   // menus have straight edges (round 2: SUM was narrower than NONE).
   const wide = (px: number): string | undefined => (r2 ? `${px}px` : undefined);
+  // Exploration 5: the grid is the logical table view, so Add a column is not here. Exploration 6:
+  // the grid carries what AgentDB adds (SQL type, semantic search, Add a column), with no separate tab.
+  // Exploration 7 (designer's ruling, 18 Dec): semantic search stays out of sight on tables
+  // ThoughtSpot doesn't hold (warehouse, Iceberg). No column, no message.
+  const oneGrid = hasOneGrid(store.exploration) && !(hasUnified(store.exploration) && livesIn(table) === 'warehouse');
+  const icebergOk = hasUnified(store.exploration);
+  const sem = useSemantic(store, table);
+  const added = useNewCols(store, table);
   const roleOf = (c: Col): Role => edits[c.name]?.role ?? defRole(c.name, c.type);
   const aggOf = (c: Col): string => edits[c.name]?.agg ?? (roleOf(c) === 'Measure' ? 'SUM' : 'NONE');
 
   const columns: TableColumn<Col>[] = [
-    { key: 'name', label: 'Column name' },
+    // Exploration 10 (blind test, round 3): the name column has its own width, so its header and the hover hint no longer overlap it.
+    oneGrid ? { key: 'name', label: 'Column name', width: hasV2(store.exploration) ? '200px' : undefined, render: (_v, c) => <ColName name={c.name} isNew={added.includes(c.name)} /> } : { key: 'name', label: 'Column name' },
     {
       key: 'description',
       label: 'Description',
@@ -54,7 +70,7 @@ const ColumnsGrid: React.FC<{
     { key: 'type', label: 'Data type', width: wide(124), render: (_v, c) => tsType(c.type) },
     // Exploration 2: the type as the table's DDL declares it, beside the ThoughtSpot type, so a
     // column added as DOUBLE or VARCHAR(40) can be recognised (blind test, round 1: four naming schemes).
-    ...(fixes ? [{ key: 'sql', label: 'SQL type', width: wide(148), render: (_v: unknown, c: Col) => <span className={shared.mono}>{c.type}</span> } as TableColumn<Col>] : []),
+    ...(fixes ? [{ key: 'sql', label: 'SQL type', width: wide(148), render: (_v: unknown, c: Col) => c.type } as TableColumn<Col>] : []),
     {
       key: 'role',
       label: 'Column type',
@@ -102,9 +118,10 @@ const ColumnsGrid: React.FC<{
         />
       ),
     },
+    ...(oneGrid ? semColumns(table, sem, icebergOk) : []),
   ];
+  const reason = oneGrid ? semReason(table, icebergOk) : null;
 
-  const addColumn = () => store.setDialog(ddlOptionOf(store) === 'd' ? { kind: 'ddl', table: table.id, start: 'col' } : { kind: 'ddl', preset: `ALTER TABLE ${table.id} ADD COLUMN ` });
 
   // Exploration 3: the count and "Add a column" sit above the grid, so the button is on screen
   // however many columns the table has (round 2: it was under the fold on an eight-column table).
@@ -115,13 +132,16 @@ const ColumnsGrid: React.FC<{
           <Typography variant="body-normal" color="gray" noMargin>
             {table.cols.length} {table.cols.length === 1 ? 'column' : 'columns'}
           </Typography>
-          {!table.iceberg && (
-            <Button variant="secondary" size="small" icon="plus" onClick={addColumn}>
-              Add a column
-            </Button>
-          )}
+          {/* Designer's feedback, 23 Dec: no Add a column; structure changes through Alter table only. */}
         </div>
-        <div className={`${shared.tableWrap} ${shared.colsFixed} ${shared.colsGrid}`}>
+        {reason && <Alert dismissible={false} status="info" variant="page" message={`Semantic search: ${reason}`} />}
+        {/* Exploration 10 (blind test, round 3): semantic search is explained once, above its column. Radiant's Table headers take text only. Placeholder words. */}
+        {oneGrid && !reason && hasV2(store.exploration) && (
+          <Typography variant="footnote" color="gray-light" noMargin>
+            Semantic search finds values by meaning, not exact spelling: a search for "refund" also finds "money back". It helps Spotter find the values people ask about.
+          </Typography>
+        )}
+        <div className={`${shared.tableWrap} ${shared.colsFixed} ${hasV2(store.exploration) ? shared.colsGridWide : shared.colsGrid}`}>
           <Table bordered rowKey="name" data={asRows(table.cols)} columns={asCols(columns)} />
         </div>
       </div>
@@ -140,7 +160,7 @@ const ColumnsGrid: React.FC<{
           <Typography variant="body-normal" color="gray" noMargin>
             {table.cols.length} {table.cols.length === 1 ? 'column' : 'columns'}
           </Typography>
-          {!table.iceberg && (
+          {!isPointer(table) && (
             <Button
               variant="secondary"
               size="small"
@@ -268,33 +288,52 @@ export const TablePage: React.FC<{ store: Store; id: string; tab: TableTab }> = 
       </div>
     );
   }
+  // Exploration 7 (designer's ruling, 18 Dec): AgentDB tables (CSV, pipeline, Iceberg) have the
+  // AgentDB properties tab, with information and actions by type. A warehouse table has none.
+  // Exploration 8 (Unified option B): no AgentDB properties tab on any table.
+  const pointerTabs = (hasUnified(store.exploration) && livesIn(table) === 'warehouse') || hasNoPropsTab(store.exploration);
+  const shownTab: TableTab = pointerTabs && tab === 'agentdb' ? 'columns' : tab;
   const notHere = () => store.say('Not part of this prototype');
   const fixes = hasFixes(store.exploration);
-  const r2 = hasRound2(store.exploration);
-  const fromTable = ddlOptionOf(store) === 'd';
+  const unified = hasUnified(store.exploration);
 
   return (
     <div className={shared.page}>
       <Vertical gap={spacing.D}>
         {hasReview(store.exploration) && (
-          <Link
-            href="#"
-            onClick={(e) => {
-              e.preventDefault();
-              store.go({ kind: 'agentdb', tab: 'tables' });
-            }}
-          >
-            ‹ AgentDB
-          </Link>
+          // 23 Dec (Radiant check): the way back is a Radiant Breadcrumb, not a link with a glyph.
+          <Breadcrumb
+            items={[{ label: unified ? 'Data objects' : 'AgentDB', onClick: () => store.go(unified ? { kind: 'objects' } : { kind: 'agentdb', tab: 'tables' }) }, { label: table.id }]}
+            showCurrent={false}
+          />
         )}
         <div className={css.header}>
           <div className={css.titles}>
-            <Typography variant="overline" color="gray-light" noMargin>
-              System table
-            </Typography>
+            {/* Exploration 7: the line above the name says what kind of table this is. 23 Dec: no "System table" label elsewhere (designer). */}
+            {(unified || store.exploration === 'phase1') && (
+              <Typography variant="overline" color="gray-light" noMargin>
+                {unified ? KIND_LABEL[livesIn(table) === 'thoughtspot' ? madeOf(table) : livesIn(table)] ?? 'Table' : 'System table'}
+              </Typography>
+            )}
             <Typography variant="page-title" as="h1" noMargin>
               {table.id}
             </Typography>
+            {/* Exploration 10 (blind test, round 3): a stored table says its rows and when it was updated, with the way to its data view. */}
+            {hasV2(store.exploration) && livesIn(table) === 'thoughtspot' && (
+              <Typography variant="body-normal" color="gray" noMargin>
+                {table.rows} rows · {table.loaded ? `Updated ${agoStamp(table.loaded)}` : 'Not loaded yet'} ·{' '}
+                <Link
+                  href="#"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    // Exploration 11 and 12 have no data view: the link opens this table's loads in Storage.
+                    store.go(hasDataView(store.exploration) ? { kind: 'storageTable', id: table.id } : { kind: 'agentdb', tab: 'loads', loadsTable: table.id });
+                  }}
+                >
+                  {hasDataView(store.exploration) ? 'View in Storage' : 'View loads in Storage'}
+                </Link>
+              </Typography>
+            )}
           </div>
           <ActionMenu
             placement="bottom-end"
@@ -309,36 +348,16 @@ export const TablePage: React.FC<{ store: Store; id: string; tab: TableTab }> = 
               <ActionMenuItem label="Add to Collection" onClick={notHere} />
             </ActionMenuItemGroup>
             <ActionMenuItemGroup>
-              <ActionMenuItem label="TML" shortcut="▸" onClick={notHere} />
+              <ActionMenuItem label="TML" onClick={notHere} />
             </ActionMenuItemGroup>
-            {/* Exploration 2: what AgentDB lets you do to the table is here too, so a column can be
-                added or the table dropped without going back to the list (blind test, round 1, tasks 4 and 5). */}
-            {fixes && !table.iceberg && (
-              <ActionMenuItemGroup>
-                {/* Exploration 3 (designer's ruling after round 2): View DDL lives only in the row menu of the Tables list. */}
-                {!r2 && <ActionMenuItem label="View DDL" onClick={() => store.setDialog({ kind: 'viewDdl', table: id })} />}
-                <ActionMenuItem label="Load data" onClick={() => store.setDialog({ kind: 'load', table: id })} />
-                {r2 ? (
-                  <ActionMenuItem label="Alter table" onClick={() => store.setDialog({ kind: 'ddl', table: id, start: 'alter' })} />
-                ) : fromTable ? (
-                  <ActionMenuItem label="Add a column" onClick={() => store.setDialog({ kind: 'ddl', table: id, start: 'col' })} />
-                ) : (
-                  <ActionMenuItem label="Alter table" onClick={() => store.setDialog({ kind: 'ddl', preset: `ALTER TABLE ${id} ADD COLUMN ` })} />
-                )}
-                {fromTable && !r2 && <ActionMenuItem label="Add an index" onClick={() => store.setDialog({ kind: 'ddl', table: id, start: 'idx' })} />}
-              </ActionMenuItemGroup>
-            )}
-            {fixes && (
-              <ActionMenuItemGroup>
-                <ActionMenuItem label={table.iceberg ? 'Disconnect table' : 'Drop table'} destructive onClick={() => store.setDialog({ kind: 'ddl', preset: `DROP TABLE ${id}`, table: id, start: 'drop' })} />
-              </ActionMenuItemGroup>
-            )}
+            {/* Designer's feedback, 23 Dec (every exploration): this is the product's own menu. No AgentDB actions here;
+                they live in the AgentDB properties tab or the Tables list. */}
           </ActionMenu>
         </div>
-        <Tabs tabs={TABS} activeTab={tab} onTabChange={(t) => store.go({ kind: 'table', id, tab: t as TableTab })} />
+        <Tabs tabs={pointerTabs ? TABS.filter((t) => t.id !== 'agentdb') : TABS} activeTab={shownTab} onTabChange={(t) => store.go({ kind: 'table', id, tab: t as TableTab })} />
       </Vertical>
 
-      {tab === 'columns' && (
+      {shownTab === 'columns' && (
         <ColumnsGrid
           store={store}
           table={table}
@@ -347,13 +366,10 @@ export const TablePage: React.FC<{ store: Store; id: string; tab: TableTab }> = 
         />
       )}
       {tab === 'dependents' && (fixes ? <DependentsByModel store={store} table={table} /> : <DependentsGrid store={store} table={table} />)}
-      {tab === 'agentdb' && <AgentDBProperties key={id} store={store} table={table} />}
+      {shownTab === 'agentdb' && <AgentDBProperties key={id} store={store} table={table} />}
       {(tab === 'joins' || tab === 'samples') && (
-        <div className={css.tabNote}>
-          <Typography variant="body-normal" color="gray-light" noMargin>
-            This tab is as it is in ThoughtSpot today. Not part of this prototype.
-          </Typography>
-        </div>
+        // 23 Dec (Radiant check): the placeholder is Radiant's NoData, not a plain line.
+        <NoData title={tab === 'joins' ? 'Joins' : 'Data samples'} description="This tab is as it is in ThoughtSpot today. Not part of this prototype." />
       )}
     </div>
   );

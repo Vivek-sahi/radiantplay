@@ -46,6 +46,7 @@ const WorkbookInThoughtSpotHome = React.lazy(() => import('./WorkbookInThoughtSp
 const WorkbookFilm = React.lazy(() => import('./WorkbookFilm'));
 const AgentDBMVP = React.lazy(() => import('./AgentDBMVP'));
 const AgentDBPhase1 = React.lazy(() => import('./AgentDBPhase1'));
+const AgentDBBuild = React.lazy(() => import('./AgentDBBuild'));
 const AgentDBMVPHome = React.lazy(() => import('./AgentDBMVP/Home'));
 const SearchDataOnDataModelexplorations = React.lazy(() => import('./SearchDataOnDataModelexplorations'));
 const SearchDataOnDataModelFinal = React.lazy(() => import('./SearchDataOnDataModelFinal'));
@@ -82,6 +83,17 @@ export const myRegistry: ProjectMeta[] = [
     component: WorkbookFilm,
     section: 'mine',
     theme: 'global',
+  },
+  {
+    id: 'AgentDBBuild',
+    name: 'AgentDB for build',
+    description: 'The AgentDB design for engineering: the PM\'s approach (separate AgentDB page, AgentDB properties tab) in Radiant, with the PRD\'s rules for CSV, Table DDL and Iceberg tables. Every screen and state is in the gear menu.',
+    author: 'Vivek Sahi',
+    lastModified: '2026-12-23',
+    component: AgentDBBuild,
+    section: 'mine',
+    theme: 'global',
+    look: 'radiant-3',
   },
   {
     id: 'AgentDBPhase1',

@@ -5,7 +5,7 @@ import type { Store } from '../../store';
 import { CMENU, type Conn } from '../../data/connections';
 import { ago, when } from '../../lib/format';
 import { SourceTile } from './SourceTile';
-import { hasFixes, hasRound2 } from '../../explorations';
+import { hasFixes, hasRound2, hasV2 } from '../../explorations';
 import { Hint } from '../bits';
 import shared from '../shared.module.css';
 import styles from './connections.module.css';
@@ -29,7 +29,8 @@ export const ConnectionsPage: React.FC<{ store: Store }> = ({ store }) => {
   // Exploration 3: each column has a width, so a new connection or a search moves nothing.
   const wide = (px: number): string | undefined => (r2 ? `${px}px` : undefined);
   const q = query.trim().toLowerCase();
-  const shown = store.conns.filter((c) => !q || c.name.toLowerCase().includes(q) || c.type.toLowerCase().includes(q));
+  // Exploration 10 (blind test, round 3): no "AgentDB" connection in the list; ThoughtSpot's own storage isn't a connection.
+  const shown = store.conns.filter((c) => (!q || c.name.toLowerCase().includes(q) || c.type.toLowerCase().includes(q)) && !(hasV2(store.exploration) && c.type === 'AgentDB'));
 
   const open = (c: Conn) => {
     if (c.type !== 'Iceberg') {
