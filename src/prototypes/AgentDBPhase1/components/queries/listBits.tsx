@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Button, Checkbox, Icon, Link, Pagination, Popover, SearchBar, Typography } from '@/components';
+import { Alert, Button, Checkbox, Icon, Link, Pagination, Popover, SearchBar, Typography } from '@/components';
+import { hasSystem } from '../../explorations';
+import { CopyButton } from '../bits';
 import type { Store } from '../../store';
 import type { Query } from '../../types';
 import { PAGE } from '../../lib/format';
@@ -100,24 +102,38 @@ export const TableFilter: React.FC<{ store: Store; value: string[]; onChange: (t
         )}
       </div>
       <div className={styles.popFoot}>
-        <Link
-          href="#"
-          onClick={(e) => {
-            e.preventDefault();
-            onChange([]);
-          }}
-        >
-          Clear
-        </Link>
-        <Link
-          href="#"
-          onClick={(e) => {
-            e.preventDefault();
-            setOpen(false);
-          }}
-        >
-          Done
-        </Link>
+        {hasSystem(store.exploration) ? (
+          // Exploration 5: Clear and Done act, so they are Radiant Buttons, not links.
+          <>
+            <Button variant="tertiary" size="small" onClick={() => onChange([])}>
+              Clear
+            </Button>
+            <Button variant="primary" size="small" onClick={() => setOpen(false)}>
+              Done
+            </Button>
+          </>
+        ) : (
+          <>
+          <Link
+            href="#"
+            onClick={(e) => {
+              e.preventDefault();
+              onChange([]);
+            }}
+          >
+            Clear
+          </Link>
+          <Link
+            href="#"
+            onClick={(e) => {
+              e.preventDefault();
+              setOpen(false);
+            }}
+          >
+            Done
+          </Link>
+          </>
+        )}
       </div>
     </div>
   );
@@ -183,3 +199,29 @@ export const runningNow = (q: Query, tick: number): { ms: number; scanB: number 
 
 /** The seconds to add to a running query when it is stopped now. */
 export const tickNow = sinceOpen;
+
+/**
+ * Why a load or query failed, in the query view and the load details: a heading with Copy, the
+ * reason in a Radiant Alert (failure), then what to try next. The reason stays selectable text.
+ */
+export const Reason: React.FC<{ heading: string; text: string; advice: string }> = ({ heading, text, advice }) => (
+  <div className={styles.reason} role="group" aria-label={heading}>
+    <div className={styles.reasonHead}>
+      <Typography variant="content-label-subhead" color="base" as="h3" noMargin>
+        {heading}
+      </Typography>
+      <CopyButton text={text} what="the reason" />
+    </div>
+    <div className={styles.reasonAlert}>
+      <Alert status="failure" variant="section-multiline" dismissible={false} message={text} />
+    </div>
+    <div className={shared.nextStep}>
+      <Typography variant="content-label-subhead" color="base" as="h3" noMargin>
+        What to try next
+      </Typography>
+      <Typography variant="body-normal" color="gray" noMargin>
+        {advice}
+      </Typography>
+    </div>
+  </div>
+);

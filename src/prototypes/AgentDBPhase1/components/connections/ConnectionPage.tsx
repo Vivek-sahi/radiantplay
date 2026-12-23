@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Avatar, Button, Link, NoData, SearchBar, Table, Typography } from '@/components';
+import { Avatar, Breadcrumb, Button, Link, NoData, SearchBar, Table, Typography } from '@/components';
 import type { TableColumn } from '@/components';
 import type { Store } from '../../store';
 import type { AgentTable } from '../../types';
@@ -60,17 +60,23 @@ export const ConnectionPage: React.FC<{ store: Store; id: number }> = ({ store, 
 
   return (
     <div className={shared.page}>
-      <div>
-        <Link
-          href="#"
-          onClick={(e) => {
-            e.preventDefault();
-            store.go({ kind: 'connections' });
-          }}
-        >
-          ‹ Connections
-        </Link>
-      </div>
+      {/* Exploration 2 on: the way back is a Radiant Breadcrumb, as PageHeader draws it. The header
+          below keeps its source tile, which PageHeader's text title cannot hold. Phase 1 keeps the PM's link. */}
+      {hasFixes(store.exploration) ? (
+        <Breadcrumb items={[{ label: 'Connections', onClick: () => store.go({ kind: 'connections' }) }, { label: c.name }]} showCurrent={false} />
+      ) : (
+        <div>
+          <Link
+            href="#"
+            onClick={(e) => {
+              e.preventDefault();
+              store.go({ kind: 'connections' });
+            }}
+          >
+            ‹ Connections
+          </Link>
+        </div>
+      )}
       <div className={styles.header}>
         <div className={styles.headerText}>
           <div className={styles.name}>

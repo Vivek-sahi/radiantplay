@@ -9,3 +9,20 @@
 .steady {
   scrollbar-gutter: stable;
 }
+
+/* Exploration 7: the menu the + beside "Data workspace" opens, under the button. */
+.addMenu {
+  position: fixed;
+  z-index: 1000;
+  width: 340px;
+}
+/* Exploration 7: the "New" tag on Data Cache, as the product shows it. */
+.navTag {
+  padding: 0 var(--spacing-2);
+  border-radius: var(--radius-sm);
+  background-color: var(--rd-sys-color-background-brand);
+  color: var(--rd-sys-color-content-primary-inverse);
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-xs);
+  font-weight: var(--font-weight-medium);
+}

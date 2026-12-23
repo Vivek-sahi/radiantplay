@@ -4,10 +4,10 @@ import { spacing } from '@tokens/spacing';
 import type { Store } from '../../store';
 import { fmtDur, fmtRows, fmtSize, friendly, NOW, when } from '../../lib/format';
 import { hasFixes, hasRound2 } from '../../explorations';
-import { CloseButton, Code, CodeBlock, CopyButton, Dialog, exactAt, Fact, StatusText } from '../bits';
+import { CloseButton, Code, CodeBlock, Dialog, exactAt, Fact, StatusText } from '../bits';
 import { queryAdvice } from './advice';
 import shared from '../shared.module.css';
-import { runningNow, StopIcon, useTick } from './listBits';
+import { Reason, runningNow, StopIcon, useTick } from './listBits';
 import { hasProf } from './profile';
 import styles from './queries.module.css';
 
@@ -54,29 +54,13 @@ export const QueryViewModal: React.FC<{ store: Store; id: number }> = ({ store, 
         primary={<CloseButton onClose={close} />}
       >
         <div className={styles.viewHead}>
-          <span className={`${shared.mono} ${styles.qid}`}>Query {q.qid}</span>
+          <Typography variant="body-normal" color="gray-light" as="span" noMargin>
+            Query {q.qid}
+          </Typography>
           <StatusText status={q.status} fixes />
         </div>
         {q.why && (
-          <div className={styles.reason} role="group" aria-label="Why it failed">
-            <div className={styles.reasonHead}>
-              <Typography variant="content-label-subhead" color="base" as="h3" noMargin>
-                Why it failed
-              </Typography>
-              <CopyButton text={q.why} what="the reason" />
-            </div>
-            <Typography variant="body-normal" color="base" noMargin className={styles.reasonText}>
-              {q.why}
-            </Typography>
-            <div className={shared.nextStep}>
-              <Typography variant="content-label-subhead" color="base" as="h3" noMargin>
-                What to try next
-              </Typography>
-              <Typography variant="body-normal" color="gray" noMargin>
-                {queryAdvice(q.why)}
-              </Typography>
-            </div>
-          </div>
+          <Reason heading="Why it failed" text={q.why} advice={queryAdvice(q.why)} />
         )}
         <div className={styles.viewFacts}>
           <Fact label={running ? 'Started' : 'Time'}>
@@ -184,29 +168,13 @@ export const QueryViewModal: React.FC<{ store: Store; id: number }> = ({ store, 
       >
         <Vertical gap={spacing.E}>
           <div className={styles.viewHead}>
-            <span className={`${shared.mono} ${styles.qid}`}>Query {q.qid}</span>
+            <Typography variant="body-normal" color="gray-light" as="span" noMargin>
+              Query {q.qid}
+            </Typography>
             <StatusText status={q.status} fixes />
           </div>
           {q.why && (
-            <div className={styles.reason} role="group" aria-label="Why it failed">
-              <div className={styles.reasonHead}>
-                <Typography variant="content-label-subhead" color="base" as="h3" noMargin>
-                  Why it failed
-                </Typography>
-                <CopyButton text={q.why} what="the reason" />
-              </div>
-              <Typography variant="body-normal" color="base" noMargin className={styles.reasonText}>
-                {q.why}
-              </Typography>
-              <div className={shared.nextStep}>
-                <Typography variant="content-label-subhead" color="base" as="h3" noMargin>
-                  What to try next
-                </Typography>
-                <Typography variant="body-normal" color="gray" noMargin>
-                  {queryAdvice(q.why)}
-                </Typography>
-              </div>
-            </div>
+            <Reason heading="Why it failed" text={q.why} advice={queryAdvice(q.why)} />
           )}
           <div className={styles.viewFacts}>
             <Fact label={run ? 'Started' : 'Time'}>

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Button, Menu, Tabs, Typography } from '@/components';
-import type { Store } from '../store';
+import { isLocked, type Store } from '../store';
 import { SCREENS, STATES, type JumpGroup } from '../screens';
 import { EXPLORATIONS } from '../explorations';
 import { copyText } from './bits';
@@ -75,15 +75,16 @@ export const ControlPanel: React.FC<{ store: Store }> = ({ store }) => {
             </Button>
           </div>
           <div className={styles.tabs}>
-            <Tabs size="small" tabs={TABS} activeTab={tab} onTabChange={(id) => setTab(id as PanelTab)} />
+            {/* The engineering build shows screens and states only: no explorations, no user flow. */}
+            <Tabs size="small" tabs={isLocked() ? TABS.filter((t) => t.id !== 'explorations') : TABS} activeTab={tab} onTabChange={(id) => setTab(id as PanelTab)} />
           </div>
           <div className={styles.body}>
             {/* A numbered screen is always the page as it is when AgentDB is turned on. */}
             {tab === 'screens' && <Groups groups={SCREENS} onPick={(go) => { store.setEnabled(true); pick(go); }} />}
             {tab === 'states' && <Groups groups={STATES} onPick={pick} />}
-            {tab === 'explorations' && (
+            {tab === 'explorations' && !isLocked() && (
               <>
-                {EXPLORATIONS.map((e) => (
+                {EXPLORATIONS.filter((e) => !['x1', 'x2', 'x3', 'x4'].includes(e.id) || e.id === store.exploration).map((e) => (
                   <Menu.Item key={e.id} description={e.note} active={store.exploration === e.id} className={styles.item} onClick={() => store.setExploration(e.id)}>
                     {e.label}
                   </Menu.Item>
@@ -98,6 +99,7 @@ export const ControlPanel: React.FC<{ store: Store }> = ({ store }) => {
           </div>
           {/* The user flow is a file on this machine. A browser will not open a file: link from an
               http page, so the path is shown to copy and paste into the address bar. */}
+          {!isLocked() && (
           <div className={styles.flow}>
             <div className={styles.flowText}>
               <Typography variant="footnote" color="gray-light" noMargin>
@@ -117,6 +119,7 @@ export const ControlPanel: React.FC<{ store: Store }> = ({ store }) => {
               Copy
             </Button>
           </div>
+          )}
           <div className={styles.foot}>
             <Typography variant="footnote" color="gray-light" noMargin>
               Sample data changes as you use the prototype.

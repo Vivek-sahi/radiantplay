@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button, Link, Modal, ModalFooter, TextInput, Typography, Vertical } from '@/components';
-import { hasFixes, hasReview, hasRound2 } from '../../explorations';
+import { hasFixes, hasReview, hasRound2, hasSystem } from '../../explorations';
 import { spacing } from '@tokens/spacing';
 import type { Store } from '../../store';
 import { MCP_URL } from '../../lib/format';
@@ -35,7 +35,14 @@ export const McpModal: React.FC<{ store: Store }> = ({ store }) => {
             <div className={styles.keyBox}>
               <TextInput label="MCP server URL" value={MCP_URL} readOnly onFocus={(e) => e.currentTarget.select()} />
             </div>
-            <CopyButton text={MCP_URL} what="the MCP server URL" variant="secondary" size="basic" />
+            <CopyButton
+              text={MCP_URL}
+              what="the MCP server URL"
+              variant="secondary"
+              size="basic"
+              // Exploration 5: the message says where the address goes next.
+              onCopied={hasSystem(store.exploration) ? () => store.say('Copied. Paste it into your agent’s MCP settings.', { type: 'success' }) : undefined}
+            />
           </div>
           <Typography variant="footnote" color="gray-light" noMargin>
             Add it in your agent as an MCP server. AgentDB is reached through ThoughtSpot’s Spotter MCP server, so this is its address. The agent signs in with your ThoughtSpot login. There is no separate key.

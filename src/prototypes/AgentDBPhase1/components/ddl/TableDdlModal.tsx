@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Button, FormControl, Icon, Link, Modal, ModalFooter, TextInput, Typography, Vertical } from '@/components';
 import { spacing } from '@tokens/spacing';
-import type { Store } from '../../store';
+import type { Store, TableTab } from '../../store';
 import { Sql } from '../bits';
-import { ddlOptionOf, hasFixes, hasReview, hasRound2 } from '../../explorations';
+import { ddlOptionOf, hasFixes, hasOneGrid, hasReview, hasRound2, hasSystem, hasV2 } from '../../explorations';
 import type { AgentTable } from '../../types';
+import { madeOf } from '../../data/tables';
 import { isCreate, normSrc, runDdl, SOURCES, TEMPLATES, used } from './ddl';
 import { findBlanks, readStatement, starter, starterFor, type Range, type StatementKind } from './starters';
 import shared from '../shared.module.css';
@@ -268,7 +269,7 @@ export const TableDdlModal: React.FC<{ store: Store; preset?: string; table?: st
   const close = () => store.setDialog(null);
 
   const run = () => {
-    const r = runDdl(store.tables, ddl, normSrc(src));
+    const r = runDdl(store.tables, ddl, store.exploration === 'phase1' ? normSrc(src) : 'Table DDL');
     if (r.err !== undefined || !canRun) return;
     store.setTables(r.tables);
     const rn = r.rename;
@@ -281,7 +282,7 @@ export const TableDdlModal: React.FC<{ store: Store; preset?: string; table?: st
     // Review, 16 Dec: a new table is empty, so the next thing to do is load it. The exploration
     // opens Load data for it straight away, in place of the toast that only said to.
     if (r.created && hasReview(store.exploration)) {
-      if (v.kind === 'agentdb') store.go({ kind: 'agentdb', tab: 'tables' });
+      if ((v.kind === 'agentdb' || v.kind === 'objects')) store.go({ kind: 'agentdb', tab: 'tables' });
       store.setDialog({ kind: 'load', table: r.created, created: true });
       return;
     }
@@ -299,7 +300,30 @@ export const TableDdlModal: React.FC<{ store: Store; preset?: string; table?: st
         store.say(done, { type: 'success' });
         return;
       }
-      if (v.kind === 'agentdb') {
+      // Exploration 5 (designer's rulings, 17 Dec): a column just added is marked where the columns
+      // show: AgentDB properties in 5, the Columns grid in 6. The toast links there only when the
+      // person is somewhere else.
+      const addedCol = hasSystem(store.exploration) ? /\badd\s+column\s+`?(\w+)`?/i.exec(ddl)?.[1] : undefined;
+      if (addedCol) {
+        const colTab: TableTab = hasOneGrid(store.exploration) ? 'columns' : 'agentdb';
+        const showCol = () => {
+          store.go({ kind: 'table', id: target, tab: colTab });
+          store.setFlash({ id: target, kind: 'changed', col: addedCol });
+        };
+        const inView = v.kind === 'table' && v.id === target && v.tab === colTab;
+        if (inView) {
+          store.setFlash({ id: target, kind: 'changed', col: addedCol });
+          store.say(done, { type: 'success' });
+          return;
+        }
+        if ((v.kind === 'agentdb' || v.kind === 'objects')) {
+          store.go({ kind: 'agentdb', tab: 'tables' });
+          store.setFlash({ id: target, kind: 'changed' });
+        }
+        store.say(done, { type: 'success', action: { label: 'View column', run: showCol } });
+        return;
+      }
+      if ((v.kind === 'agentdb' || v.kind === 'objects')) {
         store.go({ kind: 'agentdb', tab: 'tables' });
         store.setFlash({ id: target, kind: 'changed' });
         store.say(done, { type: 'success', action: { label: 'Open table', run: () => store.go({ kind: 'table', id: target, tab: 'columns' }) } });
@@ -324,11 +348,12 @@ export const TableDdlModal: React.FC<{ store: Store; preset?: string; table?: st
   // Exploration 2: the title says what Run will do to which table, in the menu's own words
   // ("Add a column to orders"), not "Alter orders" for every change.
   const whom = subject ? subject.id : 'a table';
+  const v2 = hasV2(store.exploration);
   const title =
     option !== 'd'
       ? 'Table DDL'
       : kind === 'CREATE'
-        ? 'Create a table'
+        ? v2 ? 'Create a table for your ETL tool' : 'Create a table'
         : !fixes
           ? `${kind === 'DROP' ? 'Drop' : 'Alter'} ${whom}`
           : kind === 'DROP'
@@ -349,7 +374,7 @@ export const TableDdlModal: React.FC<{ store: Store; preset?: string; table?: st
         ? 'Run creates the table straight away. It starts empty, and the next step shows how to load it.'
         : kind === 'DROP'
           ? subject?.iceberg
-            ? `Run removes ${whom} from AgentDB. The Iceberg table itself is not touched.`
+            ? `Run removes ${whom} from ${hasV2(store.exploration) ? 'ThoughtSpot' : 'AgentDB'}. The Iceberg table itself is not touched.`
             : r2
               ? // Exploration 3: the warning itself is the yellow line under the box, so it is said once.
                 `Run drops ${whom} straight away. Read the warning under the box before you click it.`
@@ -502,7 +527,9 @@ export const TableDdlModal: React.FC<{ store: Store; preset?: string; table?: st
     );
 
   // Source is for CREATE only. Start from the table leaves it out when the dialog is about a table that exists.
-  const showSource = option !== 'd' || kind === 'CREATE';
+  // Exploration 10 (blind test, round 3): no free-text Source label; it read as where the table lives.
+  // Designer's feedback, 23 Dec: a table's source is its type (Table DDL, CSV, Iceberg); no free-text Source outside Phase 1.
+  const showSource = store.exploration === 'phase1' && !v2 && (option !== 'd' || kind === 'CREATE');
 
   return (
     <Modal
@@ -526,6 +553,12 @@ export const TableDdlModal: React.FC<{ store: Store; preset?: string; table?: st
       }
     >
       <Vertical gap={spacing.E}>
+        {/* Exploration 10: where the data goes, and the two steps, before anything is typed. Placeholder words. */}
+        {v2 && kind === 'CREATE' && (
+          <Typography variant="body-normal" color="gray" noMargin>
+            The table is stored in ThoughtSpot, and your ETL tool loads it. Two steps: create the table here, then give your tool the load details.
+          </Typography>
+        )}
         {lede && (
           <Typography variant="body-normal" color="gray" noMargin>
             {lede}
@@ -536,7 +569,7 @@ export const TableDdlModal: React.FC<{ store: Store; preset?: string; table?: st
             <Icon name="table" size="s" aria-hidden />
             <span className={styles.subjectName}>{subject.id}</span>
             <Typography variant="footnote" color="gray-light" as="span" noMargin>
-              {subject.source}, {subject.rows} rows. {subject.deps.length ? `Used by ${subject.deps.length} ${subject.deps.length === 1 ? 'model' : 'models'}.` : 'No model uses it.'}
+              {v2 ? (madeOf(subject) === 'iceberg' ? 'Iceberg table, in your lake' : `${madeOf(subject) === 'csv' ? 'CSV table' : 'Table DDL'}, stored in ThoughtSpot`) : subject.source}, {subject.rows} rows. {subject.deps.length ? `Used by ${subject.deps.length} ${subject.deps.length === 1 ? 'model' : 'models'}.` : 'No model uses it.'}
             </Typography>
           </div>
         )}

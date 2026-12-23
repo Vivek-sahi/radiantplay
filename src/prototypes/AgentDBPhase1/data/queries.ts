@@ -1,6 +1,7 @@
 // Queries and loads, ported from the PM prototype (v7): same generator and the same seeded random,
 // so the rows are the same as v7's.
 import { rng } from '../lib/format';
+import { loadScale } from './tables';
 
 /** v7 stores a running query as "In progress" and labels it Running in the filter. Here it is Running throughout. */
 export type QueryStatus = 'Completed' | 'Running' | 'Failed' | 'Stopped';
@@ -29,7 +30,8 @@ export type Query = {
   why: string;
 };
 
-export type LoadStatus = 'Completed' | 'Failed';
+/** Round 4: 'Partly loaded' is a load that wrote some rows and rejected others. */
+export type LoadStatus = 'Completed' | 'Failed' | 'Partly loaded';
 
 export type Load = {
   id: number;
@@ -43,6 +45,8 @@ export type Load = {
   /** Rows rejected. v7 keeps it; no screen shows it. */
   rej?: number;
   why: string;
+  /** Exploration 10: for a CSV upload, whether it created the table, added rows or replaced them. */
+  mode?: 'created' | 'added' | 'replaced';
 };
 
 /** Tables, statement, plan shape. */
@@ -141,7 +145,7 @@ export const seedQueries = (): Query[] => {
 /** Bytes per row, by table. */
 const BPR: Record<string, number> = { orders: 68, tickets: 163, app_events: 34.5, web_sessions: 53, customers: 340, charges: 214, opportunity: 2285, account: 2968, dim_customers: 117, campaigns: 8064 };
 
-export const seedLoads = (): Load[] => {
+export const seedLoads = (small = false): Load[] => {
   let n = 0;
   const l = (age: number, status: LoadStatus, user: string, table: string, ms: number, bytes: number, why?: string): Load => ({
     id: ++n,
@@ -150,8 +154,8 @@ export const seedLoads = (): Load[] => {
     user,
     table,
     ms,
-    bytes,
-    rows: status === 'Failed' ? 0 : Math.round(bytes / BPR[table]),
+    bytes: small ? Math.round(bytes * loadScale(table).bytes) : bytes,
+    rows: status === 'Failed' ? 0 : Math.round((bytes / BPR[table]) * (small ? loadScale(table).rows : 1)),
     rej: /does not fit/.test(why || '') ? 1 : 0,
     why: why || '',
   });
@@ -163,10 +167,13 @@ export const seedLoads = (): Load[] => {
     l(16970, 'Completed', 'crm-sync', 'account', 31000, 1.9e9),
     l(18780, 'Completed', 'dbt-cloud', 'dim_customers', 125000, 1.1e9),
     l(27780, 'Completed', 'web-sync', 'web_sessions', 1450000, 96.2e9),
-    l(31140, 'Completed', 'shopify-sync', 'orders', 54000, 28.1e9),
+    // The last full load of orders is the table as it stands, so its rows match the table's.
+    l(31140, 'Completed', 'shopify-sync', 'orders', 54000, 412.8e6 * BPR.orders),
     l(31380, 'Failed', 'shopify-sync', 'orders', 600000, 18.0e9, 'Timed out after 600 s. 18.0 GB of a 28.1 GB file received. Nothing was written.'),
     l(31375, 'Completed', 'shopify-sync', 'customers', 40000, 3.2e9),
-    l(58982, 'Completed', 'Priya Nair', 'campaigns', 2100, 100e6),
+    // Round 4 sample: last night, a load that wrote most rows and rejected some.
+    { ...l(30120, 'Partly loaded', 'crm-sync', 'charges', 21000, 0.25e6, "Loaded 1,180 rows. Rejected 37: column amount, value 'N/A' is not a number."), rows: 1180, rej: 37, bytes: 1180 * BPR.charges },
+    { ...l(58982, 'Completed', 'Priya Nair', 'campaigns', 2100, 100e6), mode: 'created' },
     l(91740, 'Completed', 'crm-sync', 'charges', 160000, 12.6e9),
     l(103380, 'Failed', 'crm-sync', 'tickets', 310000, 30.6e9, "Row 1,204: value 'n/a' does not fit resolution_hours. Nothing was written."),
     l(117780, 'Completed', 'shopify-sync', 'orders', 53000, 28.0e9),
@@ -180,5 +187,14 @@ export const seedLoads = (): Load[] => {
       l(31140 + o, 'Completed', 'shopify-sync', 'orders', 54000, 27.9e9),
     );
   }
+  // Smaller tables: the failure reason's sizes follow the scaled file.
+  if (small)
+    out.forEach((x) => {
+      x.why = x.why.replace(/([\d.]+) GB of a ([\d.]+) GB file/, (_m, a: string, b: string) => {
+        const f = loadScale(x.table).bytes;
+        const fmt = (gb: number) => (gb * f >= 1 ? `${(gb * f).toFixed(1)} GB` : `${Math.round(gb * f * 1000)} MB`);
+        return `${fmt(parseFloat(a))} of a ${fmt(parseFloat(b))} file`;
+      });
+    });
   return out.sort((a, b) => a.age - b.age);
 };

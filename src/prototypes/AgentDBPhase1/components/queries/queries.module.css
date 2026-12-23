@@ -136,11 +136,9 @@
   min-width: 104px;
   padding: var(--spacing-2) var(--spacing-4);
 }
+/* The value is Typography (section-label); only its figures are set here. */
 .tileValue {
-  font-size: var(--font-size-lg);
-  line-height: var(--line-height-lg);
-  font-weight: var(--font-weight-semibold);
-  color: var(--rd-sys-color-content-primary);
+  display: block;
   font-variant-numeric: tabular-nums;
 }
 
@@ -216,8 +214,6 @@
   border-radius: var(--radius-lg);
   background-color: var(--rd-sys-color-background-base);
   color: var(--rd-sys-color-content-primary);
-  font: inherit;
-  line-height: var(--line-height-sm);
   text-align: left;
   cursor: pointer;
 }
@@ -241,19 +237,15 @@
   outline: 2px solid var(--rd-sys-color-border-focus);
   outline-offset: 2px;
 }
+/* The operator's name and what it works on: Typography, on one line. */
 .nodeName {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
 }
-.nodeName small {
+.nodeSub {
   margin-left: var(--spacing-2);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-regular);
-  color: var(--rd-sys-color-content-secondary);
 }
 .badge {
   position: absolute;
@@ -262,24 +254,19 @@
   padding: 0 var(--spacing-1);
   border-radius: var(--radius-xs);
   background-color: var(--rd-sys-color-content-failure);
-  color: var(--rd-sys-color-background-base);
-  font-size: var(--font-size-xs);
-  line-height: var(--line-height-xs);
-  font-weight: var(--font-weight-semibold);
 }
+/* Typography's line heights are a little taller than the box's old 18px, so the gap above the
+   numbers is smaller and the box keeps its height. */
 .nodeStats {
   display: flex;
   gap: var(--spacing-4);
-  margin-top: var(--spacing-2);
+  margin-top: var(--spacing-1);
 }
-.nodeStats > span > span {
+.statLabel {
   display: block;
-  font-size: var(--font-size-xs);
-  color: var(--rd-sys-color-content-secondary);
 }
-.nodeStats b {
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
+.statValue {
+  display: block;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -312,17 +299,14 @@
 .detailsList {
   margin: 0;
 }
+/* Label and value are Typography; Typography clears margins, so the spacing is padding. */
 .detailsList dt {
-  margin-top: var(--spacing-2);
-  font-size: var(--font-size-xs);
-  color: var(--rd-sys-color-content-secondary);
+  padding-top: var(--spacing-2);
 }
 .detailsList dd {
-  margin: var(--spacing-1) 0 0;
+  padding-top: var(--spacing-1);
   padding-bottom: var(--spacing-2);
   border-bottom: 1px solid var(--rd-sys-color-border-divider);
-  font-size: var(--font-size-sm);
-  color: var(--rd-sys-color-content-primary);
   overflow-wrap: anywhere;
 }
 
@@ -351,15 +335,11 @@
   user-select: text;
 }
 
-/* Why a load or query failed: text to read, select and copy, then what to try. */
+/* Why a load or query failed: a heading with Copy, the reason in a Radiant Alert, then what to try. */
 .reason {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-2);
-  padding: var(--spacing-4);
-  border: 1px solid var(--rd-sys-color-border-failure);
-  border-radius: var(--radius-md);
-  background-color: var(--rd-sys-color-background-failure);
 }
 .reasonHead {
   display: flex;
@@ -367,9 +347,13 @@
   justify-content: space-between;
   gap: var(--spacing-3);
 }
-.reasonText {
+/* The Alert runs the width of the dialog, as the Query profile rule does, so the reason is never cut. */
+.reasonAlert > div {
+  max-width: none;
   user-select: text;
   overflow-wrap: anywhere;
+}
+.reasonAlert {
   margin-bottom: var(--spacing-2);
 }
 
@@ -425,7 +409,7 @@
   bottom: calc(100% + var(--spacing-2));
 }
 /* Longer wait: the legend's square, beside the wait it is about. */
-.nodeStats > span > span > .waitDot {
+.statLabel > .waitDot {
   display: inline-block;
   width: var(--spacing-2);
   height: var(--spacing-2);

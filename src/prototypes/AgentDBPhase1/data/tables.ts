@@ -7,6 +7,9 @@ export type Semantic = '' | 'building' | 'on';
 export type Col = { name: string; type: string; notNull: boolean; semantic: Semantic };
 export type Idx = { name: string; column: string; using: string };
 
+/** How a table was made. Exploration 4 shows it as Type and lets it decide Load data. */
+export type Made = 'ddl' | 'mcp' | 'csv' | 'iceberg';
+
 export type AgentTable = {
   /** The table name. Unique. */
   id: string;
@@ -30,6 +33,13 @@ export type AgentTable = {
   tail: string;
   /** Iceberg tables are queried in place: no Load data, no Alter, no semantic search. */
   iceberg?: { connId: number; table: string };
+  /** How the table was made. Left out on tables that predate it: see madeOf. */
+  made?: Made;
+  /**
+   * Exploration 7: a table from a warehouse connection. A pointer: its rows stay in the warehouse
+   * and every query runs there. Only Data objects lists it; AgentDB's own lists leave it out.
+   */
+  warehouse?: { connId: number; tags?: string[] };
 };
 
 type RawCol = [string, string, ('on' | '')?];
@@ -51,7 +61,91 @@ function mk(
   };
 }
 
-export const seedTables = (): AgentTable[] => [
+/** Sample tables an agent made over MCP (Exploration 4). The rest came from Table DDL, or CSV upload for campaigns. */
+const BY_MCP = ['dim_customers', 'web_sessions'];
+
+/**
+ * Exploration 5 on: semantic search is unavailable on two tables only, a scenario to show. The other
+ * sample tables are under the 1 million row limit. app_events and web_sessions keep their size.
+ */
+const SMALL: Record<string, [string, number, string]> = {
+  charges: ['842.1K', 0.18, '184 MB'],
+  customers: ['486.2K', 0.17, '170 MB'],
+  dim_customers: ['486.2K', 0.06, '58 MB'],
+  opportunity: ['212.7K', 0.49, '490 MB'],
+  orders: ['918.4K', 0.63, '630 MB'],
+  tickets: ['374.9K', 0.61, '610 MB'],
+};
+
+/**
+ * The smaller sample tables (Exploration 5 on) have smaller loads too, so the numbers add up (blind
+ * test, round 3): each load's rows and bytes are scaled by the same factor as its table.
+ */
+export const loadScale = (table: string): { rows: number; bytes: number } => {
+  const s = SMALL[table];
+  const raw = seedRaw().find((t) => t.id === table);
+  if (!s || !raw) return { rows: 1, bytes: 1 };
+  const num = (v: string) => {
+    const m = /^([\d.]+)\s*([KMB])?$/.exec(v.trim());
+    return m ? parseFloat(m[1]) * ({ K: 1e3, M: 1e6, B: 1e9 } as Record<string, number>)[m[2] ?? ''] || parseFloat(m[1]) : 0;
+  };
+  return { rows: num(s[0]) / num(raw.rows), bytes: s[1] / raw.gb };
+};
+
+export const seedTables = (small = false, unified = false): AgentTable[] =>
+  seedRaw()
+    .map((t): AgentTable => {
+      const s = small ? SMALL[t.id] : undefined;
+      // Smaller tables (Exploration 5 on): a data load counts as a change, so Modified and Last data load agree.
+      return { ...t, ...(s ? { rows: s[0], gb: s[1], size: s[2] } : {}), ...(small && t.loaded > t.modified ? { modified: t.loaded } : {}), made: BY_MCP.includes(t.id) ? 'mcp' : t.source === 'CSV' ? 'csv' : 'ddl' };
+    })
+    .concat(unified ? unifiedExtras() : []);
+
+/** The Iceberg connection Exploration 7 starts with, for its sample Iceberg table. */
+export const UNIFIED_ICEBERG_CONN = 4;
+
+/**
+ * Exploration 7: Data objects lists every table, so the sample adds tables from warehouse
+ * connections (pointers) and one Iceberg table (a pointer too), next to the tables ThoughtSpot holds.
+ */
+const unifiedExtras = (): AgentTable[] => {
+  const wh = (id: string, author: string, connId: number, modified: string, cols: [string, string][], tags?: string[]): AgentTable =>
+    newTable({
+      id,
+      author,
+      source: connId === 1 ? 'Snowflake' : 'Databricks',
+      rows: '',
+      size: '',
+      created: modified,
+      modified,
+      loaded: '',
+      warehouse: { connId, tags },
+      cols: cols.map(([name, type]) => ({ name, type, notNull: false, semantic: '' as const })),
+    });
+  return [
+    wh('SFDC_ACCOUNT', 'Ram', 1, '12/11/2026, 9:12:40 AM', [['ID', 'VARCHAR(18)'], ['NAME', 'VARCHAR(255)'], ['INDUSTRY', 'VARCHAR(80)'], ['OWNER_ID', 'VARCHAR(18)']], ['Snowflake', 'Professional Services']),
+    wh('SFDC_OPPORTUNITY', 'Ram', 1, '11/20/2026, 4:30:11 PM', [['ID', 'VARCHAR(18)'], ['ACCOUNT_ID', 'VARCHAR(18)'], ['STAGE', 'VARCHAR(40)'], ['AMOUNT', 'DOUBLE'], ['CLOSE_DATE', 'DATE']], ['Snowflake', 'Professional Services']),
+    wh('EMPLOYEE_CELEBRATIONS_VIEW', 'nelson.raj', 1, '11/14/2026, 11:02:09 AM', [['EMPLOYEE_ID', 'BIGINT'], ['NAME', 'VARCHAR(255)'], ['EVENT', 'VARCHAR(80)'], ['EVENT_DATE', 'DATE']]),
+    wh('MP_EVENT_DAILY', 'aastha.sharma', 2, '12/04/2026, 2:15:33 PM', [['EVENT_DATE', 'DATE'], ['EVENT_NAME', 'STRING'], ['ACCOUNT_ID', 'STRING'], ['EVENTS', 'BIGINT']]),
+    wh('TS_CALLHOME_QUERY_STATS', 'Ram', 1, '10/22/2026, 8:40:00 AM', [['CLUSTER_ID', 'VARCHAR(64)'], ['QUERY_DATE', 'DATE'], ['QUERIES', 'BIGINT'], ['P95_MS', 'BIGINT']], ['Snowflake']),
+    newTable({
+      id: 'price_book',
+      author: 'Arjun Mehta',
+      source: 'Iceberg',
+      made: 'iceberg',
+      rows: '',
+      size: '',
+      created: '12/15/2026, 10:12:40 AM',
+      modified: '12/15/2026, 10:12:40 AM',
+      loaded: 'Queried in place',
+      iceberg: { connId: UNIFIED_ICEBERG_CONN, table: 'sales.price_book' },
+      cols: [['sku', 'STRING'], ['region', 'STRING'], ['list_price', 'DOUBLE'], ['valid_from', 'DATE']].map(([name, type]) => ({ name, type, notNull: false, semantic: '' as const })),
+      tail: '-- Iceberg table, queried in place\n-- connection: iceberg_lake\n-- table: sales.price_book',
+    }),
+  ];
+};
+
+const seedRaw = (): AgentTable[] => [
   mk('account', 'Arjun Mehta', 'Snowflake', '640.0K', 1.9, '1.9 GB', '10/21/2026, 11:02:14 AM', '10/21/2026, 11:02:14 AM', '12/10/2026, 6:00:31 AM', 'UNIQUE', null, [['idx_name', 'name']], ['Accounts'], [['id', 'VARCHAR(18)'], ['name', 'VARCHAR(255)', 'on'], ['industry', 'VARCHAR(80)'], ['employees', 'BIGINT'], ['country', 'VARCHAR(80)']]),
   mk('app_events', 'Arjun Mehta', 'Databricks', '6.2B', 214, '214 GB', '10/21/2026, 11:20:45 AM', '12/04/2026, 3:40:52 PM', '12/10/2026, 10:39:42 AM', 'DUPLICATE', ['event_time', 'day'], [['idx_event_name', 'event_name']], ['Product usage', 'Engagement'], [['event_id', 'BIGINT'], ['user_id', 'BIGINT'], ['event_name', 'VARCHAR(120)'], ['event_time', 'DATETIME'], ['device', 'VARCHAR(40)'], ['properties', 'STRING']]),
   mk('campaigns', 'Priya Nair', 'CSV', '12.4K', 0.1, '100 MB', '12/09/2026, 6:19:58 PM', '12/09/2026, 6:19:58 PM', '12/09/2026, 6:20:00 PM', 'DUPLICATE', null, [], [], [['campaign_id', 'VARCHAR(255)'], ['name', 'VARCHAR(255)'], ['channel', 'VARCHAR(255)'], ['start_date', 'DATE'], ['end_date', 'DATE'], ['budget', 'DOUBLE']]),
@@ -76,3 +170,18 @@ export function ddlOf(t: AgentTable): string {
 export function newTable(o: Partial<AgentTable> & Pick<AgentTable, 'id' | 'cols'>): AgentTable {
   return { author: ME, source: 'Unspecified', rows: '0', gb: 0, size: '0 B', created: '', modified: '', loaded: '', deps: [], idx: [], tail: '', ...o };
 }
+
+/** How a table was made. Iceberg always wins; an older table without `made` is read from its source. */
+export const madeOf = (t: AgentTable): Made => (t.iceberg ? 'iceberg' : t.made ?? (t.source === 'CSV' ? 'csv' : 'ddl'));
+
+/** The Type column's words, by how the table was made. */
+export const MADE_LABEL: Record<Made, string> = { ddl: 'Table DDL', mcp: 'MCP', csv: 'CSV upload', iceberg: 'Iceberg' };
+
+/**
+ * Exploration 7: where a table's rows live. A warehouse or Iceberg table is a pointer: ThoughtSpot
+ * holds only its definition. Every other table is data ThoughtSpot holds.
+ */
+export type LivesIn = 'warehouse' | 'lake' | 'thoughtspot';
+export const livesIn = (t: AgentTable): LivesIn => (t.warehouse ? 'warehouse' : t.iceberg ? 'lake' : 'thoughtspot');
+/** A pointer: the data stays at the source and every change is made there. */
+export const isPointer = (t: AgentTable): boolean => livesIn(t) !== 'thoughtspot';

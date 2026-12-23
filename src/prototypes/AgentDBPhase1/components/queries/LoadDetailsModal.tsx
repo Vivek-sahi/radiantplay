@@ -3,11 +3,12 @@ import { Button, Link, Modal, ModalFooter, Tooltip, Typography, Vertical } from 
 import { spacing } from '@tokens/spacing';
 import type { Store } from '../../store';
 import { fmtDur, fmtRows, fmtSize, friendly, NOW, when } from '../../lib/format';
-import { CloseButton, CopyButton, Dialog, exactAt, Fact, Related, SourceMark, StatusText } from '../bits';
-import { hasRound2 } from '../../explorations';
+import { CloseButton, Dialog, exactAt, Fact, Related, SourceMark, StatusText } from '../bits';
+import { canLoad, hasRound2, hasV2 } from '../../explorations';
 import { failedBefore, gap, laterSuccess } from './loadLinks';
 import shared from '../shared.module.css';
 import { loadAdvice } from './advice';
+import { Reason } from './listBits';
 import styles from './queries.module.css';
 
 /**
@@ -23,6 +24,8 @@ export const LoadDetailsModal: React.FC<{ store: Store; id: number }> = ({ store
 
   const table = store.table(l.table);
   const failed = l.status === 'Failed';
+  /** Round 4: some rows written, some rejected. Its reason shows like a failure's. */
+  const partial = l.status === 'Partly loaded';
   const at = NOW - l.age * 1000;
 
   // Exploration 3 (blind test, round 2, task 11). The one dialog style. A failed load says whether
@@ -35,10 +38,10 @@ export const LoadDetailsModal: React.FC<{ store: Store; id: number }> = ({ store
     const before = failed ? undefined : failedBefore(store.loads, l);
     return (
       <Dialog
-        title={failed ? 'Failed load' : 'Load details'}
+        title={failed ? 'Failed load' : partial ? 'Load with rejected rows' : 'Load details'}
         onClose={close}
         left={
-          table && !table.iceberg ? (
+          table && canLoad(table, store.exploration) ? (
             <Tooltip content="Opens load instructions">
               <Button variant="tertiary" onClick={() => store.setDialog({ kind: 'load', table: l.table })}>
                 Load data
@@ -69,26 +72,8 @@ export const LoadDetailsModal: React.FC<{ store: Store; id: number }> = ({ store
           <StatusText status={l.status} fixes />
         </div>
 
-        {failed && (
-          <div className={styles.reason} role="group" aria-label="Why it failed">
-            <div className={styles.reasonHead}>
-              <Typography variant="content-label-subhead" color="base" as="h3" noMargin>
-                Why it failed
-              </Typography>
-              <CopyButton text={l.why} what="the reason" />
-            </div>
-            <Typography variant="body-normal" color="base" noMargin className={styles.reasonText}>
-              {l.why}
-            </Typography>
-            <div className={shared.nextStep}>
-              <Typography variant="content-label-subhead" color="base" as="h3" noMargin>
-                What to try next
-              </Typography>
-              <Typography variant="body-normal" color="gray" noMargin>
-                {loadAdvice(l.why)}
-              </Typography>
-            </div>
-          </div>
+        {(failed || partial) && (
+          <Reason heading={partial ? 'Why rows were rejected' : 'Why it failed'} text={l.why} advice={loadAdvice(l.why)} />
         )}
 
         {failed &&
@@ -120,7 +105,15 @@ export const LoadDetailsModal: React.FC<{ store: Store; id: number }> = ({ store
           <Fact label="Time taken">{fmtDur(l.ms)}</Fact>
           <Fact label="Sent by">{l.user}</Fact>
           <Fact label="Rows loaded">{failed ? 'None' : fmtRows(l.rows)}</Fact>
+          {partial && <Fact label="Rows rejected">{fmtRows(l.rej ?? 0)}</Fact>}
           <Fact label={failed ? 'Data received' : 'Size'}>{fmtSize(l.bytes)}</Fact>
+          {/* Exploration 10 (blind test, round 3): no free-text source label; say how a CSV load changed the table, and its rows now. */}
+          {hasV2(store.exploration) ? (
+            <>
+              {l.mode && <Fact label="Change">{l.mode === 'replaced' ? 'Replaced all rows' : l.mode === 'added' ? 'Added rows' : 'Created the table'}</Fact>}
+              <Fact label="Rows in the table now">{table ? table.rows : 'Table no longer exists'}</Fact>
+            </>
+          ) : (
           <Fact label="Table source">
             {table ? (
               <span className={shared.source}>
@@ -131,6 +124,7 @@ export const LoadDetailsModal: React.FC<{ store: Store; id: number }> = ({ store
               'Table no longer exists'
             )}
           </Fact>
+          )}
         </div>
       </Dialog>
     );
@@ -145,7 +139,7 @@ export const LoadDetailsModal: React.FC<{ store: Store; id: number }> = ({ store
       footer={
         <ModalFooter
           tertiaryAction={
-            table && !table.iceberg ? (
+            table && canLoad(table, store.exploration) ? (
               <Button variant="tertiary" onClick={() => store.setDialog({ kind: 'load', table: l.table })}>
                 Load data
               </Button>
@@ -181,26 +175,8 @@ export const LoadDetailsModal: React.FC<{ store: Store; id: number }> = ({ store
           <StatusText status={l.status} fixes />
         </div>
 
-        {failed && (
-          <div className={styles.reason} role="group" aria-label="Why it failed">
-            <div className={styles.reasonHead}>
-              <Typography variant="content-label-subhead" color="base" as="h3" noMargin>
-                Why it failed
-              </Typography>
-              <CopyButton text={l.why} what="the reason" />
-            </div>
-            <Typography variant="body-normal" color="base" noMargin className={styles.reasonText}>
-              {l.why}
-            </Typography>
-            <div className={shared.nextStep}>
-              <Typography variant="content-label-subhead" color="base" as="h3" noMargin>
-                What to try next
-              </Typography>
-              <Typography variant="body-normal" color="gray" noMargin>
-                {loadAdvice(l.why)}
-              </Typography>
-            </div>
-          </div>
+        {(failed || partial) && (
+          <Reason heading={partial ? 'Why rows were rejected' : 'Why it failed'} text={l.why} advice={loadAdvice(l.why)} />
         )}
 
         <div className={shared.detailFacts}>
@@ -222,6 +198,7 @@ export const LoadDetailsModal: React.FC<{ store: Store; id: number }> = ({ store
             )}
           </Fact>
           <Fact label="Rows loaded">{failed ? 'None' : fmtRows(l.rows)}</Fact>
+          {partial && <Fact label="Rows rejected">{fmtRows(l.rej ?? 0)}</Fact>}
           <Fact label={failed ? 'Data received' : 'Size'}>{fmtSize(l.bytes)}</Fact>
           <Fact label="Time taken">{fmtDur(l.ms)}</Fact>
         </div>

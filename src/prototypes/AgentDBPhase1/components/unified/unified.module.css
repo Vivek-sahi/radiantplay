@@ -1,0 +1,95 @@
+/* Exploration 7, "Unified": Data objects, the Storage page's cached models, and their dialogs. Tokens only. */
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-6);
+}
+
+.filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-3);
+}
+
+.search {
+  width: 360px;
+  max-width: 100%;
+}
+
+.list :global(table) {
+  min-width: 1240px;
+}
+/* Exploration 10: fits a 1440 px window with the nav open. */
+.listV2 :global(table) {
+  min-width: 980px;
+}
+
+.name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
+}
+
+.source {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.fit {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+}
+
+.tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-1);
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-3);
+}
+
+/* Load CSV into a table: the two choices, one under the other. */
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+
+.fileRow {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+}
+
+.cachedList {
+  margin-top: var(--spacing-4);
+}
+
+/* Exploration 12: the visible Add data button, at the end of the title row, and its menu under it. */
+.addData {
+  position: relative;
+  margin-left: auto;
+}
+.addDataMenu {
+  position: absolute;
+  top: calc(100% + var(--spacing-2));
+  right: 0;
+  z-index: 1000;
+  width: 340px;
+}

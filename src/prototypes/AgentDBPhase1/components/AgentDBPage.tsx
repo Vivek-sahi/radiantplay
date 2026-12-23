@@ -2,8 +2,8 @@ import React from 'react';
 import { ActionMenu, Button, Icon, PageHeader, Tabs, Vertical } from '@/components';
 import { spacing } from '@tokens/spacing';
 import type { AgentDBTab, Store } from '../store';
-import { hasFixes, hasReview, hasRound2 } from '../explorations';
-import { openIcebergWizard } from './connections/wizardStart';
+import { hasDataView, hasFixes, hasNoPropsTab, hasReview, hasRound2, hasUnified, hasV2 } from '../explorations';
+import { CachedModelsTab, cacheTotals } from './unified/CachedModelsTab';
 import { NotEnabled } from './PageStates';
 import { ADD_WAYS } from './addTable';
 import { TablesTab } from './TablesTab';
@@ -24,7 +24,32 @@ const TABS: { id: AgentDBTab; label: string }[] = [
  * The exploration designs three states of it (`store.pageState`): not turned on for the org, on
  * with no table yet (see TablesTab), and active. Phase 1 shows the active page in all three.
  */
+/** Exploration 7: the Storage page's tabs. Tables lists only the tables ThoughtSpot holds. */
+const STORAGE_TABS: { id: AgentDBTab; label: string }[] = [
+  { id: 'tables', label: 'Tables' },
+  { id: 'cached', label: 'Cached models' },
+  { id: 'queries', label: 'Queries' },
+  { id: 'loads', label: 'Loads' },
+];
+
 export const AgentDBPage: React.FC<{ store: Store; tab: AgentDBTab; loadsTable?: string }> = ({ store, tab, loadsTable }) => {
+  // Exploration 7, "Unified": no AgentDB page. Storage holds what ThoughtSpot stores: its tables,
+  // cached models, and their queries and loads. Data comes in from the + beside "Data workspace".
+  if (hasUnified(store.exploration)) {
+    return (
+      <div className={styles.page}>
+        <Vertical gap={spacing.D}>
+          <PageHeader title="Storage" description={hasV2(store.exploration) ? 'What ThoughtSpot stores for you: tables from CSV uploads and ETL tools, and cached copies of models. It also lists the Iceberg tables it reads from your lake, which stay there. Tables from your warehouses stay there too.' : hasDataView(store.exploration) ? 'The tables that come in through AgentDB: CSV uploads, Table DDL and Iceberg tables, and cached copies of models. Tables from your warehouses stay there.' : 'The data ThoughtSpot holds for you: tables from CSV uploads and Table DDL, and cached copies of models. Tables from your warehouses and Iceberg stay there.'} />
+          {/* Exploration 8 (designer's ruling, 18 Dec): the cached models tab is called Models. */}
+          <Tabs tabs={hasNoPropsTab(store.exploration) ? STORAGE_TABS.map((t) => (t.id === 'cached' ? { ...t, label: hasV2(store.exploration) && cacheTotals().failed ? `Models (${cacheTotals().failed} failed)` : 'Models' } : t)) : hasV2(store.exploration) ? STORAGE_TABS.map((t) => (t.id === 'cached' && cacheTotals().failed ? { ...t, label: `Cached models (${cacheTotals().failed} failed)` } : t)) : STORAGE_TABS} activeTab={tab} onTabChange={(id) => store.go({ kind: 'agentdb', tab: id as AgentDBTab, stay: true })} />
+        </Vertical>
+        {tab === 'tables' && <TablesTab store={store} />}
+        {tab === 'cached' && <CachedModelsTab store={store} />}
+        {tab === 'queries' && <QueriesTab store={store} />}
+        {tab === 'loads' && <LoadsTab store={store} tableFilter={loadsTable} />}
+      </div>
+    );
+  }
   if (hasReview(store.exploration) && store.pageState === 'disabled') {
     return (
       <div className={styles.page}>
@@ -38,7 +63,6 @@ export const AgentDBPage: React.FC<{ store: Store; tab: AgentDBTab; loadsTable?:
   // primary button says Create table because the dialog now only creates, and Iceberg has a way in
   // from here even when tables exist.
   const fixes = hasFixes(store.exploration);
-  const description = 'Tables that ThoughtSpot stores for you, and Iceberg tables it queries in place. Share them like any other object.';
   return (
     <div className={styles.page}>
       <Vertical gap={spacing.D}>
@@ -48,7 +72,8 @@ export const AgentDBPage: React.FC<{ store: Store; tab: AgentDBTab; loadsTable?:
           // only (his ruling on reviewing x3: the descriptions were too much text). What each one
           // does is said on the empty page's cards and in the first line of what it opens.
           <div className={styles.head}>
-            <PageHeader title="AgentDB" description={description} />
+            {/* Designer's feedback, 23 Dec: no description; no Connect Iceberg in Add table (Iceberg comes in through Connections). */}
+            <PageHeader title="AgentDB" />
             <div className={styles.headActions}>
               <ActionMenu
                 placement="bottom-end"
@@ -58,7 +83,7 @@ export const AgentDBPage: React.FC<{ store: Store; tab: AgentDBTab; loadsTable?:
                   </Button>
                 }
               >
-                {ADD_WAYS.map((w) => (
+                {ADD_WAYS.filter((w) => w.id !== 'iceberg').map((w) => (
                   <ActionMenu.Item key={w.id} label={w.title} icon={<Icon name={w.icon} size="m" />} onClick={() => w.open(store)} />
                 ))}
               </ActionMenu>
@@ -67,12 +92,11 @@ export const AgentDBPage: React.FC<{ store: Store; tab: AgentDBTab; loadsTable?:
         ) : (
         <PageHeader
           title="AgentDB"
-          description={fixes ? description : 'Tables stored in ThoughtSpot. Share them like any other object.'}
+          description={fixes ? undefined : 'Tables stored in ThoughtSpot. Share them like any other object.'}
           actions={
             fixes
               ? [
                   { label: 'Load via MCP', variant: 'secondary', onClick: () => store.setDialog({ kind: 'mcp' }) },
-                  { label: 'Connect Iceberg', variant: 'secondary', onClick: () => openIcebergWizard(store) },
                   { label: 'Load CSV', variant: 'secondary', onClick: () => store.go({ kind: 'csv' }) },
                   { label: 'Create table', variant: 'primary', onClick: () => store.setDialog({ kind: 'ddl' }) },
                 ]

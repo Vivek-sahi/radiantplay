@@ -3,7 +3,7 @@ import { Button, Modal, ModalFooter, Typography } from '@/components';
 import type { Store } from '../../store';
 import { ddlOf } from '../../data/tables';
 import { CloseButton, CodeBlock, Dialog } from '../bits';
-import { hasRound2 } from '../../explorations';
+import { hasRound2, hasV2 } from '../../explorations';
 import { readDdl } from './reading';
 import styles from './ddl.module.css';
 
@@ -26,7 +26,7 @@ export const ViewDdlModal: React.FC<{ store: Store; tableId: string }> = ({ stor
       <Dialog title={`DDL of ${table.id}`} onClose={close} primary={<CloseButton onClose={close} />}>
         <Typography variant="body-normal" color="gray" noMargin>
           {table.iceberg
-            ? `How AgentDB reads ${table.id}. Read only: the table is defined in your Iceberg catalog.`
+            ? `How ${hasV2(store.exploration) ? 'ThoughtSpot' : 'AgentDB'} reads ${table.id}. Read only: the table is defined in your Iceberg catalog.`
             : `The statement that defines ${table.id}: its columns, key and indexes. Read only. To change the table, use Alter table in its menu.`}
         </Typography>
         <div className={styles.viewDdl}>

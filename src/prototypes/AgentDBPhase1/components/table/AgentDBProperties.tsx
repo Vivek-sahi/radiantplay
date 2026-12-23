@@ -1,12 +1,13 @@
 import React, { useRef, useState } from 'react';
-import { Alert, Button, Checkbox, Link, Table, Typography } from '@/components';
+import { ActionMenu, ActionMenuItem, ActionMenuItemGroup, Alert, Button, Checkbox, Link, Table, Typography } from '@/components';
 import type { TableColumn } from '@/components';
 import type { Store } from '../../store';
 import type { AgentTable, Col, Semantic } from '../../types';
-import { ddlOf } from '../../data/tables';
+import { ddlOf, MADE_LABEL, madeOf } from '../../data/tables';
 import { isTextType, parseRows, SEM_MAX } from '../../lib/format';
-import { Code, Fact, Status, StatusText, copyText } from '../bits';
-import { hasFixes, hasRound2 } from '../../explorations';
+import { Code, CodeBlock, Fact, Status, StatusText, copyText } from '../bits';
+import { hasFixes, hasOneGrid, hasRound2, hasSystem, hasUnified, showsDdl } from '../../explorations';
+import { ColName, SEM_INTRO, semColumns, semReason, useNewCols, useSemantic } from './semantic';
 import { tsType } from './columns';
 import shared from '../shared.module.css';
 import css from './table.module.css';
@@ -175,7 +176,7 @@ dismissible={false}
   if (r2) {
     const rowColumns: TableColumn<Col>[] = [
       { key: 'name', label: 'Column name' },
-      { key: 'type', label: 'SQL type', width: '220px', render: (_v, c) => <span className={shared.mono}>{c.type}</span> },
+      { key: 'type', label: 'SQL type', width: '220px', render: (_v, c) => c.type },
       {
         key: 'semantic',
         label: 'Semantic search',
@@ -246,7 +247,245 @@ dismissible={false}
  * AgentDB properties: what the table is in AgentDB (kept short), its DDL (closed until asked for,
  * with Copy and Alter), and semantic search.
  */
-export const AgentDBProperties: React.FC<{ store: Store; table: AgentTable }> = ({ store, table }) => {
+export const AgentDBProperties: React.FC<{ store: Store; table: AgentTable }> = ({ store, table }) =>
+  hasSystem(store.exploration) ? <PropsWithDdl store={store} table={table} /> : <PropsUpToX4 store={store} table={table} />;
+
+/**
+ * Exploration 5 (designer's rulings, 17 Dec): AgentDB properties is the AgentDB view of a table.
+ * Its columns with the SQL type and semantic search, Add a column, then the DDL with Copy and Alter
+ * table, for changes only DDL can make (keys, partitioning). The Columns grid is the logical table
+ * view and is not changed. A column just added keeps a "New" tag here.
+ */
+
+/**
+ * Exploration 7 (designer's ruling, 18 Dec): the tab's information and actions follow the type.
+ * CSV loads again by appending or replacing rows and has no Empty. A pipeline table loads from its
+ * pipeline and can be emptied. An Iceberg table changes at its source, through its connection.
+ * Structure changes sit with the DDL below. Destructive actions are in the menu.
+ */
+const UnifiedSection: React.FC<{ store: Store; table: AgentTable }> = ({ store, table }) => {
+  const made = madeOf(table);
+  const id = table.id;
+  const conn = table.iceberg ? store.conns.find((c) => c.id === table.iceberg!.connId) : undefined;
+  const loadsN = store.loads.filter((l) => l.table === id).length;
+  const viewLoads = () => store.go({ kind: 'agentdb', tab: 'loads', loadsTable: id });
+  // PRD 4.1: a CSV table is deleted with a plain confirm; a Table DDL table drops in the SQL editor (PM's design).
+  const drop = () => store.setDialog(madeOf(store.table(id)!) === 'csv' ? { kind: 'deleteTable', table: id } : { kind: 'ddl', preset: `DROP TABLE ${id}`, table: id, start: 'drop' });
+  const facts: [string, React.ReactNode][] =
+    made === 'iceberg'
+      ? [['Type', 'Iceberg table'], ['Connection', conn?.name ?? '—'], ['Catalog table', table.iceberg?.table ?? '—'], ['Data', 'Queried in place']]
+      : made === 'csv'
+        ? [['Type', 'CSV table'], ['Created by', table.author], ['Last upload', table.loaded || 'Not loaded yet'], ['Rows', table.rows], ['Size', table.size], ['Uploads', String(loadsN)]]
+        : [['Type', 'Table DDL'], ['Created by', table.author], ['Created', table.created || '—'], ['Rows', table.rows], ['Size', table.size], ['Last data load', table.loaded || 'Not loaded yet']];
+  return (
+    <>
+      <div className={css.propHead}>
+        <Typography variant="content-label" as="h3" noMargin>
+          {made === 'iceberg' ? 'Iceberg table' : made === 'csv' ? 'CSV table' : 'Table DDL'}
+        </Typography>
+        <div className={css.propHeadActions}>
+          {made === 'csv' && (
+            <Button variant="secondary" size="small" onClick={() => store.go({ kind: 'csv', into: id })}>
+              Load data
+            </Button>
+          )}
+          {/* Designer's feedback, 23 Dec: on this page Load data is only for CSV; a Table DDL table has Alter table here. */}
+          {(made === 'ddl' || made === 'mcp') && (
+            <Button variant="secondary" size="small" onClick={() => store.setDialog({ kind: 'ddl', table: id, start: 'alter' })}>
+              Alter table
+            </Button>
+          )}
+          {made !== 'iceberg' && (
+            <Button variant="tertiary" size="small" onClick={viewLoads}>
+              View loads
+            </Button>
+          )}
+          {made === 'iceberg' && conn && (
+            <Button variant="secondary" size="small" onClick={() => store.go({ kind: 'connection', id: conn.id })}>
+              View connection
+            </Button>
+          )}
+          {made !== 'iceberg' && (
+          <ActionMenu
+            placement="bottom-end"
+            trigger={
+              <Button variant="tertiary" size="small" iconOnly icon="more" aria-label={`More actions for ${id}`} title="More actions">
+                More
+              </Button>
+            }
+          >
+            <ActionMenuItemGroup>
+              {(made === 'ddl' || made === 'mcp') && <ActionMenuItem label="Empty table" onClick={() => store.setDialog({ kind: 'empty', table: id })} />}
+              <ActionMenuItem label={made === 'csv' ? 'Delete table' : 'Drop table'} destructive onClick={drop} />
+            </ActionMenuItemGroup>
+          </ActionMenu>
+          )}
+        </div>
+      </div>
+      {/* Designer's feedback, 23 Dec: no description under the type heading. */}
+      <div className={`${shared.facts} ${css.propText}`}>
+        {facts.map(([label, value]) => (
+          <Fact key={label} label={label}>
+            {value}
+          </Fact>
+        ))}
+      </div>
+    </>
+  );
+};
+
+const MadeSection: React.FC<{ store: Store; table: AgentTable }> = ({ store, table }) => {
+  if (hasUnified(store.exploration)) return <UnifiedSection store={store} table={table} />;
+  const made = madeOf(table);
+  const conn = table.iceberg ? store.conns.find((c) => c.id === table.iceberg!.connId) : undefined;
+  return (
+    <>
+      <div className={css.propHead}>
+        <Typography variant="content-label" as="h3" noMargin>
+          {MADE_LABEL[made === 'mcp' ? 'ddl' : made]}
+        </Typography>
+        <div className={css.propHeadActions}>
+        {(made === 'ddl' || made === 'mcp') && (
+          <Button variant="secondary" size="small" onClick={() => store.setDialog({ kind: 'ddl', table: table.id, start: 'alter' })}>
+            Alter table
+          </Button>
+        )}
+        {made === 'csv' && (
+          <Button variant="secondary" size="small" onClick={() => store.go({ kind: 'csv', into: table.id })}>
+            Load data
+          </Button>
+        )}
+        {made === 'iceberg' && conn && (
+          <Button variant="secondary" size="small" onClick={() => store.go({ kind: 'connection', id: conn.id })}>
+            View connection
+          </Button>
+        )}
+        {/* 23 Dec: the row and table menus are gone, so removing a table lives here. Iceberg is removed in its connection. */}
+        {made !== 'iceberg' && (
+          <ActionMenu
+            placement="bottom-end"
+            trigger={
+              <Button variant="tertiary" size="small" iconOnly icon="more" aria-label={`More actions for ${table.id}`} title="More actions">
+                More
+              </Button>
+            }
+          >
+            <ActionMenuItemGroup>
+              {made !== 'csv' && <ActionMenuItem label="Empty table" onClick={() => store.setDialog({ kind: 'empty', table: table.id })} />}
+              <ActionMenuItem
+                label={made === 'csv' ? 'Delete table' : 'Drop table'}
+                destructive
+                onClick={() => store.setDialog(made === 'csv' ? { kind: 'deleteTable', table: table.id } : { kind: 'ddl', preset: `DROP TABLE ${table.id}`, table: table.id, start: 'drop' })}
+              />
+            </ActionMenuItemGroup>
+          </ActionMenu>
+        )}
+        </div>
+      </div>
+      <div className={`${shared.facts} ${css.propText}`}>
+        <Fact label="Type">{MADE_LABEL[made === 'mcp' ? 'ddl' : made]}</Fact>
+        <Fact label="Created by">{table.author}</Fact>
+        {table.created && <Fact label="Created">{table.created}</Fact>}
+        {made !== 'iceberg' && <Fact label={made === 'csv' ? 'Uploaded' : 'Last data load'}>{table.loaded || 'Not loaded yet'}</Fact>}
+      </div>
+    </>
+  );
+};
+
+/**
+ * Exploration 7 (designer's ruling, 18 Dec): semantic search is set here too, on the AgentDB
+ * properties tab of every AgentDB table (CSV, pipeline, Iceberg). It is the same setting as the
+ * Columns grid's dropdown: change it in one and the other shows it.
+ */
+const SemanticSection: React.FC<{ store: Store; table: AgentTable }> = ({ store, table }) => {
+  const sem = useSemantic(store, table);
+  const reason = semReason(table, true);
+  const text = table.cols.filter((c) => isTextType(c.type));
+  const cols: TableColumn<Col>[] = [
+    { key: 'name', label: 'Column name' },
+    { key: 'type', label: 'SQL type', width: '200px', render: (_v, c) => c.type },
+    ...semColumns(table, sem, true),
+  ];
+  return (
+    <>
+      <div className={css.propHead}>
+        <Typography variant="content-label" as="h3" noMargin>
+          Semantic search
+        </Typography>
+      </div>
+      <div className={css.propText}>
+        <Typography variant="body-normal" color="gray" noMargin>
+          {SEM_INTRO}
+        </Typography>
+      </div>
+      {reason ? (
+        <div className={css.propText}>
+          <Alert dismissible={false} status="info" variant="page" message={reason} />
+        </div>
+      ) : (
+        <div className={`${css.propGrid} ${shared.tableWrap} ${shared.colsFixed} ${shared.colsSem}`}>
+          <Table bordered rowKey="name" data={text as unknown as Record<string, unknown>[]} columns={cols as unknown as TableColumn<Record<string, unknown>>[]} />
+        </div>
+      )}
+    </>
+  );
+};
+
+const PropsWithDdl: React.FC<{ store: Store; table: AgentTable }> = ({ store, table }) => {
+  // Exploration 6: the columns are in the Columns grid, so this tab is how the table was made and its DDL.
+  const columnsHere = !hasOneGrid(store.exploration);
+  const sem = useSemantic(store, table);
+  const added = useNewCols(store, table);
+  const reason = semReason(table);
+  const cols: TableColumn<Col>[] = [
+    { key: 'name', label: 'Column name', render: (_v, c) => <ColName name={c.name} isNew={added.includes(c.name)} /> },
+    { key: 'type', label: 'SQL type', width: '200px', render: (_v, c) => c.type },
+    ...semColumns(table, sem),
+  ];
+  return (
+    <div className={`${css.props} ${css.propsFull}`}>
+      <MadeSection store={store} table={table} />
+      {hasUnified(store.exploration) && <SemanticSection store={store} table={table} />}
+      {columnsHere && (
+      <>
+      <div className={css.propHead}>
+        <Typography variant="content-label" as="h3" noMargin>
+          Columns
+        </Typography>
+        {/* Designer's feedback, 23 Dec: no Add a column; a Table DDL table changes through Alter table only. */}
+      </div>
+      {reason && (
+        <div className={css.propText}>
+          <Alert dismissible={false} status="info" variant="page" message={reason} />
+        </div>
+      )}
+      <div className={`${css.propGrid} ${shared.tableWrap} ${shared.colsFixed} ${shared.colsSem}`}>
+        <Table bordered rowKey="name" data={table.cols as unknown as Record<string, unknown>[]} columns={cols as unknown as TableColumn<Record<string, unknown>>[]} />
+      </div>
+      </>
+      )}
+
+      {/* Core rule (designer's ruling 18 Dec, every exploration): only pipeline tables have DDL. */}
+      {showsDdl(madeOf(table), store.exploration) && (
+      <>
+      <div className={css.propHead}>
+        <Typography variant="content-label" as="h3" noMargin>
+          DDL
+        </Typography>
+      </div>
+      <div className={css.propGrid}>
+        <CodeBlock sql wrap what="the DDL" onCopied={() => store.say('Copied', { type: 'success' })}>
+          {ddlOf(table)}
+        </CodeBlock>
+      </div>
+      </>
+      )}
+    </div>
+  );
+};
+
+/** AgentDB properties up to Exploration 4. */
+const PropsUpToX4: React.FC<{ store: Store; table: AgentTable }> = ({ store, table }) => {
   const [ddlOpen, setDdlOpen] = useState(false);
   const id = table.id;
   const conn = table.iceberg ? store.conns.find((c) => c.id === table.iceberg!.connId) : undefined;
@@ -299,6 +538,8 @@ export const AgentDBProperties: React.FC<{ store: Store; table: AgentTable }> = 
         )}
       </div>
 
+      {showsDdl(madeOf(table), store.exploration) && (
+      <>
       <div className={css.section}>
         <div className={css.sectionGrow}>
           <Button
@@ -331,6 +572,8 @@ export const AgentDBProperties: React.FC<{ store: Store; table: AgentTable }> = 
         <div className={css.ddl}>
           <Code sql>{ddl}</Code>
         </div>
+      )}
+      </>
       )}
 
       <div className={css.section}>

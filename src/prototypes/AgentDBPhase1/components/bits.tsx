@@ -119,12 +119,14 @@ export const Code: React.FC<{ children: string; onCopy?: () => void; sql?: boole
   </div>
 );
 
-type Tone = 'success' | 'failure' | 'info' | 'neutral';
+type Tone = 'success' | 'failure' | 'info' | 'neutral' | 'warning';
 const TONE: Record<string, Tone> = {
   Completed: 'success',
   Complete: 'success',
   On: 'success',
   Failed: 'failure',
+  /** Round 4: a load that wrote some rows and rejected others. */
+  'Partly loaded': 'warning',
   Running: 'info',
   'Building index': 'info',
   Stopped: 'neutral',
@@ -139,6 +141,7 @@ const TONE_ICON: Record<Tone, { name: IconName; color: string }> = {
   failure: { name: 'cross-circle', color: sysVar('content-failure') },
   info: { name: 'info-circle', color: sysVar('content-information') },
   neutral: { name: 'info-circle', color: sysVar('content-tertiary') },
+  warning: { name: 'exclamation-point-circle', color: sysVar('content-warning') },
 };
 
 /**
@@ -236,6 +239,7 @@ const LOGOS: Record<string, string> = {
   Postgres: '/logos/postgres.svg',
   PostgreSQL: '/logos/postgres.svg',
   'Azure Synapse': '/logos/azure.svg',
+  ThoughtSpot: '/logos/thoughtspot.svg',
 };
 /** Sources with no logo that still have an obvious Radiant icon. */
 const SOURCE_ICONS: Record<string, IconName> = { CSV: 'doc', Iceberg: 'database', AgentDB: 'database', Unspecified: 'table' };
